@@ -134,7 +134,7 @@ pub(crate) static mut UIROW: [u8; W0 * 2] = [0; W0 * 2];
 
 // ---- pensamentos (a voz da cabeça: produtor ui/thoughts.rs · consumidor JS
 // via UIROW, attr A_THOUGHT) — a rotação é estado, não sorteio por frame ----
-pub(crate) static mut TH_KIND: u8 = 0;  // canal: 0 nenhum · 1 susto · 2 volta · 3 pool · 4 beiras · 5 migalha
+pub(crate) static mut TH_KIND: u8 = 0;  // canal: 0 nenhum · 1 susto · 2 volta · 3 pool · 4 beiras · 5 migalha · 6 caça · 7 investigação · 8 escombro
 pub(crate) static mut TH_I: usize = 0;  // índice do pensamento corrente no pool
 pub(crate) static mut TH_P: usize = 0;  // sub-pool corrente (susto: cauda/cabeça · volta: 0..3 · pool: 0..3)
 pub(crate) static mut TH_CHG: i32 = 0;  // tick da última troca de pensamento

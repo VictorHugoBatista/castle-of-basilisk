@@ -190,9 +190,9 @@ Decisoes:
 - **Camera segue-jogador nasce no RT**: viewport FIXA 56x32 (o canvas de
   sempre); `cam()` clampa `PX/PY` nas bordas do andar e publica `DIFF[1]/[2]`
   — mudou andar/dims/janela => bit0 (repinte integral). Mapas maiores
-  (esgoto 80x44) deslizam sob ela. A dica contextual mora na ULTIMA LINHA DA
-  TELA (UIROW exportada pelo WASM): com a camera, a ultima linha do mapa nem
-  sempre esta visivel.
+  (esgoto 80x44) deslizam sob ela. A VOZ na última linha da tela (a da
+  cabeça, os pensamentos) mora na UIROW exportada pelo WASM: com a camera,
+  a ultima linha do mapa nem sempre esta visivel.
 - **Paletas por tema** (`PAL_CASTLE/PAL_DUNGEON/PAL_SEWER/PAL_CAVE`, mesmos
   indices de
   attr): a troca de andar troca a referencia de paleta + `needsFull` — o CRT
@@ -597,7 +597,7 @@ terreo.
   mortifera.
 - **Nomes de andar** (`floor_name` + `ARRIV`): ao chegar num piso novo, o
   nome ("RUINAS DO CASTELO", "CANAIS ENVENENADOS"...) fala na barra de UI por
-  18 ticks; depois a dica contextual toma o lugar.
+  18 ticks; depois a voz da cabeça toma o lugar (pensamentos — seção 3.7).
 
 Contrato de balanceamento: `node scripts/smoke.mjs` e o gate real — o bot
 joga com a MESMA IA que o humano enfrenta; qualquer tunagem de constante
@@ -710,13 +710,30 @@ Pilares (constantes tunáveis no topo de `src/consts.rs`, prefixo `FEAR_`/`PH_`)
 ### 3.7. A voz do personagem (os pensamentos)
 
 Nome: subsistema de `src/thoughts.rs` (tabelas + rotação) + o slot da barra em
-`ui.rs` (`render`, cadeia de vozes) + cor/tremor em `web/game.js`.
+`ui.rs` + cor/tremor em `web/game.js`.
 
-Descricao: quando NADA no castelo precisa falar mais alto (sem alerta de caça
-ou investigação, sem a matéria na mão), o slot da barra de UI (`UIROW`, attr
-`A_THOUGHT` = 16) passa a ser da cabeça dele. O texto é todo tabelado em
-`src/thoughts.rs` — alterar a voz é editar as tabelas lá e recompilar; a cor
-e o tremor são os únicos acoplamentos no JS.
+Descricao: a barra de UI fala **SÓ** com a voz da cabeça dele (`UIROW`, attr
+`A_THOUGHT` = 16). Não existem mais dicas fixas: o susto (ela na vista), a
+caça (ela atrás de você), a investigação (ela ouviu algo), o escombro sob os
+pés e a volta (a matéria na mão) também são pensamentos. O texto é todo
+tabelado em `src/thoughts.rs` — alterar a voz é editar as tabelas lá e
+recompilar; a cor e o tremor são os únicos acoplamentos no JS.
+
+Cadeia de prioridade (quem fala quando dois assuntos batem):
+
+1. **Susto** — cabeça ou cauda dela visível e ela NÃO caçando (pools
+   próprios para cauda e cabeça; a cabeça fala mais alto);
+2. **Caça** (`B_HUNT`) — o pânico dele; o JS veste com `A_ALERT` (pisca
+   vermelho): é o pensamento entrando em pânico, não uma placa;
+3. **Investigação** (`B_INVEST`) — a voz de ficar imóvel;
+4. **Volta** (`SHARD`/`CROWN`) — visão de túnel: nenhum pool de contexto
+   existe, só VOLTA (calma) / PANICO (fear >= 75). Ver a cauda não
+   interrompe: o susto está no corpo (medo), não na voz;
+5. **Escombro** sob os pés — o esconderijo pensado;
+6. **Rotação comum** — o ar do andar (pools por tema), o chão que fala
+   (T_WATER → canais; T_SKULL/T_CORPSE → lar dela), o fio das beiras
+   (1 em ~6) e as migalhas de lore (1 em 10, só de cabeça sã, em rodízio —
+   lore é o que ele lembra quando está bem).
 
 Por que cada decisão existe:
 
@@ -724,36 +741,31 @@ Por que cada decisão existe:
   [1] invasão · [2] delírio. A sanidade NÃO muda o que ele pensa — muda quem
   fala e em que temperatura. As tabelas indexam por faixa (e os pools por
   tema: castelo/masmorra/canais/lar da criatura).
-- **O chão fala** (`ctx_pool`): T_WATER sob os pés desvia para o pool dos
-  canais; T_SKULL/T_CORPSE, para o lar dela. A poça rasa da masmorra funda
-  usa o MESMO byte '=' e molha igual (mesmo pool, de propósito).
-- **O susto quebra a voz na hora** (não espera o hold): cabeça ou cauda dela
-  visível sem caça repensa o pensamento (pools próprios para cauda e cabeça —
-  a cabeça fala mais alto). Se ela CAÇA, o alerta toma a barra: ver e ser
-  visto são vozes diferentes.
-- **A volta é visão de túnel**: com SHARD/CROWN, NENHUM pool de contexto
-  existe — só VOLTA (calma) / PANICO (fear >= 75). Ver a cauda não interrompe
-  a fuga: o susto está no corpo (medo), não na voz.
-- **Rotação com assento** (`TH_HOLD_T` = 96 ticks ≈ 13 s; susto 30): o
-  pensamento que começou no chão limpo termina mesmo que os pés já estejam
-  na água. O fio das beiras (a superfície, o futuro delas) fala 1 em ~6
-  pensamentos; as migalhas de lore, 1 em 10 e SÓ de cabeça sã, em rodízio
-  (TH_MI) — lore é o que ele lembra quando está bem.
+- **A poça rasa da masmorra funda usa o MESMO byte '=' da água e molha
+  igual** (mesmo pool, de propósito).
 - **Sem glifo de interface nos pensamentos**: o '<' é a voz do jogo com o
   jogador; a cabeça dele fala de escada, de descer, de baixo.
+- **Legibilidade como contrato**: frases curtas (~40 chars — nunca rolam em
+  letreiro com largura nenhuma de placa) e a cor respira na faixa alta
+  (0.78..0.92): murmura, mas se lê de primeira.
+- **Rotação com assento** (`TH_HOLD_T` = 150 ticks ≈ 21 s; susto/caça/
+  investigação 48 ≈ 7 s): o pensamento que começou no chão limpo termina
+  mesmo que os pés já estejam na água. Urgência (caça/investigação) troca
+  mais rápido que ruminação.
 - **Stream própria `rthink`** (padrão do sibilo/pulso): nenhum sorteio do
   mundo muda por ele pensar.
 - **Attr 16 aditivo**: entrada nova nas 4 paletas JS (âmbar lavado por tema);
   o pensamento nunca desenha no grid. No COLAPSO (nível 3+) o JS faz a voz
   tremer no mesmo ritmo da régua do HUD.
 
-Deltas de contrato da barra (deliberados, valem como registro):
+Delta de contrato da barra (deliberado, vale como registro):
 
-- `CROWN`/`SHARD` e o escombro deixaram de esconder os alertas (caça ou
-  investigação): o que salva vida fala por cima do que descreve o chão —
-  e "ELA TE VIU. CORRA" salva; "O FRAGMENTO PULSA" não;
-- a dica default "UM TOQUE MATA..." saiu de cena: o slot em calma passou a
-  ser da voz da cabeça, sempre.
+- TODAS as dicas fixas saíram de cena ("A COROA E SUA...", "ELA TE VIU.
+  CORRA...", "ELA OUVIU ALGO...", "ESCOMBROS...", "ALGO RONDA O CASTELO...",
+  "UM TOQUE MATA..."): a informação que elas carregavam sobrevive NA VOZ DELE
+  (pools de caça, investigação, escombro e volta). Só o NOME do andar na
+  chegada (18 ticks) continua sendo voz de fora — o lugar fala, a cabeça
+  responde.
 
 Contrato de balanceamento: `node scripts/smoke.mjs` — cenário "pensamentos:
 a voz muda com o medo; na volta, só fuga (attr 16)".

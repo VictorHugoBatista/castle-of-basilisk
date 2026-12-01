@@ -33,13 +33,13 @@ const PAL_CASTLE = [
   '#201500',
   '#c4b080', // 14 fantasma alucinação 'o' (pálido, ambar lavado)
   '#0a0600', // 15 vazio
-  '#8a7a58', // 16 pensamento (a voz da cabeça: âmbar lavado, quase apagado)
+  '#9c8c64', // 16 pensamento (a voz da cabeça: âmbar lavado, legível sem gritar)
 ];
 const PAL_DUNGEON = [
   '#4d4304', '#7d6c10', '#38300a', '#9a8a1a', '#fff6a0', '#ffe08a', '#e8d25a',
   '#ff2e00', '#7a6a20', '#ff5000', '#a08a20', '#bf1600', '#3f3618',
   '#201500', '#b0a890', '#050300', // 14 = fantasma
-  '#8a8064', // 16 pensamento
+  '#9c916a', // 16 pensamento
 ];
 const PAL_SEWER = [
   '#3e5228', // 0 piso (lodo)
@@ -57,7 +57,7 @@ const PAL_SEWER = [
   '#43502a', // 12 escombro
   '#4a6a3a', // 13 água '=' (waves próprias em colorFor)
   '#8a9a7a', '#030500', // 14 = fantasma (lodo pálido) · 15 vazio
-  '#79815e', // 16 pensamento (voz lavada pelo lodo)
+  '#8a936e', // 16 pensamento (voz lavada pelo lodo)
 ];
 const PAL_CAVE = [
   '#3a2f26', // 0 piso (rocha úmida do acervo)
@@ -75,7 +75,7 @@ const PAL_CAVE = [
   '#9a9178', // 12 osso: '¥' caveira e '¶' corpo do acervo
   '#1f3a42', // 13 água '=' (escura e fria — a umidade de 30 m de rio por cima)
   '#b0a890', '#060403', // 14 = fantasma · 15 vazio
-  '#9a8e78', // 16 pensamento (a voz no acervo: osso lavado)
+  '#aaa08a', // 16 pensamento (a voz no acervo: osso lavado)
 ];
 const PAL_BY_THEME = [PAL_CASTLE, PAL_DUNGEON, PAL_SEWER, PAL_CAVE];
 let PAL = PAL_CASTLE;
@@ -1404,9 +1404,10 @@ function colorFor(ch, attr, nowMs) {
     const p = 0.78 + 0.22 * Math.sin(nowMs * 0.0028);
     col = shade(col, p);
   } else if (a === THOUGHT_ATTR) {
-    // a voz da cabeça: respira MUITO devagar e quase nunca acende — o
-    // pensamento não grita (o castelo grita; ele murmura)
-    const p = 0.66 + 0.18 * Math.sin(nowMs * 0.0019);
+    // a voz da cabeça: respira devagar e na faixa ALTA (0.78..0.92) —
+    // murmura, mas se lê de primeira (o texto foi encurtado para nunca
+    // rolar em letreiro; a legibilidade é do texto E do contraste)
+    const p = 0.78 + 0.14 * Math.sin(nowMs * 0.0019);
     col = shade(col, p);
   } else if (PULSE_ATTRS.has(a)) {
     // brilho respirando — na tela de título, o '#' com attr 7 é OLHO dela:

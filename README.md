@@ -236,21 +236,25 @@ linha rola quando não cabe ao lado da placa.
 
 ## a voz da cabeça (os pensamentos)
 
-Quando nada no castelo precisa falar mais alto, a última linha da tela passa
-a ser **o que ele pensa** (cor lavada, quase apagada — murmura; não grita).
+A última linha da tela **só fala o que ele pensa** — não há mais dicas fixas.
 O pensamento segue o LUGAR (o frio do castelo, o fedor dos calabouços, o
 limo e a água dos canais, o chão de corpos do lar dela — pisar na água ou no
 osso também desviam a voz) e a SANIDADE: no lúcido ele observa; na invasão
 ele duvida de si; no delírio a voz dele já não é dele — e o pensamento treme
-junto com a régua do medo. Um pensamento segura uns 13 segundos: troca
-devagar, como quem ruminando. Uma vez em ~6 ele fala dos **povos das
-beiras** — a superfície, o sono delas, o futuro que ele prometeu levar de
-volta; de cabeça sã, migalhas de lore chegam e nunca são explicadas. Vê-la
-(cabeça ou cauda) quebra a voz na hora; se ela CAÇA, o pensamento cala: o
-alerta fala. E **na volta** (fragmento ou coroa na mão) a visão é de túnel:
-só existe o pensamento de fugir — nada de contexto, nada de beiras, nada de
-lore; o medo só escolhe a intensidade ("so a escada existe..." → "fuja.
-nao olhe. ele chia. ele quer ficar. fuja" → "baixo baixo baixo baixo").
+junto com a régua do medo. Cada pensamento segura uns **21 segundos** (frases
+curtas: se leem de primeira, sem rolar em letreiro). Uma vez em ~6 ele fala
+dos **povos das beiras** — a superfície, o sono delas, o futuro que ele
+prometeu levar de volta; de cabeça sã, migalhas de lore chegam e nunca são
+explicadas.
+
+Os avisos do castelo também são a voz dele agora: ela na vista (cabeça ou
+cauda) quebra o pensamento na hora; se ela CAÇA, o pensamento entra em
+pânico e pisca vermelho ("correr. so correr."); se ela OUVE algo, ele fala
+consigo de ficar imóvel; pisar em escombro vira o esconderijo pensado. E na
+**volta** (fragmento ou coroa na mão) a visão é de túnel: só existe o
+pensamento de fugir — nada de contexto, nada de beiras, nada de lore; o
+medo só escolhe a intensidade ("so a escada existe. o resto nao sou eu" →
+"fuja. nao olhe. ele quer ficar. fuja" → "baixo baixo baixo baixo").
 A partir do **paranoico**, o próprio mundo treme (duas ondas desafinadas —
 nada uniforme, é o corpo respirando errado) e uma **vinheta vermelha** fecha
 nos pulsos do pânico — fora do grid, na pele: informação nenhuma, só espanto.
