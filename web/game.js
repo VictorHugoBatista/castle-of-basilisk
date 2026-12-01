@@ -33,11 +33,13 @@ const PAL_CASTLE = [
   '#201500',
   '#c4b080', // 14 fantasma alucinação 'o' (pálido, ambar lavado)
   '#0a0600', // 15 vazio
+  '#8a7a58', // 16 pensamento (a voz da cabeça: âmbar lavado, quase apagado)
 ];
 const PAL_DUNGEON = [
   '#4d4304', '#7d6c10', '#38300a', '#9a8a1a', '#fff6a0', '#ffe08a', '#e8d25a',
   '#ff2e00', '#7a6a20', '#ff5000', '#a08a20', '#bf1600', '#3f3618',
   '#201500', '#b0a890', '#050300', // 14 = fantasma
+  '#8a8064', // 16 pensamento
 ];
 const PAL_SEWER = [
   '#3e5228', // 0 piso (lodo)
@@ -55,6 +57,7 @@ const PAL_SEWER = [
   '#43502a', // 12 escombro
   '#4a6a3a', // 13 água '=' (waves próprias em colorFor)
   '#8a9a7a', '#030500', // 14 = fantasma (lodo pálido) · 15 vazio
+  '#79815e', // 16 pensamento (voz lavada pelo lodo)
 ];
 const PAL_CAVE = [
   '#3a2f26', // 0 piso (rocha úmida do acervo)
@@ -72,11 +75,13 @@ const PAL_CAVE = [
   '#9a9178', // 12 osso: '¥' caveira e '¶' corpo do acervo
   '#1f3a42', // 13 água '=' (escura e fria — a umidade de 30 m de rio por cima)
   '#b0a890', '#060403', // 14 = fantasma · 15 vazio
+  '#9a8e78', // 16 pensamento (a voz no acervo: osso lavado)
 ];
 const PAL_BY_THEME = [PAL_CASTLE, PAL_DUNGEON, PAL_SEWER, PAL_CAVE];
 let PAL = PAL_CASTLE;
 const WATER_ATTR = 13;
 const GHOST_ATTR = 14; // 'o': as mentiras do RT (alucinações do medo)
+const THOUGHT_ATTR = 16; // a voz da cabeça (os pensamentos do RT — attr 16 é ADITIVO à paleta 0..15)
 const PULSE_ATTRS = new Set([4, 5, 7]);
 // attrs "vivos": a cor respira no tempo (pulso/blink de attr, onda de lodo,
 // fantasma pálido) — repintam TODO frame independente do diff (que compara
@@ -1398,6 +1403,11 @@ function colorFor(ch, attr, nowMs) {
     // ondulação lenta de lodo: cada célula corrói o brilho no tempo
     const p = 0.78 + 0.22 * Math.sin(nowMs * 0.0028);
     col = shade(col, p);
+  } else if (a === THOUGHT_ATTR) {
+    // a voz da cabeça: respira MUITO devagar e quase nunca acende — o
+    // pensamento não grita (o castelo grita; ele murmura)
+    const p = 0.66 + 0.18 * Math.sin(nowMs * 0.0019);
+    col = shade(col, p);
   } else if (PULSE_ATTRS.has(a)) {
     // brilho respirando — na tela de título, o '#' com attr 7 é OLHO dela:
     // SEM pulso (o vermelho é firme; a única vida deles é o piscar) —
@@ -1641,6 +1651,9 @@ function render(nowMs) {
         const span = wpx - region + CELL_W * 2;
         ox = -((nowMs * 0.024) % span);
       }
+      // medo nível 3+: a voz da cabeça TEME junto com o corpo — o pensamento
+      // treme no mesmo ritmo da régua do HUD (o que ele diz também perde o chão)
+      const vozTreme = stats[19] >= 3;
       ctx.save();
       ctx.beginPath();
       ctx.rect(x0, uiY, region, CELL_H);
@@ -1649,8 +1662,13 @@ function render(nowMs) {
       for (let k = 0; k < msg.length; k++) {
         const px = bx0 + k * CELL_W;
         if (px > x1 || px + CELL_W < x0) continue;
+        let dy = 0;
+        if (vozTreme && (attrs[k] & 0x7f) === THOUGHT_ATTR) {
+          const j = (Math.floor(nowMs / 110) + k) % 3;
+          dy = j === 0 ? -1 : j === 2 ? 1 : 0;
+        }
         ctx.fillStyle = colorFor(msg.charCodeAt(k), attrs[k], nowMs);
-        ctx.fillText(msg[k], px + 1, uiY + CELL_H / 2 + 1);
+        ctx.fillText(msg[k], px + 1, uiY + CELL_H / 2 + 1 + dy);
       }
       ctx.restore();
     }

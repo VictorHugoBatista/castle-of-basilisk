@@ -33,11 +33,14 @@ pub(crate) fn write_ui_center(s: &str, a: u8) {
 // anúncio de tema ao entrar num piso
 // a barra tem W0 células: dica mais longa que 54 perde o CENTER do
 // inteiro ((W0-n)/2 = 0 nasce esquerda) e acima de 56 esbarra no corte
-// silencioso do put_ui — travado EM COMPILE-TIME (o bug real: 'O
-// FRAGMENTO PULSA...' com 57 chars, a dica nascia esquerda e sem o 'A'
-// do ESTA)
-const _: () = assert!("O MISTERIOSO FRAGMENTO PULSA".len() <= 54);
+// silencioso do put_ui — travado EM COMPILE-TIME (o bug real: a dica nascia
+// esquerda e sem o 'A' do ESTA). As dicas fixas da cadeia em render() têm o
+// MESMO travamento (abaixo); os pensamentos têm o coletivo, em thoughts.rs
 const _: () = assert!("A COROA E SUA. ELA TEM FOME. FUJA PELO '<' NO TERREO".len() <= 54);
+const _: () = assert!("ESCOMBROS. ELA NAO PATRULHA AQUI. NAO FAC BARULHO".len() <= 54);
+const _: () = assert!("ELA TE VIU. CORRA. QUEBRE A LINHA DE VISAO".len() <= 54);
+const _: () = assert!("ELA OUVIU ALGO. IMOBILIZA-SE. SE ESCONDA".len() <= 54);
+const _: () = assert!("ALGO RONDA O CASTELO. NUNCA OLHE PARA ELE".len() <= 54);
 #[allow(dead_code)]
 #[inline]
 pub(crate) fn put_ui_str(x: usize, s: &str, a: u8) {
@@ -292,28 +295,58 @@ pub(crate) fn render() {
             // ---- medo: as mentiras do RT (nunca no MAP/SEEN: só no render) ----
             render_phantoms();
 
-            // dica contextual
-            let msg: &str = if CROWN {
-                "A COROA E SUA. ELA TEM FOME. FUJA PELO '<' NO TERREO"
-            } else if SHARD {
-                "O MISTERIOSO FRAGMENTO PULSA"
-            } else if tile_at(PX, PY) == T_RUBBLE {
-                "ESCOMBROS. ELA NAO PATRULHA AQUI. NAO FAC BARULHO"
-            } else if BST == B_HUNT {
-                "ELA TE VIU. CORRA. QUEBRE A LINHA DE VISAO"
+            // dica contextual — agora em VOZES: a barra fala com o jogador
+            // (alertas, dica de abertura) OU com a cabeça dele (os pensamentos,
+            // attr A_THOUGHT). Ordem: alerta de caça > alerta de investigação >
+            // a volta (a matéria na mão: visão de túnel, só fuga) > escombros >
+            // abertura > pensamento (a rotação comum). Deltas do contrato
+            // antigo: CROWN/SHARD não escondem mais o alerta de caça (durante
+            // uma caça, "ELA TE VIU. CORRA" salva; "O FRAGMENTO PULSA" não),
+            // e o default "UM TOQUE MATA..." saiu de cena: o slot em calma
+            // passou a ser da voz da cabeça
+            let mut scare_head = false;
+            let mut scare_tail = false;
+            if BST != B_HUNT {
+                // susto: ela na VISTA (cabeça, ou cauda pelo rastro) — e ela
+                // não caçando (caçando, o alerta já é a voz do jogo)
+                if VIS[idx(BX, BY)] == 1 {
+                    scare_head = true;
+                } else {
+                    let blen = BODYBUF[0] as usize;
+                    for k in 0..blen {
+                        let sx = BODYBUF[k * 2 + 1] as usize;
+                        let sy = BODYBUF[k * 2 + 2] as usize;
+                        if VIS[idx(sx, sy)] == 1 { scare_tail = true; break; }
+                    }
+                }
+            }
+            let msg: &str;
+            let mattr: u8;
+            if BST == B_HUNT {
+                msg = if CROWN { "A COROA E SUA. ELA TEM FOME. FUJA PELO '<' NO TERREO" } else { "ELA TE VIU. CORRA. QUEBRE A LINHA DE VISAO" };
+                mattr = A_ALERT;
             } else if BST == B_INVEST {
-                "ELA OUVIU ALGO. IMOBILIZA-SE. SE ESCONDA"
+                msg = "ELA OUVIU ALGO. IMOBILIZA-SE. SE ESCONDA";
+                mattr = A_UI;
+            } else if CROWN || SHARD {
+                msg = ui_thought(false, false);
+                mattr = A_THOUGHT;
+            } else if tile_at(PX, PY) == T_RUBBLE {
+                msg = "ESCOMBROS. ELA NAO PATRULHA AQUI. NAO FAC BARULHO";
+                mattr = A_UI;
             } else if TICK < 90 && DEPTH == 1 {
-                "ALGO RONDA O CASTELO. NUNCA OLHE PARA ELE"
+                msg = "ALGO RONDA O CASTELO. NUNCA OLHE PARA ELE";
+                mattr = A_UI;
             } else {
-                "UM TOQUE MATA. UM OLHAR MATA. SE ESCONDA"
-            };
+                msg = ui_thought(scare_head, scare_tail);
+                mattr = A_THOUGHT;
+            }
             // chegada num andar novo: o NOME do lugar fala por uns ticks;
             // depois a dica contextual toma a barra
             if TICK - ARRIV < 18 {
                 write_ui_center(floor_name(DEPTH), A_TITLE);
             } else {
-                write_ui_center(msg, if BST == B_HUNT { A_ALERT } else { A_UI });
+                write_ui_center(msg, mattr);
             }
         } else if st == ST_TITLE {
             render_title();

@@ -233,6 +233,24 @@ fôlego / medo`) tem a barra de medo tremendo em nível alto; o item que você
 pega (`§` coroa / `¤` fragmento) abre a placa e ganha um quadro próprio
 (um abaixo do outro; sem item, quadro e vão nenhum), e a dica da última
 linha rola quando não cabe ao lado da placa.
+
+## a voz da cabeça (os pensamentos)
+
+Quando nada no castelo precisa falar mais alto, a última linha da tela passa
+a ser **o que ele pensa** (cor lavada, quase apagada — murmura; não grita).
+O pensamento segue o LUGAR (o frio do castelo, o fedor dos calabouços, o
+limo e a água dos canais, o chão de corpos do lar dela — pisar na água ou no
+osso também desviam a voz) e a SANIDADE: no lúcido ele observa; na invasão
+ele duvida de si; no delírio a voz dele já não é dele — e o pensamento treme
+junto com a régua do medo. Um pensamento segura uns 13 segundos: troca
+devagar, como quem ruminando. Uma vez em ~6 ele fala dos **povos das
+beiras** — a superfície, o sono delas, o futuro que ele prometeu levar de
+volta; de cabeça sã, migalhas de lore chegam e nunca são explicadas. Vê-la
+(cabeça ou cauda) quebra a voz na hora; se ela CAÇA, o pensamento cala: o
+alerta fala. E **na volta** (fragmento ou coroa na mão) a visão é de túnel:
+só existe o pensamento de fugir — nada de contexto, nada de beiras, nada de
+lore; o medo só escolhe a intensidade ("so a escada existe..." → "fuja.
+nao olhe. ele chia. ele quer ficar. fuja" → "baixo baixo baixo baixo").
 A partir do **paranoico**, o próprio mundo treme (duas ondas desafinadas —
 nada uniforme, é o corpo respirando errado) e uma **vinheta vermelha** fecha
 nos pulsos do pânico — fora do grid, na pele: informação nenhuma, só espanto.
@@ -281,7 +299,7 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
 - `pfb_grid_ptr()` / `pfb_stats_ptr()` — ponteiros para o grid (2 bytes por
   célula: `[char][attr]`) e para o bloco de status
 - `pfb_max_n()` — tamanho máximo do grid (88×48, Bocarra): o JS dimensiona as views
-- `pfb_ui_ptr()` — barra de UI fabricada (dica contextual / nome do andar)
+- `pfb_ui_ptr()` — barra de UI fabricada (dica contextual / nome do andar / pensamentos, attr 16)
 - `pfb_pop_event()` — fila de eventos de áudio
 - `pfb_diff_ptr()` / `pfb_diff_ack()` — diff de render produzido no WASM:
   `[0]` flags (bit0 = repinte integral), `[1]` camX, `[2]` camY,

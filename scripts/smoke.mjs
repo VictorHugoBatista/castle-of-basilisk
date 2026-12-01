@@ -689,6 +689,48 @@ const diffContract = scenario('contrato do diff: bitmap == byte-a-byte real (120
   return false;
 });
 
+// ---------- 2.5. pensamentos: a voz da cabeça na barra ----------
+// O slot da dica em calma é DO pensamento (attr 16): troca com o medo
+// (lúcido -> delírio), e na volta (a matéria na mão) só existe o pool de
+// fuga — linha exata do pool calmo do fragmento, sem listas duplicadas no
+// teste
+const thought = scenario('pensamentos: a voz muda com o medo; na volta, só fuga (attr 16)', () => {
+  w.pfb_new_game(1234567);
+  for (let k = 0; k < 110; k++) { w.pfb_step(0); pump(); } // passa o anúncio (18) e a dica de abertura (90)
+  if (stats[0] !== 1) return false;
+  const ui = new Uint8Array(w.memory.buffer, w.pfb_ui_ptr(), 56 * 2);
+  const s0 = () => { let i = 0; while (i < 56 && ui[i * 2] === 0) i++; return i; };
+  const msg = () => { let s = ''; for (let i = s0(); i < 56; i++) { if (ui[i * 2] === 0) break; s += String.fromCharCode(ui[i * 2]); } return s; };
+  const attr = () => ui[s0() * 2 + 1];
+  const A_TH = 16;
+  if (attr() !== A_TH) return false; // calmo no castelo: o slot é da voz da cabeça
+  const l0 = msg();
+  if (!l0) return false;
+  // colapso forçado: a voz tem que mudar de registro (delírio) — no máximo
+  // no vencimento do hold (96 ticks)
+  w.pfb_debug_fear(100);
+  let mudou = false;
+  for (let k = 0; k < 130 && !mudou; k++) {
+    if (k % 25 === 0) w.pfb_debug_fear(100); // re-injeta: o medo decai
+    w.pfb_step(0); pump();
+    if (stats[0] !== 1) return false;
+    if (attr() === A_TH && msg() !== l0) mudou = true;
+  }
+  if (!mudou) return false;
+  // volta: longe dela (alerta nenhum), medo zerado, o achado na mão — só o
+  // pool de fuga existe, e a linha é determinística (pool de 1)
+  const far = findCell((p) => (p & 1) && ((p >> 2) >= 14));
+  if (!far) return false;
+  place(far.x, far.y);
+  w.pfb_step(0); pump();
+  if (stats[0] !== 1) return false;
+  w.pfb_debug_fear(0);
+  w.pfb_debug_give_shard();
+  w.pfb_step(0); pump();
+  return stats[0] === 1 && attr() === A_TH
+    && msg() === 'SO A ESCADA EXISTE. O RESTO E VOZ QUE NAO E MINHA';
+});
+
 // ---------- 3. playthrough com bot v2 ----------
 // Bot "surdo" (pior caso: humano tem o coração/áudio como aviso prévio).
 // Estratégia: rota BFS que evita a zona de perigo (LOS ≤9 ou dist ≤3),
@@ -1298,6 +1340,6 @@ console.log(bodyProof
   : 'FAIL - corpo nunca ficou visível em tela');
 
 console.log('\neventos vistos:', evSeen);
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, shardOK, shardPulseOK].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

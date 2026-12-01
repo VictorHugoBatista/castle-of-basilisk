@@ -84,6 +84,7 @@ pub(crate) const A_VOID: u8 = 15;
 pub(crate) const A_RUBBLE: u8 = 12; // escombro '%' — cor da paleta 12 em JS
 pub(crate) const A_WATER: u8 = 13;  // água '=' — cor da paleta 13 em JS (lodo)
 pub(crate) const A_GHOST: u8 = 14;  // fantasma alucinação 'o' — pálido e pulsante em JS
+pub(crate) const A_THOUGHT: u8 = 16; // pensamento (a voz da cabeça): âmbar lavado, quase apagado — paleta 16 JS. OS ATRIBUTOS 0..15 SÃO DA PALETA ORIGINAL: o 16 é aditivo (basta a entrada 16 nas 4 paletas JS)
 pub(crate) const DIM: u8 = 0x80; // lembrado (não visível agora): escurece em JS
 
 // ---- eventos de áudio ----
