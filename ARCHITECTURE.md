@@ -902,8 +902,9 @@ Ultima atualizacao: 2026-11-23
   caminhavel, decoracao: ela trouxe; a coroa (andar 8) dorme numa cama deles.
 - **Cama de corpo**: ao redor de `§` (andar 8), todo piso a 2 tiles vira `¶`.
 - **UIROW**: barra de UI fabricada pelo WASM (W0 celulas x [char,attr], via
-  `pfb_ui_ptr`): dica contextual e nome do andar, fixa na ULTIMA LINHA DA
-  TELA (seguem a camera, nao o mapa).
+  `pfb_ui_ptr`): dica contextual, nome do andar e pensamentos (a voz da
+  cabeça, attr 16 — seção 3.7), fixa na ULTIMA LINHA DA TELA (seguem a
+  camera, nao o mapa).
 - **ESCOLHA DE ANDAR (ST_SELECT, estado 5)**: o konami é rastreado em
   `pfb_menu` (bits 32/512 para as letras; o progresso mora em `KONAMI_I`,
   zero em `pfb_new_game`): passos do código são CONSUMIDOS (as setas dele
