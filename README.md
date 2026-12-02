@@ -231,8 +231,8 @@ Correr atrás de coroa falsa → ruído alto → ela te encontra → medo sobe: 
 espiral fecha sozinha. No HUD, a placa do canto inferior esquerdo (`ruído /
 fôlego / medo`) tem a barra de medo tremendo em nível alto; o item que você
 pega (`§` coroa / `¤` fragmento) abre a placa e ganha um quadro próprio
-(um abaixo do outro; sem item, quadro e vão nenhum), e a dica da última
-linha rola quando não cabe ao lado da placa.
+(um abaixo do outro; sem item, quadro e vão nenhum), e a linha da voz rola
+quando não cabe ao lado da placa.
 
 ## a voz da cabeça (os pensamentos)
 

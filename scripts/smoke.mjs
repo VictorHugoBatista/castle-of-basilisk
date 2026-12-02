@@ -717,13 +717,14 @@ const thought = scenario('pensamentos: a voz muda com o medo; na volta, só fuga
     if (attr() === A_TH && msg() !== l0) mudou = true;
   }
   if (!mudou) return false;
-  // volta: longe dela (alerta nenhum), medo zerado, o achado na mão — só o
-  // pool de fuga existe, e a linha é determinística (pool de 1)
-  const far = findCell((p) => (p & 1) && ((p >> 2) >= 14));
-  if (!far) return false;
-  place(far.x, far.y);
-  w.pfb_step(0); pump();
-  if (stats[0] !== 1) return false;
+  // volta: andar REENTRADO (`pfb_debug_floor` -> `enter_floor`: BST volta a
+  // PATROL e ela nasce na sala mais longe POR CONSTRUÇÃO — o check não
+  // depende de ~300 ticks de patrulha não terem virado caça), medo zerado,
+  // o achado na mão — só o pool de fuga existe, e a linha é determinística
+  // (pool de 1)
+  w.pfb_debug_floor(1);
+  for (let k = 0; k < 25; k++) { w.pfb_step(0); pump(); } // passa o anúncio do andar (18)
+  if (stats[0] !== 1 || stats[7] !== 0) return false;     // em jogo, ela CALMA
   w.pfb_debug_fear(0);
   w.pfb_debug_give_shard();
   w.pfb_step(0); pump();
