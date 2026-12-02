@@ -1,0 +1,217 @@
+# PLANO.md — o jogo grande: extração, saqueadores e vida
+
+> Plano vivo das mecânicas novas, dividido em fases. Cada fase entra por
+> branch própria, smoke verde e PR (AGENTS.md vale integralmente). A lore
+> do universo novo é canon em
+> [`worldbuilding/SAQUEADORES.md`](worldbuilding/SAQUEADORES.md)
+> (status: pendente) — nada entra em tela contra o tabu de `LORE.md` §9.
+>
+> Status: plano aprovado em discussão. Os números abaixo são **alvos de
+> balanceamento** até a fase 8 revisá-los com bench — e os cenários de
+> smoke de cada fase são o gate, não a garantia.
+
+---
+
+## princípios (não se negociam)
+
+1. **O basilisco mata num toque e num olhar** — o olhar segue a regra de
+   sempre (LOS, raios por tema). A vida nova não o afeta: o HP rege só o
+   combate entre humanos.
+2. **Todo golpe é ruído; todo ruído alto é convite para ELA.** O combate
+   deixa de ser resposta fácil para virar a pior decisão possível — o
+   jogo de esconderijo fica intacto porque a luta chama o dono da casa.
+3. **Ela nunca poupa ninguém**: caça o dono do som mais alto do andar,
+   seja quem for — jogador ou grupo (SAQUEADORES.md §3).
+4. **O ladrão não fala** (LORE §9.2); **tabu em tela** (LORE §9.3); o
+   ladrão sabe pouco e vê menos.
+5. **WASM não aloca**: itens são tiles (`[char][attr]` no grid), carregáveis
+   em `static mut`, drops nascem da mecânica já provada de `§`/`¤`
+   (`src/flow.rs` — item vira `T_FLOOR` ao pisar).
+6. **Morte queima o loadout da run** — sacola incluída. Só o que foi
+   extraído em runs anteriores persiste (`localStorage` no JS: o Rust
+   entrega o resultado da extração, o JS decide guardar).
+
+## régua de números (alvos)
+
+- **HP = 3** (jogador e NPCs) — "poucos golpes matam". Cooldown de golpe:
+  2 ticks (foice dos Devotos: 1).
+- **Ruído**: passo claro r5 · sombra r3 · porta r12 · corrida r15 (os
+  valores existentes não mudam). Golpes: r6–r14 conforme arma.
+- **Armas**: dano 1 (comum) / 2 (boa); alcance 1, sabre 2. Estilete:
+  golpe nas costas/dormindo mata de uma vez, com ruído de passo.
+- **Armaduras**: absorção 0/1/2 — a couraça (2) paga passos +1 de raio;
+  a túnica é armadura SOCIAL (os Devotos te lerem como irmão; ela mata
+  com ela vestida igual).
+- **Sacola**: 4 slots; relíquia comum 1 slot, rara 2; cada 2 relíquias
+  carregadas = passo +1 de raio (teto +2) — o jingle das moedas.
+- **Beira-rio**: 0 slots de saque = colega; 3+ slots em cima do jogador
+  = caçadores.
+- **Caça por NPC**: histerese de +3 de raio para trocar de alvo;
+  expiração ~60 ticks sem som.
+- **NPCs**: patrulha 1 tile a cada 2 ticks, caça 1/tick, **nunca correm**
+  (fugir deles é correr — r15 — e correr é convite para ELA).
+- **Validação final (fase 8)**: todo combate aberto custa, em média,
+  ≥ 1 susto de medo e ela chega em 10–40 ticks; o bot "extrator caçado"
+  morre ou escapa mais caro quando luta no caminho.
+
+---
+
+## fase 1 — o loop de extração
+
+**Objetivo**: entrar e sair vivo vale alguma coisa, mesmo sem a coroa —
+a fuga parcial vira desfecho.
+
+- O portão `<` do térreo aceita sair com **qualquer saque**: estado novo
+  de extração (a vitória continua sendo só a coroa — `src/flow.rs`,
+  condição atual em `pfb_state()`).
+- `MAX_DEPTH` alcançado na run: `static mut` + campo em STATS — hoje só
+  existe o andar atual (`STATS[2]`).
+- Saque comum por tema: 1 tipo de relíquia por andar/tema (tile novo,
+  spawn na geração como o `¤`, valor cresce com a profundidade).
+- Sacola com limite fixo (4 slots); cada 2 relíquias = passo +1 raio.
+- **ABI/STATS**: janela aditiva `STATS[22..31]` (sacola, MAX_DEPTH);
+  2 eventos novos no ring buffer (`AUD`).
+- **Gate**: smoke — extração parcial encerra a run com estado próprio;
+  morte não extrai; bot pega o saque mais próximo e volta;
+  `fear_bench` com o cenário "extrator parcial".
+- **Lore**: relíquias comuns entram como objetos de tela sem texto —
+  a lore deles é da fase 6.
+
+## fase 2 — vida e combate melee
+
+**Objetivo**: humanos podem se ferir; o ladrão pode responder — caro.
+
+- HP 3 no jogador; **bit de ataque 128** em `pfb_step` (128 está livre):
+  golpe de 1 tile na direção olhada, cooldown 2 ticks, ruído por arma.
+- Tabelas de arma/armadura como dados estáticos (const em Rust):
+  dano, ruído do golpe, alcance, absorção.
+- Loadout fixo nesta fase (estilete + roupas de ladrão) — a tela de
+  escolha é da fase 5.
+- Morte do jogador → volta à tela de título (hoje: tela de morte com
+  reinício). Perde o loadout e a sacola; o extraído persiste.
+- **ABI/STATS**: bit novo de input; HP/arma/armadura em STATS — o buffer
+  de 32 bytes cresce **no mesmo commit** da doc do layout (AGENTS §3).
+- **Gate**: smoke — 3 golpes matam; golpe erra sem alvo; golpe faz o
+  ruído certo; **o basilisco mata num toque com HP cheio** (cenário de
+  identidade — não silenciar nada para fazê-lo passar); morte volta ao
+  título.
+
+## fase 3 — os saqueadores
+
+**Objetivo**: a casa habitada (canon: SAQUEADORES.md §2).
+
+- 4 grupos em array fixo `[NPC; N_MAX]` (2–4 por andar): Cova `c`
+  (andares 2–3, neutra), Guarda Afogada `g` (4–5, hostil, patrulha em
+  dupla), Devotos `d` (6–8, procissão), Beira-rio `r` (1–8, hostilidade
+  dinâmica pela sacola).
+- IA: os 3 estados existentes (patrulha/invest/caça) com alvo novo
+  (jogador, basilisco, outro grupo, drop).
+- Hostilidade: matriz por grupo + regra dinâmica dos Beira-rio
+  (0 slots = colega; 3+ = caçador).
+- Drops: NPC morto vira `¶` com attr do grupo + arma/armadura ao lado
+  (`!` / `]` na cor do grupo); corpo saqueável uma vez.
+- Sons por grupo: pá na terra, passada de couraça, sino da procissão,
+  grito de fuga (r15).
+- **ABI/STATS**: array de NPC + eventos de golpe/NPC morto; STATS com o
+  estado dos grupos em tela (view JS redimensiona — mudança aditiva).
+- **Gate**: smoke — Cova ignora de mãos vazias e caça carregado; Guarda
+  forma e luta; procissão de Devotos caminha e não saqueia; Beira-rio
+  grita ao fugir; drop + pickup de arma/armadura.
+
+## fase 4 — o ecossistema dela
+
+**Objetivo**: o som mais alto do andar vira o alvo dela, quem quer que
+o faça (canon: SAQUEADORES.md §3).
+
+- Dono do ruído: cada som carrega quem o fez (byte no registro de
+  ruído); a caça aponta para o dono do maior ruído recente.
+- Histerese (+3 de raio para trocar de alvo) e expiração (~60 ticks).
+- Reações por grupo: Cova esconde e espera; Guarda forma e morre
+  lutando; Beira-rio corre e grita; Devoto ajoelha e morre em silêncio.
+- O **assentamento**: evento de áudio próprio (fôlego longo + tom baixo
+  que resolve — o oposto do stinger); `¶` devoto em postura de entrega;
+  procissão inteira morta sem um grito.
+- Ela mata NPCs num toque; o drop fica ao lado.
+- **Gate**: smoke — ela caça NPC por ruído, mata, dropa e volta à
+  patrulha; briga de NPCs abre janela real de passagem (bench: ticks de
+  caça dela apontados para NPC deve subir de forma provável); procissão
+  morta em silêncio.
+
+## fase 5 — loadout e estante
+
+**Objetivo**: o que você leva é decisão, e o que extraiou vira memória.
+
+- Tela de seleção no início (estado 6 em `pfb_state()`, cursor igual ao
+  da escolha de andar do KONAMI): arma + armadura da estante, uma linha
+  de lore por peça.
+- Estante: o extraído persiste em `localStorage` no JS; o título lista
+  o saque acumulado por andar de origem.
+- Limite de carga na tela: a sacola não carrega o que a estante não
+  deu — sair pesado é sair barulhento (réguas acima).
+- **Gate**: smoke — menu completo (cursor, confirmação, ESC), run nasce
+  com o loadout escolhido, morte queima o que estava nele, estante
+  sobrevive à morte.
+
+## fase 6 — relíquias raras e lore
+
+**Objetivo**: a lore vira saque que ninguém tira.
+
+- Relíquia rara por tema: spawn do molde do `¤` (1–2 por run, andar
+  sorteado por seed).
+- **Exame**: pisar abre texto de lore em 2–4 páginas pela linha da voz
+  da cabeça (`pfb_ui_ptr`) — **sem pausar o tick**: o mundo continua,
+  o basilisco continua, ler no fundo da Bocarra é o gênero puro. Attr
+  próprio (brilho pálido — lore não é pensamento).
+- Lore nas armas por grupo: primeira vez que pega o tipo abre uma
+  frase ("essa é a pá dos cova. corta acervo."); depois, o nome fica na
+  placa do HUD (mesmo quadro de `§`/`¤`).
+- **Códice**: todo texto lido acumula no título via `localStorage`
+  (o Rust entrega só o id lido em STATS); relíquia lida numa run
+  perdida *continua* no códice.
+- **Tabu em tela**: todos os textos seguem LORE §9.3; as pílulas
+  candidatas são as de SAQUEADORES.md §5.
+- **ABI/STATS**: id do texto sendo lido; 2 eventos (exame aberto,
+  página virada).
+- **Gate**: smoke — exame abre e o texto chega paginado inteiro na UI;
+  o bot continua vivo lendo; códice persiste entre runs (simulação de
+  reload no teste).
+
+## fase 7 — o debuff do fragmento (e o ping da coroa)
+
+**Objetivo**: o material errado custa dos dois lados.
+
+- Com `¤` carregado: **ping periódico** (~90 ticks) da posição exata do
+  jogador para ela, por dezenas de ticks — o coração acelera junto com
+  o próprio traidor.
+- Coroa: a caçada eterna vira caçada com **posição exata** (o farol por
+  movimento vira ping) — o topo do custo continua sendo a coroa.
+- Custo pequeno: poucas linhas em `src/ai.rs` + 1 evento.
+- **Gate**: smoke — ping liga, dura, expira e ela recebe o tile certo;
+  coroa idem; sem item nenhum o peito cala (cenário já existente,
+  revalidado).
+
+## fase 8 — balanceamento final e docs
+
+**Objetivo**: os números provam as réguas — e o repo fica coeso.
+
+- `fear_bench` com os cenários novos: extrator parcial, extrator
+  caçado, briga de NPCs, leitor de exame.
+- Ajuste fino de raios de ruído / dano / HP / hostilidade para as
+  réguas deste arquivo; números antes → depois no commit e no PR.
+- README + ARCHITECTURE acompanham ABI/STATS/IDs de evento **no mesmo
+  commit** das mudanças (AGENTS §3/§5); SAQUEADORES.md sai de
+  `pendente` para `canon` quando a última tela dele existir.
+- **Done when**: smoke verde inteiro, bench com números no PR, canon
+  sem contradição em tela.
+
+---
+
+## dependências (ordem dos prs)
+
+```
+1 → 2 → 3 → 4
+5 depende de 1 (estante) e 2 (morte → título)
+6 depende de 3 (lore das armas) e 5 (códice)
+7 é independente desde 1
+8 fecha o ciclo
+```

@@ -122,6 +122,14 @@ dono. A exceção prova a regra: as ossadas das celas são as únicas do
 castelo, porque morreram de FOME — sem toque, sem olhar — não eram
 vítimas; eram resto de mundo. A coisa só colhe o que é dela.
 
+**A casa habitada (pendente — `SAQUEADORES.md`).** A conta de toda boca,
+em cem anos: quem tocou o castelo parou nas masmorras. A conta continua
+boa — e ainda assim há gente andando lá dentro agora: coveiros de
+geração nas celas, uma guarda que diz não ter saído do plantão, gente
+da beira sem rota do caderno, e os que sobem lá do fundo para se
+entregar. Como chegaram, e por que agora: lacuna nº 18 (§8). O canon
+dos grupos é o `SAQUEADORES.md`.
+
 **As paredes pintadas.** Na caverna, pintura muito antiga — mais antiga
 que o império, mais antiga que a datação por escrito permite: figuras
 humanas de outros tempos curvadas diante de uma forma, a mesma silhueta,
@@ -406,9 +414,12 @@ implementar sem branch + smoke + PR):
    `preso por sonhar. tinha razao.` — o encarçado do anúncio, contando a
    própria tese em sete palavras.
 
-9. **Talho recente na trave do portão, machado fino, madeira sem século:**
-   `L.B.` — a Liga já viu o terreno. O jogador não é o único que quer o
-   castelo — é o primeiro a entrar por dentro.
+9. **Talho recente na trave do portão, machado fino, madeira sem
+   século:** `L.B.` — a Liga já viu o terreno. O jogador não é o único
+   que quer o castelo — e o que ele encontra lá dentro
+   (`SAQUEADORES.md`) não foi a Liga que mandou. *(realinhado pelo
+   canon da casa habitada: ele é o primeiro agente do conselho a
+   entrar; os outros chegaram por conta própria — lacuna 18)*
 10. **Riscos de unha no corredor do altar — dezenas de pares, todos para
     BAIXO:** ninguém levou ninguém para cima. Por onde acabam os riscos é
     a pergunta que a pedra não responde.
@@ -436,7 +447,7 @@ o que é mecânica e o que é narrativa.
 | 7 | A **coroa-fantasma** que chama de longe | Mecânica de medo (nv 2+) | (a) ilusão do pânico; (b) a coroa embaixo chama de volta pelos modos do medo — e o medo traduz; (c) a coroa verdadeira já foi trocada uma vez e ninguém notou |
 | 8 | **Por que a besta nunca come?** | O toque mata, sempre; e o destino da vítima é descer | (a) os mortos viram outra coisa que não comida; (b) ela come o medo — o toque é só a colher; (c) ninguém viu ela mastigar: o toque mata mais rápido que a fome explica; (d) ela não come: **leva** — cem anos de acervo na caverna, e o uso dos corpos é a pergunta por trás da pergunta |
 | 9 | O que a **Liga das Beiras** quer de fato com o Ferro | A moeda velha e o talho no portão (`L.B.`) — de resto, nada | (a) símbolo: plantar a coroa velha no centro novo e matar a Regência por fora; (b) isca: aposta na leitura da beira (*quem tira, traz — ou é trazido*) — e querem arrastar a coisa para longe dos muros... ou para cima de alguém; (c) nome: o Ferro vale direito sobre o nome apagado da cidade — e a Liga quer o nome |
-| 10 | **Quem entrou antes dele?** | A cicatriz de medo; o caderno da ladrã; ossadas `¥` | toda ossada do castelo tem chance na teoria de fã de ter sido um ladrão |
+| 10 | **Quem entrou antes dele?** | A cicatriz de medo; o caderno da ladrã; ossadas `¥` | toda ossada do castelo tem chance na teoria de fã de ter sido um ladrão — e os grupos que ainda andam lá (`SAQUEADORES.md`) são a resposta andante: parte de quem entrou antes não morreu por fora, ficou |
 | 11 | O que acontece ao **mundo** quando a coroa sai da Cloaca? | *"...a besta continua, paciente, no escuro"* | a besta sem função provada nenhuma; a coroa chamando por cima da terra; a Regência enfim rompida — e o jogo NUNCA mostra o dia seguinte. Era para ninguém ver |
 | 12 | **Para onde vai a maré dela?** | Só o sinal: a água para de pingar | (a) o alcance dela cobre a bacia, não o castelo: ela patrulha região inteira; (b) ela caça onde o medo acaba — e a beira a alimenta de longe sem saber; (c) a caverna é o porão, não o fim: da cisterna da antessala o caminho dela continua rio abaixo, para um leito ainda mais fundo |
 | 13 | **De onde veio — e o que é de fato?** | Só nomes emprestados: "basilisco" nos livros, "maré" na beira, `B` na tela — e nenhum é dela | versões que toda boca reparte, e nenhuma tem prova: sempre esteve lá esperando; foi ovo e chocou no leito; cresceu dos efluentes de um império inteiro; acordou com o trânsito de guerra; desceu o rio; saiu de fenda do inferno; caiu das estrelas; ou ainda está se transformando — e TODAS podem ser a mesma história. Mistério do calibre da origem da própria humanidade: o edital existe porque a versão não se pôde escrever · **a verdade de bastidor: §10** |
@@ -444,6 +455,7 @@ o que é mecânica e o que é narrativa.
 | 15 | Por que ela **subiu naquela noite** — e por que **caça o Ferro** até hoje? | Só o fato: subiu de vez, e a caça dura desde o Ferro sair da água | (a) a Descida a chamou — endereço, cheiro: a conta da beira empurra as duas ocorrências para uma mesma história; (b) o século de guerra e trânsito a despertou de vez; (c) motivo nenhum humano — ela decidiu; e é a posse inédita do Ferro (primeira vez em um milênio fora da água) o único estímulo que a caça explica · **a verdade de bastidor: §10** |
 | 16 | O que as **pinturas da caverna** retratam? | Nada em tela ainda — o nível é o `andar 6`, pendente | (a) é ELA: a mesma criatura, cultuada antes de qualquer registro; (b) é uma ANCESTRAL dela — a caverna guarda linhagem, não um corpo único; (c) foi CRIADA ou TRAZIDA por aqueles cultistas — o culto fez ou chamou. E nas três, a mesma sombra: quem cultuava, lá embaixo, ia por vontade própria |
 | 17 | O que é o **pulso** do fragmento (e da coroa) — e por que a marca do `¤` não apaga? | Em tela: o `¤` brilha como a coroa e o coração de quem carrega pulsa com a distância dela | (a) ressonância de matéria: metal velo chama metal velo — e a coisa procura o Ferro por algo que o pulso explica sem nomear (reforça a lacuna 15 sem fechá-la: por QUE o ferro chama, fica de pé); (b) o fragmento é de um uso ANTERIOR ao império — a marca é de outro culto (§3, as pinturas): artefato de quem já esteve lá embaixo de vontade própria, e o que pulsa é o próprio aviso do sonho atravessando o metal. Em qualquer leitura, a marca que não apaga é a única coisa em toda a pedra que não cede: nem ao século, nem à água, nem ao esquecimento · **a verdade de bastidor: §10** |
+| 18 | **Por que há gente lá dentro — e por que agora?** | Os quatro grupos em tela (`SAQUEADORES.md`): coveiros de geração, a guarda que diz não ter saído do plantão, os que sobem do fundo para se entregar, a mochila alheia | (a) a maré dela anda baixa há anos: o castelo respira, e a beira percebeu primeiro; (b) o talho `L.B.` mexeu o anel — a competição abriu a porta para mochila que nunca sonhou entrar; (c) o culto renasceu: as pinturas circulam em rumor (lacuna 16 ecoando para fora); (d) nunca esteve vazia — a conta de "todos saíram" é de quem ficou fora |
 
 ---
 
