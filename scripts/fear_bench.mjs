@@ -197,7 +197,7 @@ for (let g = 0; g < N; g++) {
   if (lvl[1] + lvl[2] + lvl[3] + lvl[4] > 0) gamesLvl1++;
   if (lvl[2] + lvl[3] + lvl[4] > 0) gamesLvl2++;
   if (spawned + fakeT + crownT > 0) gamesWithHalluc++;
-  perGame.push({ seed, win: stats[0] === 3, dead: stats[0] === 2, reason: stats[1], steps, peak, lvl, spawned, fakeT, crownT, maxDepth });
+  perGame.push({ seed, win: stats[0] === 3, dead: stats[0] === 2, extracted: stats[0] === 6, reason: stats[1], steps, peak, lvl, spawned, fakeT, crownT, maxDepth });
 }
 
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
@@ -218,4 +218,5 @@ console.log('\npor jogo (seed, resultado, steps, pico, ticks nv1+/nv2+/nv3+, alu
 for (const g of perGame) {
   const up = g.lvl[1] + g.lvl[2] + g.lvl[3] + g.lvl[4];
   const hi = g.lvl[2] + g.lvl[3] + g.lvl[4];
-  console.log(`  ${g.seed} ${g.win ? 'WIN ' : g.dead ? 'D' + g.reason : 'TRAV'} steps=${String(g.steps).padStart(5)} pico=${String(g.peak).padStart(3)} nv1+=${String(up).padStart(5)} nv2+=${String(hi).padStart(5)} nv3+=${String(g.lvl[3]).padStart(4)} aluc=${g.spawned + g.fakeT + g.crownT}`);}
+  const res = g.win ? 'WIN ' : g.dead ? 'D' + g.reason : g.extracted ? 'EXTR' : 'TRAV';
+  console.log(`  ${g.seed} ${res} steps=${String(g.steps).padStart(5)} pico=${String(g.peak).padStart(3)} nv1+=${String(up).padStart(5)} nv2+=${String(hi).padStart(5)} nv3+=${String(g.lvl[3]).padStart(4)} aluc=${g.spawned + g.fakeT + g.crownT}`);}
