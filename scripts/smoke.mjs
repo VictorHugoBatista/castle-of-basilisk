@@ -1663,6 +1663,10 @@ const dummyFloor = (() => {
   w.pfb_new_game(777);
   w.pfb_debug_floor(2);
   ensureViews();
+  const wall = findTile(35); // '#': sólido — o boneco é alvo, não parede
+  if (wall < 0) return false;
+  w.pfb_debug_dummy(wall % Wd, (wall / Wd) | 0);
+  if (dummyView()[0] !== 0) return false; // tile sólido: o dev tool ignora
   const at = findTile(46);
   if (at < 0) return false;
   w.pfb_debug_dummy(at % Wd, (at / Wd) | 0);
@@ -1675,7 +1679,7 @@ const dummyFloor = (() => {
   return gone && dummyView()[0] === 0;
 })();
 console.log(dummyFloor
-  ? 'PASS - boneco mora num andar: descer o apaga, voltar não o ressuscita'
+  ? 'PASS - boneco: tile sólido ignora, mora num andar (descer o apaga, voltar não o ressuscita)'
   : 'FAIL - boneco atravessa andar');
 
 // a morte volta ao TÍTULO (não reinicia): a sacola queima, a vida renasce cheia

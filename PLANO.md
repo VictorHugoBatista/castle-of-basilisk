@@ -106,6 +106,11 @@ a fuga parcial vira desfecho.
   dinâmica pela sacola).
 - IA: os 3 estados existentes (patrulha/invest/caça) com alvo novo
   (jogador, basilisco, outro grupo, drop).
+- O golpe nas costas do estilete (ITENS §2, régua de números): o NPC carrega
+  direção própria desde a patrulha (o mesmo `PD` do ladrão, na struct) —
+  golpeado de COSTAS, morre de uma vez, com ruído de passo. "Dormindo"
+  aguarda um estado de descanso que nenhum grupo tem ainda; a regra de
+  costas já é testável contra o alvo vivo.
 - Hostilidade: matriz por grupo + regra dinâmica dos Beira-rio
   (0 slots = colega; 3+ = caçador).
 - Drops: NPC morto vira `¶` com attr do grupo + arma/armadura ao lado
@@ -116,7 +121,8 @@ a fuga parcial vira desfecho.
   estado dos grupos em tela (view JS redimensiona — mudança aditiva).
 - **Gate**: smoke — Cova ignora de mãos vazias e caça carregado; Guarda
   forma e luta; procissão de Devotos caminha e não saqueia; Beira-rio
-  grita ao fugir; drop + pickup de arma/armadura.
+  grita ao fugir; drop + pickup de arma/armadura; estilete de costas
+  mata de uma vez (e de frente custa os 3 HP).
 
 ## fase 4 — o ecossistema dela
 

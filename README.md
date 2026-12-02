@@ -203,7 +203,8 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   saque e sem coroa, o portão não abre. E **morte não extrai**: morrer
   carregado é só morrer — o que queima na morte é tudo que estava em cima.
 - No HUD, a placa abre com a sacola: um quadro `¢` com a **contagem** no
-  canto (§/¤ continuam com os seus).
+  canto (§/¤ continuam com os seus) — e a **régua da vida** mora na placa
+  desde a fase 2: cheia é o vermelho do sangue; a 1, pulsa.
 
 ## o golpe (a vida do ladrão)
 

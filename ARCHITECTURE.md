@@ -502,7 +502,10 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   quadros — o vão entre colunas só existe quando há item): medidor de
   SOM (3 casas grossas em placa escura com moldura, stats[10] — calar
   discreto/andar ambar/correr laranja PISCANDO no nivel maximo), barra de
-  folego (stats[11]), barra de medo (stats[18], treme em nivel alto) e a
+  folego (stats[11]), barra de medo (stats[18], treme em nivel alto),
+  régua da VIDA (stats[24], 0..3 — a do combate ENTRE HUMANOS; cheia é o
+  vermelho do sangue e a 1 pulsa; ela nunca a lê: o toque e o olhar dela
+  não negociam) e a
   coluna de quadros individuais dos itens PEGOS (§ coroa / ¤ fragmento,
   STATS[8]/[20]; um abaixo do outro, caixa nenhuma quando não carrega
   nada) —

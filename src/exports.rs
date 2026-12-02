@@ -342,15 +342,23 @@ pub extern "C" fn pfb_debug_bag(n: u32) {
 
 /// [DEBUG] o boneco de treino: HP cheio no tile dado — o alvo do golpe do
 /// smoke até a fase 3 trazer os saqueadores (mesma mecânica de HP/dano).
+/// Só aceita tile PISÁVEL e sem item/portal: o boneco é alvo, não parede —
+/// num tile sólido ninguém o alcança; em porta/escada/relicário ele trancaria
+/// o lugar (o ray do golpe para antes dele, e o pegar/portão nunca acontecem).
 #[no_mangle]
 pub extern "C" fn pfb_debug_dummy(px: u32, py: u32) {
     unsafe {
-        if (px as usize) < W() && (py as usize) < H() {
-            DUMMY_ON = true;
-            DUMMY_X = px as usize;
-            DUMMY_Y = py as usize;
-            DUMMY_HP = HP_MAX;
-            sync_stats();
+        let (x, y) = (px as usize, py as usize);
+        if x >= W() || y >= H() { return; }
+        match MAP[idx(x, y)] {
+            T_FLOOR | T_SHADOW | T_RUBBLE | T_WATER | T_SKULL | T_CORPSE => {
+                DUMMY_ON = true;
+                DUMMY_X = x;
+                DUMMY_Y = y;
+                DUMMY_HP = HP_MAX;
+                sync_stats();
+            }
+            _ => {} // tile inválido: ignora (o smoke procura o próprio piso)
         }
     }
 }

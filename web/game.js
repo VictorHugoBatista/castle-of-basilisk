@@ -126,7 +126,7 @@ const uirow = new Uint8Array(w.memory.buffer, w.pfb_ui_ptr(), VW * 2);
 // pra caber a coluna de quadros (e o SEPARADOR — o vão entre as colunas —
 // só existe quando há algo carregado). A largura VIVA sai do hudW(): o
 // render do texto e a própria placa leem a MESMA verdade.
-const HUD_X = 2, HUD_H = 46, HUD_MARGIN = 2;
+const HUD_X = 2, HUD_H = 57, HUD_MARGIN = 2; // a régua da vida engordou a placa (4 réguas)
 const HUD_W_BASE = 46; // placa sem item: ruído/fôlego/medo (margens de 5px)
 const HUD_W_ITEM = 72; // com coluna de itens: + vão 10, quadro 16 e folga 5
 const GAP_TEXT = 12;   // o vão texto-placa: a dica nasce GAP_TEXT depois da borda
@@ -1723,7 +1723,8 @@ function render(nowMs) {
 
 // HUD: medidor de som (o "quanto te ouviam agora") + fôlego + MEDO (terceira
 // régua: sobe a cada vislumbre, DESCE devagar demais — e piso 4 não existe:
-// em 100 você morre antes de ver a barra cheia) + slot do ITEM carregado.
+// em 100 você morre antes de ver a barra cheia) + VIDA (quarta régua, a do
+// combate entre humanos) + slot do ITEM carregado.
 // A placa mora no CANTO INFERIOR ESQUERDO, junto da barra de texto, com
 // margem própria (2px) — 100% visível dentro do canvas, nada a corta.
 function drawHUD() {
@@ -1787,6 +1788,20 @@ function drawHUD() {
     const jy = fl >= 3 ? Math.round((Math.random() - 0.5) * 1.4) : 0;
     ctx.fillStyle = mcol;
     ctx.fillRect(fx + jx, mfy + jy, Math.max(2, Math.round(fw * fear / 100)), 5);
+  }
+
+  // ---- vida: a régua do ladrão (stats[24], 3 = cheia) — sangue na placa:
+  // cheia é vermelho calmo; a 1 ela pulsa (o corpo sabe que é a última).
+  // Ela NÃO lê esta régua: o toque e o olhar dela não negociam com ela
+  const vfy = mfy + 12;
+  ctx.fillStyle = 'rgba(107,68,0,0.35)';
+  ctx.fillRect(fx, vfy, fw, 5);
+  const hpv = stats[24] || 0;
+  if (hpv > 0) {
+    let vcol = '#bf1600'; // o mesmo vermelho do corpo dela: sangue é sangue
+    if (hpv === 1) vcol = shade('#bf1600', 0.6 + 0.4 * Math.sin(now * 0.035));
+    ctx.fillStyle = vcol;
+    ctx.fillRect(fx, vfy, Math.max(2, Math.round(fw * hpv / 3)), 5);
   }
 
   // ---- itens: cada item é um QUADRO individual ----
