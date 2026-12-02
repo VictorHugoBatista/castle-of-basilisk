@@ -1,0 +1,149 @@
+# ITENS.md — o catálogo do saque
+
+> Catálogo único de todo item do jogo grande: arma, armadura, relíquia
+> comum, relíquia rara, o Ferro carregável e drop. Os números são **alvos
+> de balanceamento** (a régua do [`PLANO.md`](PLANO.md) confirma com
+> bench na fase 8); o comportamento de cada grupo que dropa é canon em
+> [`worldbuilding/SAQUEADORES.md`](worldbuilding/SAQUEADORES.md); todo
+> texto de tela segue o tabu de `LORE.md` §9.3.
+>
+> Status: plano (cada item entra na fase indicada). Glifo de drop, attr
+> e evento id definitivos entram no commit que os cria (AGENTS §3/§5).
+
+---
+
+## 1. regras comuns (todo item obedece)
+
+- **Itens são tiles**: `[char][attr]` no grid; pegar = virar `T_FLOOR`
+  ao pisar (`src/flow.rs`, mecânica provada de `§`/`¤`). Zero alocação.
+- **Não há moeda**: o valor do saque é a **estante** (origem, no título)
+  e o **códice** (lore lida). Valor, aqui, não é número — quanto mais
+  fundo o andar de origem, mais raro o spawn e mais funda a história.
+- **Sacola**: 4 slots. Cada 2 relíquias carregadas = passo **+1 de
+  raio** (o jingle das moedas; teto +2). Arma e armadura não gastam
+  slot; a coroa e o fragmento também não — pagam no debuff.
+- **Morte queima tudo que estava em cima** (loadout + sacola). Só o
+  extraído em runs anteriores persiste (`localStorage` no JS).
+- **HUD**: qualquer item carregado abre o quadro da placa (hoje
+  `§`/`¤`); o nome chega pela lore, o glifo é o nome em jogo.
+
+## 2. armas (melee, fase 2; drops na fase 3)
+
+Golpe: 1 tile na direção olhada, bit de ataque 128 em `pfb_step`.
+Cooldown padrão 2 ticks. HP do alvo: 3.
+
+| arma | dano | alcance | ruído do golpe | especial | origem | lore de tela (primeira vez) |
+|---|---|---|---|---|---|---|
+| Estilete de ladrão | 1 | 1 | r6 | golpe nas costas/dormindo mata de uma vez, com ruído de passo | loadout inicial | `feito para o que nao se conta.` |
+| Mãos | 1 | 1 | r0 (só o passo) | sempre disponível | — | `o que sobra quando tudo falta.` |
+| Pá dos Cova | 2 | 1 | r12 | empurra `¥`/`¶` do caminho | drop dos Cova | `pa de cova. cava. corta. empurra o osso.` |
+| Foice dos Devotos | 1 | 1 | r8 | cooldown 1 tick (golpe rápido) | drop dos Devotos | `foice de procissao. colhe o que nao e trigo.` |
+| Sabre da Guarda Afogada | 2 | **2** | r10 | o único de alcance 2 | drop da Guarda | `sabre de guarda. alcance de quem nao quer chegar perto.` |
+| Clava dos Beira-rio | 2 | 1 | r14 | alvo atordoado +2 ticks | drop dos Beira-rio | `clava de beira. o atordoado para dois passos.` |
+
+Trade de cada uma: a pá mata em 2 golpes e anuncia o tile para o
+andar; o estilete é quase silencioso e exige colar nas costas — no
+escuro, onde um olhar mata, isso é jogada de pânico. Lore em texto de
+tela sem acento (o glifo É o nome; a frase é a voz da cabeça, LORE §9.2).
+
+## 3. armaduras (fase 2; drops na fase 3)
+
+| peça | absorção | custo | origem | lore de tela (primeira vez) |
+|---|---|---|---|---|
+| Roupas de ladrão | 0 | nenhum | loadout inicial | `roupa de ladrao. seca. silenciosa.` |
+| Manto dos Cova | 1 | nenhum | drop dos Cova | `manto de terra. cheira a cova vazia.` |
+| Túnica dos Devotos | 1 | **armadura social**: os Devotos te lerem como irmão (não te caçam, te deixam na procissão); atacar quebra o disfarce para sempre | drop dos Devotos | `tunica palida. os irmaos nao olham duas vezes.` |
+| Couraça Afogada | 2 | passos **+1 de raio**, sempre | drop da Guarda | `couraca afogada. pesa o peito e o passo.` |
+
+A couraça é a única de absorção 2 e paga no ouvido — o jogo inteiro é
+ouvir. A túnica é social: conserva vida na descida, jamais contra ELA
+(com ela vestida, o toque e o olhar matam igual — ela nunca poupa).
+
+## 4. relíquias comuns (fase 1; a lore delas entra na fase 6)
+
+Um tipo por tema, spawn na geração (raridade cresce com a
+profundidade), 1 slot, glifo `¢` com attr âmbar do tema.
+
+| relíquia | andar | lore de tela (códice) |
+|---|---|---|
+| Moeda velha | 1 | `moeda velha. o cunho nao e de ninguem que existiu.` |
+| Insígnia de cela | 2–3 | `insignia de cela. sem numero. as celas nao tinham nome: tinham dia.` |
+| Cunha de chumbo | 4–5 | `cunha de chumbo. o carimbo e de um oficio que ninguem sabe ler.` |
+| Botão de osso | 6–8 | `botao de osso. do tamanho de um dedo. de uma roupa que ninguem ficou para usar.` |
+
+A moeda velha é a pílula candidata 2 de `SAQUEADORES.md` §5 — o mesmo
+adiantado do ladrão, pago a quem desceu antes (a lacuna 9 fica de pé:
+quem pagou, o jogo nunca diz).
+
+## 5. relíquias raras (fase 6)
+
+1–2 por run, andar sorteado por seed (molde do spawn do `¤`), 2 slots,
+glifo `*` com pulso pálido próprio (lore não é pensamento; o exame
+abre pela linha da voz, 2–4 páginas, **sem pausar o tick**). Textos
+seguem a regra de pílula: confirma imagem, jamais mecanismo — e cada
+um sustenta leituras vivas.
+
+| rara | andar | exame (texto candidato, 1ª página) | fonte da imagem |
+|---|---|---|---|
+| A insígnia do capitão da porta | 1 | `o capitao da porta. a insignia ficou. a porta ficou. ninguem ficou.` | nova — leituras: (a) morreu no portão; (b) deixou-a de propósito ao sair, como quem larga o cargo junto da cama |
+| A colher de ração | 2–3 | `colher de racao, bronze. sem marca de boca.` | nova — leituras: (a) a fome veio antes da primeira refeição; (b) quem a usou nunca a sujou porque nunca comeu da mão de outro |
+| O sino sem badalo | 4–5 | `sino de procissao. sem badalo. quem o pendurou quis que ele nao soasse mais.` | pílula 3 de `SAQUEADORES.md` §5 |
+| A pá quebrada | 8 | `a pa quebrou onde o dono parou. a saida era trinta metros de pedra acima. os riscos de unha continuam para baixo.` | pílula 1 de `SAQUEADORES.md` §5 |
+
+A pá quebrada é relíquia, não arma: quebrou onde o dono parou — e não
+há corpo em lugar nenhum (a fábrica de ausência, `LORE.md` §3). As
+raras **nascem no mapa, nunca em corpos** — nem os dela, nem de NPC.
+
+## 6. o Ferro carregável (já existe; o debuff vem na fase 7)
+
+| item | glifo | slot | o que faz | o que custa |
+|---|---|---|---|---|
+| Coroa pequena de ferro velo | `§` | 0 | **vitória** — sair pelo portão do térreo com ela; brilho forte, halo âmbar | caçada eterna pelo cheiro (farol permanente); na fase 7, **ping periódico da posição exata** |
+| Fragmento sombrio | `¤` | 0 | o pulso no peito: radar de mão única da distância até ela | na fase 7: **ping periódico da sua posição para ela** — o material errado custa dos dois lados |
+
+O Ferro não é saque: é a peça final. Brilha como a coroa porque é da
+mesma régua de ferro velo — o jogo nunca diz; quem vê juntar sozinho
+(`LORE.md` §5, lacunas 15 e 17).
+
+## 7. drops e corpos (fase 3/4)
+
+| o que | glifo | attr | regra |
+|---|---|---|---|
+| Arma no chão | `!` | cor do grupo de origem | pisar troca a arma (a anterior cai no tile) |
+| Armadura no chão | `]` | cor do grupo de origem | idem — trocar é dropar |
+| Saqueador morto | `¶` | attr do grupo | saqueável UMA vez (o drop nasce ao lado); depois vira decoração do acervo |
+| Oferenda devoto | `ª` (glifo provisório — o definitivo entra no commit da fase 3, com README/ARCHITECTURE no mesmo commit; `o` está tomado pelo fantasma) | pálido | nasce ao lado do devoto vivo e morre com ele; saqueá-la com túnica quebra o disfarce |
+
+Corpo morto por ELA: drop comum apenas (`!`/`]` na cor do grupo) —
+relíquia rara em corpo de NPC mataria a decisão de lutar, que já é a
+pior decisão possível.
+
+## 8. eventos reservados (ring buffer, ids 25+; hoje vão até 24)
+
+| id | evento | fase |
+|---|---|---|
+| 25 | relíquia comum pegue (o `¢` entra na sacola) | 1 |
+| 26 | sacola cheia (o pegar falha — o item fica) | 1 |
+| 27 | golpe acerta | 2 |
+| 28 | golpe erra | 2 |
+| 29 | armadura cede (absorveu e quebrou) | 2 |
+| 30 | morte de NPC em combate (o assentamento dos Devotos tem id próprio) | 3 |
+| 31 | o assentamento (o devoto morre em silêncio — o oposto do stinger) | 4 |
+| 32 | exame abre (a lore pálida começa) | 6 |
+| 33 | página virada | 6 |
+
+Payload simples: o id é `u32`; dados extras (qual arma, qual página)
+passam por STATS — a janela aditiva é o contrato, não o buffer de
+eventos.
+
+## 9. o que este catálogo não fecha
+
+- **o valor relativo entre raras** — sem moeda, raro vale história; se
+  o jogador sentir peso desigual, a régua da fase 8 decide com bench;
+- **a oferenda devoto** — attr e o que ela vale para a fé
+  (SAQUEADORES.md §6: o que ela faz com a oferenda é lacuna 15);
+- **se o códice guarda o texto inteiro** ou nome + primeira página
+  (decisão de UI da fase 6);
+- **o glifo final da oferenda** (`ª` é provisório; `o` é o fantasma e
+  não pode) — resolvido no commit da fase 3, com README/ARCHITECTURE
+  no mesmo commit.

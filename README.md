@@ -401,7 +401,8 @@ gigante protege um rei morto.
 
 O plano do jogo grande — o loop de extração, os saqueadores, a vida e o
 combate melee, as relíquias com lore — vive em [`PLANO.md`](PLANO.md),
-dividido em fases.
+dividido em fases; todo item do jogo (armas, armaduras, relíquias,
+drops) está catalogado em [`ITENS.md`](ITENS.md).
 
 ---
 
