@@ -11,6 +11,7 @@
 #![allow(clippy::needless_range_loop)]
 
 mod basilisk;
+mod combat;
 mod consts;
 mod exports;
 mod fear;
@@ -23,6 +24,7 @@ mod thoughts;
 mod ui;
 
 pub(crate) use basilisk::*;
+pub(crate) use combat::*;
 pub(crate) use consts::*;
 pub(crate) use fear::*;
 pub(crate) use flow::*;

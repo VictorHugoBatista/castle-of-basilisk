@@ -13,7 +13,7 @@ const TICK_MS = 140;
 
 // ---- bits de input (mesmos do WASM) ----
 const IN_UP = 1, IN_DOWN = 2, IN_LEFT = 4, IN_RIGHT = 8, IN_WAIT = 16;
-const IN_SNEAK = 32, IN_RUN = 64;
+const IN_SNEAK = 32, IN_RUN = 64, IN_ATTACK = 128; // J: o golpe melee (fase 2)
 
 // ---- paletas por tema (mesmos índices de attr; o tema troca a referência) ----
 const PAL_CASTLE = [
@@ -108,9 +108,11 @@ const w = instance.exports;
 w.pfb_init();
 
 // STATS: 32 bytes — [18] medo (0..100), [19] nível (0..4), [22] sacola
-// (0..4), [23] MAX_DEPTH da run. O WASM publica o bloco; os [0..21] seguem
-// idênticos ao contrato antigo (mudança aditiva — janela [22..31] da
-// extração, PLANO.md fase 1).
+// (0..4), [23] MAX_DEPTH da run, [24] HP (3 = cheia), [25] arma, [26]
+// armadura, [27] cooldown do golpe restante. O WASM publica o bloco; os
+// [0..21] seguem idênticos ao contrato antigo (mudança ADITIVA — janela
+// [22..23] da extração, PLANO.md fase 1; [24..27] da vida e do golpe,
+// PLANO.md fase 2).
 const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 32);
 const N_MAX = w.pfb_max_n();
 const grid = new Uint8Array(w.memory.buffer, w.pfb_grid_ptr(), N_MAX * 2);
@@ -124,7 +126,7 @@ const uirow = new Uint8Array(w.memory.buffer, w.pfb_ui_ptr(), VW * 2);
 // pra caber a coluna de quadros (e o SEPARADOR — o vão entre as colunas —
 // só existe quando há algo carregado). A largura VIVA sai do hudW(): o
 // render do texto e a própria placa leem a MESMA verdade.
-const HUD_X = 2, HUD_H = 46, HUD_MARGIN = 2;
+const HUD_X = 2, HUD_H = 57, HUD_MARGIN = 2; // a régua da vida engordou a placa (4 réguas)
 const HUD_W_BASE = 46; // placa sem item: ruído/fôlego/medo (margens de 5px)
 const HUD_W_ITEM = 72; // com coluna de itens: + vão 10, quadro 16 e folga 5
 const GAP_TEXT = 12;   // o vão texto-placa: a dica nasce GAP_TEXT depois da borda
@@ -871,6 +873,16 @@ function playEvent(ev, pan) {
       noiseBurst({ dur: 0.06, vol: 0.04, f: 700, q: 2, delay: 0.03 });
       break;
     }
+    case 27: { // EV_HIT: o golpe ACERTA — o estilete rasga: metal curto e agudo
+      blip({ type: 'square', f0: 2100, f1: 860, dur: 0.07, vol: 0.09 });
+      noiseBurst({ dur: 0.05, vol: 0.06, f: 3600, q: 4, delay: 0.01 });
+      break;
+    }
+    case 28: { // EV_MISS: o golpe erra — só o ar: whoosh curto, o eco que ELA ouve
+      noiseBurst({ dur: 0.16, vol: 0.05, f: 620, q: 0.8 });
+      blip({ type: 'sine', f0: 260, f1: 140, dur: 0.1, vol: 0.04, delay: 0.02 });
+      break;
+    }
   }
 }
 
@@ -1001,8 +1013,11 @@ window.addEventListener('keydown', (e) => {
   if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5) {
     if (menuStep(e)) return;
   }
-  // morte/vitória/extração: ENTER reinicia (como sempre)
-  if ((stats[0] === 2 || stats[0] === 3 || stats[0] === 6) && e.code === 'Enter') {
+  // morte: ENTER volta ao TÍTULO (fase 2: a run queimou — loadout e sacola
+  // vão com os ossos; o extraído persiste na estante da fase 5)
+  if (stats[0] === 2 && e.code === 'Enter') { w.pfb_menu(16); forceRedraw(); e.preventDefault(); return; }
+  // vitória/extração: ENTER reinicia (como sempre)
+  if ((stats[0] === 3 || stats[0] === 6) && e.code === 'Enter') {
     startGame();
     forceRedraw();
     e.preventDefault();
@@ -1013,6 +1028,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { held.add(IN_WAIT); e.preventDefault(); return; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { held.add(IN_SNEAK); return; }
   if (RUN_CODES.includes(e.code)) { runHeld.add(e.code); e.preventDefault(); return; }
+  // golpe (fase 2): J segurado balança no ritmo do cooldown (a RT decide)
+  if (e.code === 'KeyJ') { held.add(IN_ATTACK); e.preventDefault(); return; }
 });
 window.addEventListener('pointerdown', wakeAudio); // o clique que foca a página também acorda o castelo
 window.addEventListener('keyup', (e) => {
@@ -1021,6 +1038,7 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'Space') held.delete(IN_WAIT);
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') held.delete(IN_SNEAK);
   if (RUN_CODES.includes(e.code)) runHeld.delete(e.code);
+  if (e.code === 'KeyJ') held.delete(IN_ATTACK);
 });
 
 function inputBits() {
@@ -1032,6 +1050,7 @@ function inputBits() {
   else if (held.has(IN_WAIT)) b = IN_WAIT;
   if (held.has(IN_SNEAK)) b |= IN_SNEAK;
   if (runHeld.size > 0) b |= IN_RUN; // X e/ou K: um solto, o outro segue correndo
+  if (held.has(IN_ATTACK)) b |= IN_ATTACK; // J: o golpe (bit 128)
   return b;
 }
 
@@ -1704,7 +1723,8 @@ function render(nowMs) {
 
 // HUD: medidor de som (o "quanto te ouviam agora") + fôlego + MEDO (terceira
 // régua: sobe a cada vislumbre, DESCE devagar demais — e piso 4 não existe:
-// em 100 você morre antes de ver a barra cheia) + slot do ITEM carregado.
+// em 100 você morre antes de ver a barra cheia) + VIDA (quarta régua, a do
+// combate entre humanos) + slot do ITEM carregado.
 // A placa mora no CANTO INFERIOR ESQUERDO, junto da barra de texto, com
 // margem própria (2px) — 100% visível dentro do canvas, nada a corta.
 function drawHUD() {
@@ -1768,6 +1788,20 @@ function drawHUD() {
     const jy = fl >= 3 ? Math.round((Math.random() - 0.5) * 1.4) : 0;
     ctx.fillStyle = mcol;
     ctx.fillRect(fx + jx, mfy + jy, Math.max(2, Math.round(fw * fear / 100)), 5);
+  }
+
+  // ---- vida: a régua do ladrão (stats[24], 3 = cheia) — sangue na placa:
+  // cheia é vermelho calmo; a 1 ela pulsa (o corpo sabe que é a última).
+  // Ela NÃO lê esta régua: o toque e o olhar dela não negociam com ela
+  const vfy = mfy + 12;
+  ctx.fillStyle = 'rgba(107,68,0,0.35)';
+  ctx.fillRect(fx, vfy, fw, 5);
+  const hpv = stats[24] || 0;
+  if (hpv > 0) {
+    let vcol = '#bf1600'; // o mesmo vermelho do corpo dela: sangue é sangue
+    if (hpv === 1) vcol = shade('#bf1600', 0.6 + 0.4 * Math.sin(now * 0.035));
+    ctx.fillStyle = vcol;
+    ctx.fillRect(fx, vfy, Math.max(2, Math.round(fw * hpv / 3)), 5);
   }
 
   // ---- itens: cada item é um QUADRO individual ----

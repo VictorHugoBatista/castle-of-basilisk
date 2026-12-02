@@ -477,7 +477,8 @@ pub(crate) fn render_controls() {
         cmd_row(16, "esperar", "ESPACO");
         cmd_row(17, "calar-se", "SHIFT");
         cmd_row(18, "correr", "X      /      K");
-        cmd_row(19, "portais < e >", "andar sobre eles");
+        cmd_row(19, "golpe", "J");
+        cmd_row(20, "portais < e >", "andar sobre eles");
         if wasd_on {
             write_str(31, 15, "WASD", A_TITLE);
             write_str(31, 18, "X", A_TITLE);
@@ -591,7 +592,7 @@ pub(crate) fn render_dead() {
         write_center(14, msg, A_ALERT);
         write_center(16, "seus ossos guardam o castelo agora.", A_UI);
         write_center(17, "o basilisco volta a rondar, paciente.", A_UI);
-        write_center(29, "ENTER - TENTAR DE NOVO", A_ALERT);
+        write_center(29, "ENTER - O TITULO", A_ALERT);
     }
 }
 
@@ -701,9 +702,18 @@ pub(crate) fn sync_stats() {
         // esgoto/Bocarra) — espelho de theme() (consts.rs): os limites de
         // andar são decisão do RT; o glue lê, nunca re-deriva
         STATS[21] = theme(DEPTH) - 1;
-        // ---- o loop de extração (janela aditiva [22..31], PLANO.md fase 1) ----
+        // ---- o loop de extração (janela aditiva [22..23], PLANO.md fase 1) ----
         STATS[22] = BAG;       // a sacola: relíquias comuns carregadas (0..4)
         STATS[23] = MAX_DEPTH; // o andar mais fundo alcançado na run (1..8)
+        // ---- fase 2: vida e golpe (janela aditiva [24..27], PLANO.md) ----
+        STATS[24] = HP.clamp(0, HP_MAX) as u8; // a vida do ladrão (3 = cheia)
+        STATS[25] = WPN;                       // arma na mão (0 mãos, 1 estilete — ITENS.md §2)
+        STATS[26] = ARM;                       // armadura vestida (0 roupas de ladrão — ITENS.md §3)
+        STATS[27] = ATK_CD.max(0) as u8;       // cooldown do golpe restante (ticks)
+        DUMMY_DBG[0] = DUMMY_ON as usize;
+        DUMMY_DBG[1] = DUMMY_X;
+        DUMMY_DBG[2] = DUMMY_Y;
+        DUMMY_DBG[3] = DUMMY_HP.max(0) as usize;
         AI_DBG[0] = ROOMT;
         AI_DBG[1] = RTX;
         AI_DBG[2] = RTY;

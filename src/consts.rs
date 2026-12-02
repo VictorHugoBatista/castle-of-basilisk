@@ -134,6 +134,10 @@ pub const EV_HEART: u32 = 24; // um pulso: intervalo decidido no RT pela distân
 pub const EV_RELIC: u32 = 25;    // o '¢' entra na sacola: jingle de metal pequeno
 pub const EV_BAG_FULL: u32 = 26; // sacola cheia: o pegar FALHA — o item fica no tile
 
+// ---- fase 2: o golpe (ITENS.md §8) ----
+pub const EV_HIT: u32 = 27;  // o golpe ACERTA um alvo humano
+pub const EV_MISS: u32 = 28; // o golpe erra: só o eco (o ruído por arma é igual)
+
 // ---- estados do jogo: o desfecho do ladrão ----
 // ST_EXTRACT: sair pelo portão do térreo com QUALQUER saque — a fuga parcial
 // vira desfecho próprio. A VITÓRIA continua sendo só a coroa (ST_WIN intacto).
@@ -142,6 +146,34 @@ pub const ST_EXTRACT: u8 = 6;
 // ---- a sacola: 4 slots, o jingle das moedas ----
 pub(crate) const BAG_MAX: usize = 4;     // relíquia comum: 1 slot (a rara da fase 6: 2)
 pub(crate) const JINGLE_MAX: i32 = 2;    // teto do passo +1 de raio (a régua: +1 por 2 relíquias)
+
+// ---- fase 2: vida e golpe melee (PLANO.md; catálogo ITENS.md §2/§3) ----
+// O HP rege SÓ o combate ENTRE HUMANOS: o toque e o olhar DELA não leem
+// HP (princípio 1 — a morte num toque é identidade, o smoke prova com HP
+// cheio). A armadura absorve só o golpe humano — o dela não negocia.
+pub(crate) const HP_MAX: i32 = 3; // "poucos golpes matam" — a régua do plano
+// o golpe: 1 tile na direção olhada, cooldown e ruído POR ARMA (todo golpe
+// é ruído; todo ruído alto é convite para ELA — princípio 2). Tabelas
+// estáticas, índice = id da arma:
+// [mãos, estilete, pá dos cova, foice dos devotos, sabre da guarda, clava dos beira-rio]
+// — o loadout da fase 2 é o ESTILETE (W_STILETTO); os drops entram na fase 3
+pub(crate) const WPN_DMG:   [i32; 6] = [1, 1, 2, 1, 2, 2];
+pub(crate) const WPN_NOISE: [i32; 6] = [0, 6, 12, 8, 10, 14]; // mãos: r0 = só o passo
+pub(crate) const WPN_REACH: [i32; 6] = [1, 1, 1, 1, 2, 1];    // o sabre alcança 2
+pub(crate) const WPN_CD:    [i32; 6] = [2, 2, 2, 1, 2, 2];    // a foice golpeia todo tick
+// ids: 0 mãos · 1 estilete · 2 pá dos cova · 3 foice dos devotos ·
+// 4 sabre da guarda · 5 clava dos beira-rio (as drops nomeiam os próprios
+// ids no commit da fase 3; os arrays abaixo são a tabela)
+pub(crate) const W_STILETTO: u8 = 1; // estilete de ladrão: o loadout da fase 2
+// absorção por armadura: [roupas de ladrão, manto dos cova, túnica dos
+// devotos, couraça afogada] — o CONSUMIDOR (dano humano chegando no ladrão)
+// nasce com os ataques dos grupos (fase 3): nesta fase veste-se roupas de
+// ladrão e ninguém humano dá golpe
+#[allow(dead_code)]
+pub(crate) const ARM_ABS: [i32; 4] = [0, 1, 1, 2];
+// ids: 0 roupas de ladrão · 1 manto dos cova · 2 túnica dos devotos ·
+// 3 couraça afogada (as drops nomeiam os próprios ids no commit da fase 3)
+pub(crate) const AR_THIEF: u8 = 0; // roupas de ladrão: o loadout da fase 2
 pub(crate) const SIB_R: i32 = 6; // raio do sopro: acima de 6 tiles nada dela te alcança
 
 // cadência do sopro (migrada de web/game.js para o RT): períodos em MS
@@ -194,9 +226,10 @@ pub(crate) const SIGHT_RUB: i32 = 3;         // andando nos escombros: quase nad
 pub(crate) const SIGHT_RUB_STILL: i32 = 1;   // imóvel no escombro: desaparece
 pub(crate) const BODY_MAX: usize = 24; // comprimento do rastro: anéis de escamas
 
-// ---- bits extras de input (sneak/run) ----
-pub const IN_SNEAK: u32 = 32; // Shift: passada de sombra — lenta e muda
-pub const IN_RUN: u32 = 64;   // correr: o eco do castelo te denuncia
+// ---- bits extras de input (sneak/run/golpe) ----
+pub const IN_SNEAK: u32 = 32;  // Shift: passada de sombra — lenta e muda
+pub const IN_RUN: u32 = 64;    // correr: o eco do castelo te denuncia
+pub const IN_ATTACK: u32 = 128; // J: o golpe melee — 1 tile na direção olhada
 
 // ---- bits de input das telas de menu (pfb_menu) ----
 // mesmos valores dos bits de jogo: o JS reusa o mesmo codec de teclado.

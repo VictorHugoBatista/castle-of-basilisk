@@ -97,8 +97,8 @@ Exports (contrato publico — nao quebrar):
 |-----------------|------------------------------|-------|
 - `pfb_init`      | `() ()`                      | desenha tela de titulo |
 | `pfb_new_game`  | `(seed: u32)`                | novo jogo deterministico |
-| `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN) |
-| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema) |
+| `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN, **128 ATACAR — o golpe consome o tick quando dispara; o cooldown conta no RT**) |
+| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**) |
 | `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa) |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
@@ -107,7 +107,7 @@ Exports (contrato publico — nao quebrar):
 | `pfb_pop_event` | `() u32`                     | consome fila de audio (0 = vazia) |
 | `pfb_diff_ptr`  | `() u32`                     | diff de render (bit0 = repinte integral, [1] camX, [2] camY, [3..227] bitmap de celulas de TELA mudadas) |
 | `pfb_diff_ack`  | `()`                         | confirmacao do consumo: zera flags + bitmap |
-| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/fear/fear_ptr/floor | somente para testes headless |
+| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/**dummy**/fear/fear_ptr/floor | somente para testes headless (`pfb_debug_dummy(x,y)` põe o boneco de treino HP 3 no tile — o alvo do golpe até a fase 3 trazer os saqueadores; `pfb_debug_dummy_ptr` espelha `[on, x, y, hp]`) |
 
 Layout de memoria:
 - **Grid**: buffer maximo `W_MAX x H_MAX` (88x48) celulas x `[char: u8, attr: u8]`,
@@ -142,7 +142,13 @@ Layout de memoria:
   de raio, teto +2, o jingle das moedas; morte queima, extração entrega)`,
   `[23] MAX_DEPTH da run (1..8: o andar mais fundo alcançado; queima na
   morte como todo o resto, sobe na extração — o título da fase 5 lista o
-  saque por andar de origem)`.
+  saque por andar de origem)`,
+  `[24] HP do ladrão (0..3; 3 = cheia — rege SÓ o combate entre humanos: o
+  toque e o olhar dela não leem HP, morte num toque é identidade)`,
+  `[25] arma na mão (0 mãos, 1 estilete — o loadout fixo da fase 2; os drops
+  nomeiam os próprios ids no commit da fase 3, ITENS.md §2)`,
+  `[26] armadura vestida (0 roupas de ladrão — ITENS.md §3)`,
+  `[27] cooldown do golpe restante (ticks; o golpe dispara com 0)`.
   **REGRA DE OURO**: qualquer funcao que mude estado (morte/vitoria/eventos)
   DEVE chamar `sync_stats()`. (Dois bugs ja nasceram de stats obsoletos —
   o terceiro: `return` cedo apos descer de andar deixava o bot do smoke
@@ -162,6 +168,11 @@ Layout de memoria:
   lub-dub, volume e pan sao do JS, case 24). `25` EV_RELIC (o '¢' entra
   na sacola: o jingle pequeno do metal de ladrão, case 25) · `26`
   EV_BAG_FULL (sacola cheia: o pegar FALHA, o '¢' fica no tile, case 26).
+  `27` EV_HIT (o golpe ACERTA um alvo humano — hoje o boneco do dev tool;
+  os saqueadores reais chegam na fase 3) · `28` EV_MISS (o golpe erra: só
+  o eco — o ruído por arma é igual nos dois, porque nasce no braço, não
+  no alvo; a 29, "armadura cede", entra com o primeiro golpe humano que
+  chega no ladrão — fase 3).
 
 - **Diff de render** (DIFF 227 bytes via `pfb_diff_ptr`): a comparacao
   byte-a-byte `[ch,attr]` do viewport 56x32 nasce no Rust (ui.rs `diff_pass`,
@@ -491,7 +502,10 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   quadros — o vão entre colunas só existe quando há item): medidor de
   SOM (3 casas grossas em placa escura com moldura, stats[10] — calar
   discreto/andar ambar/correr laranja PISCANDO no nivel maximo), barra de
-  folego (stats[11]), barra de medo (stats[18], treme em nivel alto) e a
+  folego (stats[11]), barra de medo (stats[18], treme em nivel alto),
+  régua da VIDA (stats[24], 0..3 — a do combate ENTRE HUMANOS; cheia é o
+  vermelho do sangue e a 1 pulsa; ela nunca a lê: o toque e o olhar dela
+  não negociam) e a
   coluna de quadros individuais dos itens PEGOS (§ coroa / ¤ fragmento,
   STATS[8]/[20]; um abaixo do outro, caixa nenhuma quando não carrega
   nada) —
@@ -908,6 +922,16 @@ Ultima atualizacao: 2026-11-23
   decisão de fala dela (basilisk.rs; a voz é toda do JS) e `DIFF`
   (`pfb_diff_ptr`) é o bitmap de render diff que o Rust produz e o JS pinta
   (sticky até `pfb_diff_ack`).
+- **O golpe e o HP (fase 2, `src/combat.rs`)**: o HP (3) e a armadura regem
+  SÓ o combate ENTRE HUMANOS — o toque e o olhar dela não leem HP nem
+  absorção (morte num toque é identidade, smoke prova com HP cheio). O
+  golpe (bit 128) consome o tick quando dispara e é RUÍDO por arma
+  (`WPN_NOISE`): errar acorda igual, porque o eco nasce no braço — lutar
+  continua sendo a pior decisão possível. A direção OLHADA (`PD`) vira
+  grátis em qualquer tentativa de passo; o golpe sai nela. O boneco de
+  treino (`DUMMY_*`, `pfb_debug_dummy`) é a costura do smoke: a mesma
+  mecânica de HP/dano que os saqueadores usam na fase 3 — `ARM_ABS` espera
+  o primeiro golpe humano que chega no ladrão.
 - **tick**: ciclo de jogo de 140 ms. O basilisco move a cada N ticks por
   tema (`speed_patrol/invest/hunt`): castelo 6/4/3, masmorra 4/3/2, esgoto
   3/2/2, BOCARRA 2/2/2 — e 1/1 NA AGUA do esgoto e da caverna (`speed_now`).
