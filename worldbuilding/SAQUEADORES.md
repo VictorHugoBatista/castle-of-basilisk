@@ -33,15 +33,18 @@ o que querem e como morrem.
 |---|---|---|---|---|
 | Os Cova | `c` | 2–3 | neutra até agravada | pá, manto |
 | A Guarda Afogada | `g` | 4–5 | alta sempre | sabre, couraça |
-| Os Devotos | `d` | 6–8 | máxima (hostil, mas não saqueiam: peregrinam) | foice, túnica |
-| Os Beira-rio | `r` | 1–8 | dinâmica pelo que o ladrão carrega | clava, roupas |
+| Os Devotos | `d` | 6–8 | de fé: não caçam, não saqueiam (reagem como corpo a quem tocar a fé) | foice, túnica |
+| Os Beira-rio | `r` | 1–8 | dinâmica pelo que o ladrão carrega | clava |
 
 Hostilidades cruzadas (o ecossistema por trás): a Guarda prende ou mata
 qualquer forasteiro, Cova incluído; os Cova saqueiam drop alheio — de
 Guarda, de Beira-rio e de ladrão; os Devotos ignoram todos os grupos e
-são ignorados por todos até o ladrão os atacar primeiro; os Beira-rio
-evitam a Guarda, disputam drop com Cova e disputam *relíquia* com o
-ladrão. Grupos brigam entre si — e toda briga é ruído alto.
+são ignorados por todos — não caçam o ladrão e não saqueiam; a única
+coisa que os tira do peregrinar é alguém tocando a fé: golpe num
+devoto ou mão na oferenda, e a procissão inteira responde como corpo.
+Os Beira-rio evitam a Guarda, disputam drop com Cova e disputam
+*relíquia* com o ladrão (não têm armadura que valha drop: a clava é o
+que deixam). Grupos brigam entre si — e toda briga é ruído alto.
 
 ### os Cova (`c`, andares 2–3)
 

@@ -127,7 +127,7 @@ pior decisão possível.
 | 27 | golpe acerta | 2 |
 | 28 | golpe erra | 2 |
 | 29 | armadura cede (absorveu e quebrou) | 2 |
-| 30 | morte de NPC em combate (o assentamento dos Devotos tem id próprio) | 3 |
+| 30 | morte de NPC (qualquer causa; o assentamento do devoto tem id próprio) | 3 |
 | 31 | o assentamento (o devoto morre em silêncio — o oposto do stinger) | 4 |
 | 32 | exame abre (a lore pálida começa) | 6 |
 | 33 | página virada | 6 |

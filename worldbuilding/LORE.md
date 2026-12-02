@@ -271,7 +271,10 @@ Acabou de vergonha. E vergonha é muda.
   vira conversa. O caderno da ladrã é o único documento — e os andares do
   fundo nele são desenho de eco, não de olho. O jogo desce o jogador
   exatamente onde ninguém jamais confirmou: o andar 5 é a primeira
-  meia-prova em cem anos de que a conta de toda boca era boa.
+  meia-prova em cem anos de que a conta de toda boca era boa — e a
+  conta é de quem ficou FORA: os grupos da casa habitada
+  (`SAQUEADORES.md`) andam nos canais e no acervo e nunca provaram
+  coisa nenhuma a ninguém (lacuna 18).
 - **O porão.** Abaixo dos canais existe **a caverna**, o acervo dela: corpos
   empilhados, água envenenada — e no meio disso tudo, entre corpos e água, o
   Ferro dela. O jogo imprime este nível como os **andares 6–8, a BOCARRA
@@ -455,7 +458,7 @@ o que é mecânica e o que é narrativa.
 | 15 | Por que ela **subiu naquela noite** — e por que **caça o Ferro** até hoje? | Só o fato: subiu de vez, e a caça dura desde o Ferro sair da água | (a) a Descida a chamou — endereço, cheiro: a conta da beira empurra as duas ocorrências para uma mesma história; (b) o século de guerra e trânsito a despertou de vez; (c) motivo nenhum humano — ela decidiu; e é a posse inédita do Ferro (primeira vez em um milênio fora da água) o único estímulo que a caça explica · **a verdade de bastidor: §10** |
 | 16 | O que as **pinturas da caverna** retratam? | Nada em tela ainda — o nível é o `andar 6`, pendente | (a) é ELA: a mesma criatura, cultuada antes de qualquer registro; (b) é uma ANCESTRAL dela — a caverna guarda linhagem, não um corpo único; (c) foi CRIADA ou TRAZIDA por aqueles cultistas — o culto fez ou chamou. E nas três, a mesma sombra: quem cultuava, lá embaixo, ia por vontade própria |
 | 17 | O que é o **pulso** do fragmento (e da coroa) — e por que a marca do `¤` não apaga? | Em tela: o `¤` brilha como a coroa e o coração de quem carrega pulsa com a distância dela | (a) ressonância de matéria: metal velo chama metal velo — e a coisa procura o Ferro por algo que o pulso explica sem nomear (reforça a lacuna 15 sem fechá-la: por QUE o ferro chama, fica de pé); (b) o fragmento é de um uso ANTERIOR ao império — a marca é de outro culto (§3, as pinturas): artefato de quem já esteve lá embaixo de vontade própria, e o que pulsa é o próprio aviso do sonho atravessando o metal. Em qualquer leitura, a marca que não apaga é a única coisa em toda a pedra que não cede: nem ao século, nem à água, nem ao esquecimento · **a verdade de bastidor: §10** |
-| 18 | **Por que há gente lá dentro — e por que agora?** | Os quatro grupos em tela (`SAQUEADORES.md`): coveiros de geração, a guarda que diz não ter saído do plantão, os que sobem do fundo para se entregar, a mochila alheia | (a) a maré dela anda baixa há anos: o castelo respira, e a beira percebeu primeiro; (b) o talho `L.B.` mexeu o anel — a competição abriu a porta para mochila que nunca sonhou entrar; (c) o culto renasceu: as pinturas circulam em rumor (lacuna 16 ecoando para fora); (d) nunca esteve vazia — a conta de "todos saíram" é de quem ficou fora |
+| 18 | **Por que há gente lá dentro — e por que agora?** | Pendente em tela (`SAQUEADORES.md`): os quatro grupos — coveiros de geração, a guarda que diz não ter saído do plantão, os que sobem do fundo para se entregar, a mochila alheia | (a) a maré dela anda baixa há anos: o castelo respira, e a beira percebeu primeiro; (b) o talho `L.B.` mexeu o anel — a competição abriu a porta para mochila que nunca sonhou entrar; (c) o culto renasceu: as pinturas circulam em rumor (lacuna 16 ecoando para fora); (d) nunca esteve vazia — a conta de "todos saíram" é de quem ficou fora |
 
 ---
 
