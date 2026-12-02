@@ -139,15 +139,15 @@ o faça (canon: SAQUEADORES.md §3).
 
 ## fase 5 — loadout e estante
 
-**Objetivo**: o que você leva é decisão, e o que extraiou vira memória.
+**Objetivo**: o que você leva é decisão, e o que extraiu vira memória.
 
 - Tela de seleção no início (estado 6 em `pfb_state()`, cursor igual ao
   da escolha de andar do KONAMI): arma + armadura da estante, uma linha
   de lore por peça.
 - Estante: o extraído persiste em `localStorage` no JS; o título lista
   o saque acumulado por andar de origem.
-- Limite de carga na tela: a sacola não carrega o que a estante não
-  deu — sair pesado é sair barulhento (réguas acima).
+- Limite de carga na tela: a sacola não carrega mais que a estante
+  forneceu — sair pesado é sair barulhento (réguas acima).
 - **Gate**: smoke — menu completo (cursor, confirmação, ESC), run nasce
   com o loadout escolhido, morte queima o que estava nele, estante
   sobrevive à morte.

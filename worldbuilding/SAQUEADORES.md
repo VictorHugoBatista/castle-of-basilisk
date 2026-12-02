@@ -33,7 +33,7 @@ o que querem e como morrem.
 |---|---|---|---|---|
 | Os Cova | `c` | 2–3 | neutra até agravada | pá, manto |
 | A Guarda Afogada | `g` | 4–5 | alta sempre | sabre, couraça |
-| Os Devotos | `d` | 6–8 | máxima (mas não caçam: não saqueiam) | foice, túnica |
+| Os Devotos | `d` | 6–8 | máxima (hostil, mas não saqueiam: peregrinam) | foice, túnica |
 | Os Beira-rio | `r` | 1–8 | dinâmica pelo que o ladrão carrega | clava, roupas |
 
 Hostilidades cruzadas (o ecossistema por trás): a Guarda prende ou mata
@@ -130,7 +130,7 @@ de quem se abaixou sozinho, a oferenda ao lado. Se ela alcança a
 procissão inteira, o sino vai morrendo de longe para perto e o rastro
 de `¶` com sinos mudos é a ilustração do que eles acreditavam: virou
 verdade, só não do jeito que imaginavam. A fé deles lê o acervo como
-promessa (`LORE.md` lacuna 8: ela não come — LEVA —; os Devotos lêem o
+promessa (`LORE.md` lacuna 8: ela não come — LEVA —; os Devotos leem o
 levar como coroar, a beira lê como despacho; nenhuma leitura fecha).
 
 NPC morto por ela vira `¶` do acervo com o attr do grupo, e o que
