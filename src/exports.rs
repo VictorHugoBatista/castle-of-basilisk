@@ -82,6 +82,13 @@ pub extern "C" fn pfb_new_game(seed: u32) {
         R_SIB = ((seed | 1) ^ 0xA5A5A5A5) | 1; // stream própria do sibilo, derivada da seed
         HEART_T = 0;
         R_HEART = ((seed | 1) ^ 0xB347B347) | 1; // stream própria do pulso, também derivada da seed
+        TH_KIND = 0; // a cabeça recomeça vazia: o jogo novo não herda pensamento
+        TH_I = 0;
+        TH_P = 0;
+        TH_CHG = 0;
+        TH_BEIR = 0;
+        TH_MI = 0;
+        R_THINK = ((seed | 1) ^ 0x5EED5EED) | 1; // stream própria dos pensamentos, derivada da seed
         DIFF = [0; 227];
         DIFF_PREV = [0; W0 * H0 * 2];
         DIFF_ST = 0xFF;

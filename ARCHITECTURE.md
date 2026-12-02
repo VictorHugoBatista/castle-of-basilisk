@@ -19,6 +19,7 @@ castle-of-basilisc/
 │   ├── basilisk.rs         # IA da besta: rastro, cone, turnos, ruído por rota
 │   ├── fear.rs             # Medo/loucura e alucinações
 │   ├── flow.rs             # Fluxo do tick: jogador, subir/descer, morte, vitória
+│   ├── thoughts.rs         # A VOZ DO PERSONAGEM: tabelas de pensamento por contexto/medo/volta + rotação
 │   ├── ui.rs               # Barra de UI, FOV e render
 │   └── exports.rs          # ABI `#[no_mangle]` pub extern "C" + dev tools do smoke
 ├── web/
@@ -101,7 +102,7 @@ Exports (contrato publico — nao quebrar):
 | `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
-| `pfb_ui_ptr`    | `() u32`                     | barra de UI fabricada (W0 celulas x [char,attr]): dica contextual / nome do andar |
+| `pfb_ui_ptr`    | `() u32`                     | barra de UI fabricada (W0 celulas x [char,attr]): dica contextual / nome do andar / pensamentos (attr 16) |
 | `pfb_stats_ptr` | `() u32`                     | ponteiro do bloco de stats |
 | `pfb_pop_event` | `() u32`                     | consome fila de audio (0 = vazia) |
 | `pfb_diff_ptr`  | `() u32`                     | diff de render (bit0 = repinte integral, [1] camX, [2] camY, [3..227] bitmap de celulas de TELA mudadas) |
@@ -116,8 +117,9 @@ Layout de memoria:
   latin-1), agua = `'='` (0x3D), caveira = `0xA5` ('¥'), corpo do acervo =
   `0xB6` ('¶'), fundura = `0xF7` ('÷'), fragmento sombrio = `0xA4` ('¤',
   pega-se ao pisar). Attr = indice da
-  paleta (0..15) OU `0x80 | indice` quando o tile e "lembrado" (fog of war) e
-  escurece no render.
+  paleta (0..16) OU `0x80 | indice` quando o tile e "lembrado" (fog of war) e
+  escurece no render. O 16 (`A_THOUGHT`) e aditivo e mora SO na UIROW — o
+  pensamento nunca desenha no grid.
 - **Stats** (u8[32]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
   o medo nunca mata)`,
   `[2] profundidade`, `[3] px`, `[4] py`, `[5] bx`, `[6] by`,
@@ -188,9 +190,9 @@ Decisoes:
 - **Camera segue-jogador nasce no RT**: viewport FIXA 56x32 (o canvas de
   sempre); `cam()` clampa `PX/PY` nas bordas do andar e publica `DIFF[1]/[2]`
   — mudou andar/dims/janela => bit0 (repinte integral). Mapas maiores
-  (esgoto 80x44) deslizam sob ela. A dica contextual mora na ULTIMA LINHA DA
-  TELA (UIROW exportada pelo WASM): com a camera, a ultima linha do mapa nem
-  sempre esta visivel.
+  (esgoto 80x44) deslizam sob ela. A VOZ na última linha da tela (a da
+  cabeça, os pensamentos) mora na UIROW exportada pelo WASM: com a camera,
+  a ultima linha do mapa nem sempre esta visivel.
 - **Paletas por tema** (`PAL_CASTLE/PAL_DUNGEON/PAL_SEWER/PAL_CAVE`, mesmos
   indices de
   attr): a troca de andar troca a referencia de paleta + `needsFull` — o CRT
@@ -595,7 +597,7 @@ terreo.
   mortifera.
 - **Nomes de andar** (`floor_name` + `ARRIV`): ao chegar num piso novo, o
   nome ("RUINAS DO CASTELO", "CANAIS ENVENENADOS"...) fala na barra de UI por
-  18 ticks; depois a dica contextual toma o lugar.
+  18 ticks; depois a voz da cabeça toma o lugar (pensamentos — seção 3.7).
 
 Contrato de balanceamento: `node scripts/smoke.mjs` e o gate real — o bot
 joga com a MESMA IA que o humano enfrenta; qualquer tunagem de constante
@@ -704,6 +706,69 @@ Pilares (constantes tunáveis no topo de `src/consts.rs`, prefixo `FEAR_`/`PH_`)
   pulso — no gate, a bancada fear_bench desandou de 4/40 para 1/40 de
   vitórias até o remédio (a MESMA stream própria do sibilo) entrar.
   `STATS[20] = SHARD || CROWN` é o espelho pro HUD/testes.
+
+### 3.7. A voz do personagem (os pensamentos)
+
+Nome: subsistema de `src/thoughts.rs` (tabelas + rotação) + o slot da barra em
+`ui.rs` + cor/tremor em `web/game.js`.
+
+Descricao: a barra de UI fala **SÓ** com a voz da cabeça dele (`UIROW`, attr
+`A_THOUGHT` = 16). Não existem mais dicas fixas: o susto (ela na vista), a
+caça (ela atrás de você), a investigação (ela ouviu algo), o escombro sob os
+pés e a volta (a matéria na mão) também são pensamentos. O texto é todo
+tabelado em `src/thoughts.rs` — alterar a voz é editar as tabelas lá e
+recompilar; a cor e o tremor são os únicos acoplamentos no JS.
+
+Cadeia de prioridade (quem fala quando dois assuntos batem):
+
+1. **Susto** — cabeça ou cauda dela visível e ela NÃO caçando (pools
+   próprios para cauda e cabeça; a cabeça fala mais alto);
+2. **Caça** (`B_HUNT`) — o pânico dele; o JS veste com `A_ALERT` (pisca
+   vermelho): é o pensamento entrando em pânico, não uma placa;
+3. **Investigação** (`B_INVEST`) — a voz de ficar imóvel;
+4. **Volta** (`SHARD`/`CROWN`) — visão de túnel: nenhum pool de contexto
+   existe, só VOLTA (calma) / PANICO (fear >= 75). Ver a cauda não
+   interrompe: o susto está no corpo (medo), não na voz;
+5. **Escombro** sob os pés — o esconderijo pensado;
+6. **Rotação comum** — o ar do andar (pools por tema), o chão que fala
+   (T_WATER → canais; T_SKULL/T_CORPSE → lar dela), o fio das beiras
+   (1 em ~6) e as migalhas de lore (1 em 10, só de cabeça sã, em rodízio —
+   lore é o que ele lembra quando está bem).
+
+Por que cada decisão existe:
+
+- **Faixa de voz, não de assunto** (`faixa` sobre `fear_level`): [0] lúcido ·
+  [1] invasão · [2] delírio. A sanidade NÃO muda o que ele pensa — muda quem
+  fala e em que temperatura. As tabelas indexam por faixa (e os pools por
+  tema: castelo/masmorra/canais/lar da criatura).
+- **A poça rasa da masmorra funda usa o MESMO byte '=' da água e molha
+  igual** (mesmo pool, de propósito).
+- **Sem glifo de interface nos pensamentos**: o '<' é a voz do jogo com o
+  jogador; a cabeça dele fala de escada, de descer, de baixo.
+- **Legibilidade como contrato**: frases curtas (~40 chars — nunca rolam em
+  letreiro com largura nenhuma de placa) e a cor respira na faixa alta
+  (0.78..0.92): murmura, mas se lê de primeira.
+- **Rotação com assento** (`TH_HOLD_T` = 150 ticks ≈ 21 s; susto/caça/
+  investigação 48 ≈ 7 s): o pensamento que começou no chão limpo termina
+  mesmo que os pés já estejam na água. Urgência (caça/investigação) troca
+  mais rápido que ruminação.
+- **Stream própria `rthink`** (padrão do sibilo/pulso): nenhum sorteio do
+  mundo muda por ele pensar.
+- **Attr 16 aditivo**: entrada nova nas 4 paletas JS (âmbar lavado por tema);
+  o pensamento nunca desenha no grid. No COLAPSO (nível 3+) o JS faz a voz
+  tremer no mesmo ritmo da régua do HUD.
+
+Delta de contrato da barra (deliberado, vale como registro):
+
+- TODAS as dicas fixas saíram de cena ("A COROA E SUA...", "ELA TE VIU.
+  CORRA...", "ELA OUVIU ALGO...", "ESCOMBROS...", "ALGO RONDA O CASTELO...",
+  "UM TOQUE MATA..."): a informação que elas carregavam sobrevive NA VOZ DELE
+  (pools de caça, investigação, escombro e volta). Só o NOME do andar na
+  chegada (18 ticks) continua sendo voz de fora — o lugar fala, a cabeça
+  responde.
+
+Contrato de balanceamento: `node scripts/smoke.mjs` — cenário "pensamentos:
+a voz muda com o medo; na volta, só fuga (attr 16)".
 
 ## 4. Armazenamento
 
@@ -849,8 +914,9 @@ Ultima atualizacao: 2026-11-23
   caminhavel, decoracao: ela trouxe; a coroa (andar 8) dorme numa cama deles.
 - **Cama de corpo**: ao redor de `§` (andar 8), todo piso a 2 tiles vira `¶`.
 - **UIROW**: barra de UI fabricada pelo WASM (W0 celulas x [char,attr], via
-  `pfb_ui_ptr`): dica contextual e nome do andar, fixa na ULTIMA LINHA DA
-  TELA (seguem a camera, nao o mapa).
+  `pfb_ui_ptr`): dica contextual, nome do andar e pensamentos (a voz da
+  cabeça, attr 16 — seção 3.7), fixa na ULTIMA LINHA DA TELA (seguem a
+  camera, nao o mapa).
 - **ESCOLHA DE ANDAR (ST_SELECT, estado 5)**: o konami é rastreado em
   `pfb_menu` (bits 32/512 para as letras; o progresso mora em `KONAMI_I`,
   zero em `pfb_new_game`): passos do código são CONSUMIDOS (as setas dele

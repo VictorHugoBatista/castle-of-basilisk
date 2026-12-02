@@ -33,11 +33,9 @@ pub(crate) fn write_ui_center(s: &str, a: u8) {
 // anúncio de tema ao entrar num piso
 // a barra tem W0 células: dica mais longa que 54 perde o CENTER do
 // inteiro ((W0-n)/2 = 0 nasce esquerda) e acima de 56 esbarra no corte
-// silencioso do put_ui — travado EM COMPILE-TIME (o bug real: 'O
-// FRAGMENTO PULSA...' com 57 chars, a dica nascia esquerda e sem o 'A'
-// do ESTA)
-const _: () = assert!("O MISTERIOSO FRAGMENTO PULSA".len() <= 54);
-const _: () = assert!("A COROA E SUA. ELA TEM FOME. FUJA PELO '<' NO TERREO".len() <= 54);
+// silencioso do put_ui — travado EM COMPILE-TIME (o bug real: a dica nascia
+// esquerda e sem o 'A' do ESTA). Não há mais dicas fixas na cadeia: TODO
+// texto da barra passa pelo travamento coletivo de thoughts.rs
 #[allow(dead_code)]
 #[inline]
 pub(crate) fn put_ui_str(x: usize, s: &str, a: u8) {
@@ -292,28 +290,34 @@ pub(crate) fn render() {
             // ---- medo: as mentiras do RT (nunca no MAP/SEEN: só no render) ----
             render_phantoms();
 
-            // dica contextual
-            let msg: &str = if CROWN {
-                "A COROA E SUA. ELA TEM FOME. FUJA PELO '<' NO TERREO"
-            } else if SHARD {
-                "O MISTERIOSO FRAGMENTO PULSA"
-            } else if tile_at(PX, PY) == T_RUBBLE {
-                "ESCOMBROS. ELA NAO PATRULHA AQUI. NAO FAC BARULHO"
-            } else if BST == B_HUNT {
-                "ELA TE VIU. CORRA. QUEBRE A LINHA DE VISAO"
-            } else if BST == B_INVEST {
-                "ELA OUVIU ALGO. IMOBILIZA-SE. SE ESCONDA"
-            } else if TICK < 90 && DEPTH == 1 {
-                "ALGO RONDA O CASTELO. NUNCA OLHE PARA ELE"
-            } else {
-                "UM TOQUE MATA. UM OLHAR MATA. SE ESCONDA"
-            };
+            // dica contextual — a barra fala SÓ com a voz da cabeça: não
+            // existem mais dicas fixas (o susto, a caça, a investigação, o
+            // escombro e a volta também são pensamentos; src/thoughts.rs).
+            // Quando ela CAÇA, o pensamento veste a cor de alerta (A_ALERT,
+            // pisca vermelho): o pânico dele é o sinal de urgência que resta
+            let mut scare_head = false;
+            let mut scare_tail = false;
+            if BST != B_HUNT {
+                // susto: ela na VISTA (cabeça, ou cauda pelo rastro) — e ela
+                // não caçando (caçando, o pool de caça fala)
+                if VIS[idx(BX, BY)] == 1 {
+                    scare_head = true;
+                } else {
+                    let blen = BODYBUF[0] as usize;
+                    for k in 0..blen {
+                        let sx = BODYBUF[k * 2 + 1] as usize;
+                        let sy = BODYBUF[k * 2 + 2] as usize;
+                        if VIS[idx(sx, sy)] == 1 { scare_tail = true; break; }
+                    }
+                }
+            }
             // chegada num andar novo: o NOME do lugar fala por uns ticks;
-            // depois a dica contextual toma a barra
+            // depois a voz da cabeça toma a barra
             if TICK - ARRIV < 18 {
                 write_ui_center(floor_name(DEPTH), A_TITLE);
             } else {
-                write_ui_center(msg, if BST == B_HUNT { A_ALERT } else { A_UI });
+                let mattr = if BST == B_HUNT { A_ALERT } else { A_THOUGHT };
+                write_ui_center(ui_thought(scare_head, scare_tail), mattr);
             }
         } else if st == ST_TITLE {
             render_title();

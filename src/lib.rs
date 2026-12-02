@@ -19,6 +19,7 @@ mod gen;
 mod grid;
 mod rng;
 mod state;
+mod thoughts;
 mod ui;
 
 pub(crate) use basilisk::*;
@@ -29,4 +30,5 @@ pub(crate) use gen::*;
 pub(crate) use grid::*;
 pub(crate) use rng::*;
 pub(crate) use state::*;
+pub(crate) use thoughts::*;
 pub(crate) use ui::*;
