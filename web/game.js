@@ -830,17 +830,6 @@ function playEvent(ev, pan) {
       blip({ type: 'sine', f0: 2620, f1: 1540, dur: 0.16, vol: 0.1 });
       noiseBurst({ dur: 0.06, vol: 0.05, f: 4300, q: 6 });
       break;
-    case 25: { // EV_RELIC: o ¢ entra na sacola — o jingle pequeno do metal de ladrão
-      blip({ type: 'triangle', f0: 1560, dur: 0.07, vol: 0.07 });
-      blip({ type: 'triangle', f0: 2080, dur: 0.09, vol: 0.05, delay: 0.05 });
-      noiseBurst({ dur: 0.03, vol: 0.03, f: 5200, q: 5, delay: 0.02 });
-      break;
-    }
-    case 26: { // EV_BAG_FULL: sacola cheia — o pegar FALHA: baque surdo de slot negado
-      blip({ type: 'sine', f0: 150, f1: 90, dur: 0.12, vol: 0.09 });
-      noiseBurst({ dur: 0.06, vol: 0.04, f: 700, q: 2, delay: 0.03 });
-      break;
-    }
     case 24: { // EV_HEART: um pulso do SEU coração — intervalo decidido no RT
       // (heart_tick, pela distância até ela); daqui nasce só o lub-dub.
       // CONTÍNUO no RT: nunca mais devagar que ~1.7s (teto de 12 ticks) —
@@ -869,6 +858,17 @@ function playEvent(ev, pan) {
       };
       thump(0, vol);
       thump(0.11, vol * 0.6);
+      break;
+    }
+    case 25: { // EV_RELIC: o ¢ entra na sacola — o jingle pequeno do metal de ladrão
+      blip({ type: 'triangle', f0: 1560, dur: 0.07, vol: 0.07 });
+      blip({ type: 'triangle', f0: 2080, dur: 0.09, vol: 0.05, delay: 0.05 });
+      noiseBurst({ dur: 0.03, vol: 0.03, f: 5200, q: 5, delay: 0.02 });
+      break;
+    }
+    case 26: { // EV_BAG_FULL: sacola cheia — o pegar FALHA: baque surdo de slot negado
+      blip({ type: 'sine', f0: 150, f1: 90, dur: 0.12, vol: 0.09 });
+      noiseBurst({ dur: 0.06, vol: 0.04, f: 700, q: 2, delay: 0.03 });
       break;
     }
   }
