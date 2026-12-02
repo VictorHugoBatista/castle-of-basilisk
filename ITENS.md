@@ -126,7 +126,7 @@ pior decisão possível.
 | 26 | sacola cheia (o pegar falha — o item fica) | 1 |
 | 27 | golpe acerta | 2 |
 | 28 | golpe erra | 2 |
-| 29 | armadura cede (absorveu e quebrou) | 2 |
+| 29 | armadura cede (absorveu e quebrou) | 3 (adiado do 2: nesta fase nenhum golpe humano chega no ladrão — o consumidor nasce com os ataques dos grupos) |
 | 30 | morte de NPC (qualquer causa; o assentamento do devoto tem id próprio) | 3 |
 | 31 | o assentamento (o devoto morre em silêncio — o oposto do stinger) | 4 |
 | 32 | exame abre (a lore pálida começa) | 6 |

@@ -83,6 +83,10 @@ pub(crate) fn enter_floor(depth: u8, ev: u32, by_exit: bool) {
         clear_player_trail();
         CORR = 0; // andar novo: a prova de entrada recomeça
         SEEN_LAST = false;
+        DUMMY_ON = false; // andar novo: o boneco mora num andar — descer não
+                          // carrega o alvo fantasma (sem tile, sem corpo, só
+                          // o estado: atravessar andares com ele ligado era
+                          // golpe acertando coisa que ninguém vê)
         if by_exit { place_player_at_exit(); } else { place_player_at_up(); }
         place_basilisk();
         // ---- A BOCARRA CRACA O MEDO NO TETO: pisar no acervo (6-8) é o

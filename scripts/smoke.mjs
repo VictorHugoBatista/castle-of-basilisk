@@ -1657,9 +1657,29 @@ const attackNoise = (() => {
   return ok;
 })();
 
-// a morte volta ao TÍTULO (não reinicia): a sacola queima, a vida renasce cheia
-const deathToTitle = (() => {
+// o boneco mora NUM andar: descer não carrega o alvo fantasma (sem tile, o
+// estado ligado atravessando andares seria golpe acertando coisa invisível)
+const dummyFloor = (() => {
   w.pfb_new_game(777);
+  w.pfb_debug_floor(2);
+  ensureViews();
+  const at = findTile(46);
+  if (at < 0) return false;
+  w.pfb_debug_dummy(at % Wd, (at / Wd) | 0);
+  if (dummyView()[0] !== 1) return false;
+  w.pfb_debug_floor(3); // andar novo: o boneco fica no 2
+  ensureViews();
+  const gone = dummyView()[0] === 0 && stats[27] === 0;
+  w.pfb_debug_floor(2); // voltar não o ressuscita (ele caiu com o piso)
+  ensureViews();
+  return gone && dummyView()[0] === 0;
+})();
+console.log(dummyFloor
+  ? 'PASS - boneco mora num andar: descer o apaga, voltar não o ressuscita'
+  : 'FAIL - boneco atravessa andar');
+
+// a morte volta ao TÍTULO (não reinicia): a sacola queima, a vida renasce cheia
+const deathToTitle = (() => {  w.pfb_new_game(777);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
   const c = findCell((p) => (p & 1) && ((p >> 2) === 1));
   if (!c) return false;
@@ -1694,6 +1714,6 @@ console.log(bodyProof
   : 'FAIL - corpo nunca ficou visível em tela');
 
 console.log('\neventos vistos:', evSeen);
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, deathToTitle].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);
