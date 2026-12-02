@@ -43,6 +43,7 @@ aceitar (Chrome bloqueia `file://`; use o servidor HTTP).
 | ESPAÇO | esperar (ficar imóvel) |
 | SHIFT | passada silenciosa (calar-se) |
 | X ou K (as duas, sempre) | correr — o eco denuncia você |
+| J | golpe (1 tile na direção olhada — o eco do golpe chama ELA) |
 | ENTER | confirmar no menu / começar / avançar a abertura (ESC pula tudo) |
 
 Na **logo** (o cartão que abre a página): a marca **VHB** acende no centro do
@@ -204,6 +205,19 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 - No HUD, a placa abre com a sacola: um quadro `¢` com a **contagem** no
   canto (§/¤ continuam com os seus).
 
+## o golpe (a vida do ladrão)
+
+- **`J` golpeia**: 1 tile na direção olhada, cooldown 2 ticks; a arma na mão é o
+  **estilete de ladrão** (dano 1, ruído r6 — o estilete de ladrão é quase
+  silencioso). **Todo golpe é ruído: errar acorda igual** — o eco nasce no braço,
+  não no alvo. E todo ruído alto é convite para ELA: lutar é a pior decisão
+  possível, e continua sendo.
+- **A vida (HP 3)** rege SÓ o combate entre humanos: o toque e o olhar DELA não
+  leem HP — com a vida cheia, ela mata igual. Ela nunca poupa.
+- **A morte não reinicia mais**: ENTER na tela de morte volta ao **TÍTULO**. O
+  loadout e a sacola queimam com os ossos; o que foi extraído em runs anteriores
+  persiste (a estante da fase 5 o lista).
+
 ## o medo (o terror que não mata)
 
 Ver a besta deixa marca — e o medo, aqui, **nunca mata**: ele te atrapalha,
@@ -313,7 +327,7 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
 
 - `pfb_init()` — desenha a tela de título
 - `pfb_new_game(seed)` — novo jogo
-- `pfb_step(input)` — um tick (bits: 1↑ 2↓ 4← 8→ 16 espera 32 furtivo 64 correr)
+- `pfb_step(input)` — um tick (bits: 1↑ 2↓ 4← 8→ 16 espera 32 furtivo 64 correr 128 golpe)
 - `pfb_menu(input)` — teclado das telas de menu (bits: 1↑ 2↓ 4← 8→
   16 confirmar/ENTER·ESPAÇO 64 voltar/ESC **32 B 512 A** — as letras do
   KONAMI). O rastreio do código **↑↑↓↓←→←→B A** vive na RT, NA tela de
@@ -321,7 +335,8 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   alternam o esquema de teclas) e o final abre a **ESCOLHA DE ANDAR**; o
   **A solto** fora do código segue alternando o esquema (WASD), como
   sempre. "Iniciar" publica `STATS[13]=1`
-  e o JS semeia `pfb_new_game`
+  e o JS semeia `pfb_new_game`. **Na MORTE**, o mesmo bit 16 de confirmar
+  devolve o ENTER ao **TÍTULO** (a run queimou — não reinicia)
 - `pfb_grid_ptr()` / `pfb_stats_ptr()` — ponteiros para o grid (2 bytes por
   célula: `[char][attr]`) e para o bloco de status
 - `pfb_max_n()` — tamanho máximo do grid (88×48, Bocarra): o JS dimensiona as views
@@ -335,7 +350,7 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   5 escolha de andar (o konami), 6 extração parcial (o portão do térreo
   com saque; a vitória continua só a coroa)
 - `pfb_debug_*` — ferramentas dos testes (place/bas_place/map/**dmap**/probe/body_ptr/
-  ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/fear/fear_ptr/floor)
+  ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/**dummy**/fear/fear_ptr/floor)
 
 O WASM nunca aloca: as views JS são criadas uma vez e ficam válidas.
 
@@ -355,7 +370,8 @@ distância chebyshev até ela — 0.6 s colado e nunca mais devagar que
 ~1.7 s além da visão (o pulso é contínuo) — só
 com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) ·
 `25` o jingle pequeno do `¢` entrando na sacola ·
-`26` sacola cheia (o pegar falha: baque surdo de slot negado) —
+`26` sacola cheia (o pegar falha: baque surdo de slot negado) ·
+`27` o golpe ACERTA (o metal rasga) · `28` o golpe erra (só o ar: o eco que ELA ouve) —
 mais o drone ambiente do castelo (engorda enquanto o corpo dela está visível).
 
 ## smoke test (headless)
@@ -400,6 +416,11 @@ do intervalo entre batidas: colada ~7-8 ticks, longe 12-13 — contínuo),
 o pulso nasce na
 mão ao pegar, o peito CALADO sem material nenhum e a coroa sozinha liga o
 mesmo pulso**
+e **O GOLPE DA FASE 2 — 3 acertos matam o boneco do dev tool
+(cooldown 2 provado com 5 tentativas), errar é evento próprio, o r6 do
+estilete acorda ela atrás do pilar e o TOQUE DELA com a vida CHEIA mata
+igual (identidade)**, **a MORTE VOLTANDO AO TÍTULO (ENTER na morte — a
+sacola queima, a run renasce com vida cheia)**
 e fuzz de 6000 ticks sem estados impossíveis.
 
 ## status do conceito

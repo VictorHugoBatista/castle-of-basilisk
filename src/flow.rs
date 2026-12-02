@@ -175,12 +175,27 @@ pub(crate) fn game_step(input: u32) {
         else if input & 8 != 0 { dx = 1; }
         else { act = false; }
 
+        // a direção OLHADA: virar é grátis e independe do passo (parede,
+        // boneco e o meio-passo calado não mudam para onde você olha)
+        if dx != 0 || dy != 0 {
+            PD = if dy < 0 { 0 } else if dy > 0 { 1 } else if dx < 0 { 2 } else { 3 };
+        }
+
         if act {
             // silencioso: meia cadência — anda a cada 2 ticks, quase mudo
             if CSNEAK {
                 SNEAKP += 1;
                 if SNEAKP % 2 == 1 { act = false; }
             }
+        }
+
+        // ---- o GOLPE (bit 128): a ação do tick quando dispara ----
+        // cooldown conta no topo: golpe a cada 2 ticks (a foice: todo tick).
+        // O swing consome o tick — sem passo, sem jingle; errar é ação igual
+        if ATK_CD > 0 { ATK_CD -= 1; }
+        if input & IN_ATTACK != 0 && ATK_CD == 0 {
+            player_attack();
+            act = false;
         }
 
         let mut portaled = false; // desceu/subiu/venceu neste tick?
@@ -196,6 +211,9 @@ pub(crate) fn game_step(input: u32) {
                 let ni = idx(nx, ny);
                 let t = MAP[ni];
                 if t == T_WALL || t == T_PILLAR || t == T_BARS { break; }
+                // o boneco (e, na fase 3, qualquer corpo) não deixa passar:
+                // encostar nele não é pisar — é o golpe que o resolve
+                if DUMMY_ON && nx == DUMMY_X && ny == DUMMY_Y { break; }
                 if t == T_DOOR && !door_open(DEPTH as usize, ni) {
                     // a porta consome o passo — e o eco dela denuncia
                     set_door(DEPTH as usize, ni);

@@ -12,9 +12,11 @@ pub(crate) static mut DIMH: usize = H0;
 
 pub(crate) static mut GRID: [u8; N_MAX * 2] = [0; N_MAX * 2];
 // STATS: 32 bytes — [18] medo (0..100), [19] nível do medo (0..4), [21] tema
-// (índice de paleta JS 0..3), [22] sacola (0..4), [23] MAX_DEPTH da run.
+// (índice de paleta JS 0..3), [22] sacola (0..4), [23] MAX_DEPTH da run,
+// [24] HP, [25] arma, [26] armadura, [27] cooldown do golpe.
 // Mudança ADITIVA: os índices [0..21] seguem idênticos; o JS só re-dimensiona
-// a view (a janela [22..31] é o contrato da extração — PLANO.md fase 1).
+// a view (a janela [22..23] é o contrato da extração — PLANO.md fase 1; a
+// [24..27] é o da vida e do golpe — PLANO.md fase 2).
 pub(crate) static mut STATS: [u8; 32] = [0; 32];
 pub(crate) static mut AUD: [u32; 16] = [0; 16];
 pub(crate) static mut AUD_H: usize = 0;
@@ -34,6 +36,22 @@ pub(crate) static mut MAX_DEPTH: u8 = 1;   // andar mais FUNDO alcançado na run
                                            // o rastro da descida, queimado na morte como todo
                                            // o resto — sobe na extração (o título da fase 5
                                            // lista o saque por andar de origem)
+
+// ---- fase 2: vida e golpe melee (PLANO.md) ----
+pub(crate) static mut HP: i32 = HP_MAX;     // a vida do ladrão (HP_MAX = cheia): rege só
+                                            // o combate entre humanos — ela não lê HP
+pub(crate) static mut ATK_CD: i32 = 0;      // cooldown do golpe (ticks restantes)
+pub(crate) static mut PD: u8 = 0;           // a direção OLHADA (0↑ 1↓ 2← 3→): virar é
+                                            // grátis, o golpe sai nela
+pub(crate) static mut WPN: u8 = W_STILETTO; // arma na mão (loadout fixo da fase 2: estilete)
+pub(crate) static mut ARM: u8 = AR_THIEF;   // armadura vestida (idem: roupas de ladrão)
+// o boneco de treino (dev tool do smoke): o alvo do golpe até a fase 3
+// trazer os saqueadores — a mesma mecânica de HP/dano que eles usarão
+pub(crate) static mut DUMMY_ON: bool = false;
+pub(crate) static mut DUMMY_X: usize = 0;
+pub(crate) static mut DUMMY_Y: usize = 0;
+pub(crate) static mut DUMMY_HP: i32 = HP_MAX;
+pub(crate) static mut DUMMY_DBG: [usize; 4] = [0; 4]; // espelho [on, x, y, hp] (pfb_debug_dummy_ptr)
 pub(crate) static mut SHARD_FLOOR: u8 = 0; // o achado é ÚNICO no castelo: a semente guarda O
                                            // ANDAR que o brotou (0 = nenhum ainda). Nem
                                            // visto, nem pego: nenhum outro andar da run

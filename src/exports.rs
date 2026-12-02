@@ -43,6 +43,15 @@ pub extern "C" fn pfb_new_game(seed: u32) {
         SHARD = false;
         BAG = 0;      // sacola nova: run nova não herda o que queimou
         MAX_DEPTH = 1; // a descida da run recomeça do térreo
+        // ---- fase 2: a vida da run nova nasce cheia e o loadout é o fixo
+        // (estilete + roupas de ladrão) — a morte queima o loadout e a
+        // sacola; o extraído persiste (a estante da fase 5 guarda)
+        HP = HP_MAX;
+        ATK_CD = 0;       // braço descansando
+        PD = 0;           // olhar inicial: para cima
+        WPN = W_STILETTO;
+        ARM = AR_THIEF;
+        DUMMY_ON = false; // o boneco morre com a run (dev tool)
         SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
         DEPTH = 1;
         TICK = 0;
@@ -197,6 +206,14 @@ pub extern "C" fn pfb_menu(input: u32) {
                 IN_MENU_BACK => { STATE = ST_CONTROLS; render(); }
                 _ => {}
             }
+        } else if STATE == ST_DEAD {
+            // a morte da fase 2 não reinicia mais: ENTER volta ao TÍTULO —
+            // o loadout e a sacola queimaram; o extraído persiste (a estante
+            // da fase 5 o guarda). O JS roteia o ENTER da tela de morte para cá.
+            if input & IN_CONFIRM != 0 {
+                STATE = ST_TITLE;
+                render();
+            }
         }
         sync_stats();
     }
@@ -322,6 +339,25 @@ pub extern "C" fn pfb_debug_bag(n: u32) {
         sync_stats();
     }
 }
+
+/// [DEBUG] o boneco de treino: HP cheio no tile dado — o alvo do golpe do
+/// smoke até a fase 3 trazer os saqueadores (mesma mecânica de HP/dano).
+#[no_mangle]
+pub extern "C" fn pfb_debug_dummy(px: u32, py: u32) {
+    unsafe {
+        if (px as usize) < W() && (py as usize) < H() {
+            DUMMY_ON = true;
+            DUMMY_X = px as usize;
+            DUMMY_Y = py as usize;
+            DUMMY_HP = HP_MAX;
+            sync_stats();
+        }
+    }
+}
+
+/// [DEBUG] espelho do boneco: [on, x, y, hp] — inspeção do smoke.
+#[no_mangle]
+pub extern "C" fn pfb_debug_dummy_ptr() -> u32 { unsafe { DUMMY_DBG.as_ptr() as u32 } }
 
 /// [DEBUG] apaga a semente do achado (SHARD_FLOOR = 0): a varredura do smoke
 /// mede o contrato POR ANDAR isoladamente — sem isso a unicidade por run

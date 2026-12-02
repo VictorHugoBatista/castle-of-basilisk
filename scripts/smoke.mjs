@@ -241,13 +241,15 @@ const gaze = scenario('gaze mata (O OLHAR TE ENCONTROU)', () => {
   return stats[0] === 2 && stats[1] === 1;
 });
 
-// 2b. toque → morte (motivo 2)
+// 2b. toque → morte (motivo 2) — identidade da fase 2: com o HP cheio, ela
+// mata IGUAL (o toque dela não lê HP, não lê armadura: ela nunca poupa)
 const touch = scenario('toque mata (AS ESCAMAS)', () => {
   w.pfb_new_game(1234567);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
   const c = findCell((p) => (p & 1) && ((p >> 2) === 1));
   if (!c) return false;
   place(c.x, c.y);
+  if (stats[24] !== 3) return false; // vida CHEIA: não negocia com ELA
   w.pfb_step(0); pump();
   return stats[0] === 2 && stats[1] === 2;
 });
@@ -1566,11 +1568,120 @@ const botExtract = (() => {
   return ok;
 })();
 
+// ---------- 3g. fase 2: vida e golpe melee ----------
+const ATK = 128; // o bit do golpe (J no JS)
+function dummyView() { // espelho do boneco: [on, x, y, hp]
+  return new Uint32Array(w.memory.buffer, w.pfb_debug_dummy_ptr(), 4);
+}
+
+// o GOLPE mata: 5 tentativas em 5 ticks com cooldown 2 = exatamente 3 golpes
+// (dano 1 do estilete, HP 3 do boneco) — e você segue de pé, vida cheia
+const attackKill = (() => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); } // fora do GRACE
+  // par de tiles: você encostado no boneco (o passo nele é bloqueado)
+  let spot = null;
+  outer: for (let y = 2; y < Hd - 2; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      if (wmap[y * Wd + x] !== 46 || !(w.pfb_debug_probe(x, y) & 1)) continue;
+      for (const [dx, dy, dir] of [[1, 0, 8], [0, 1, 2]]) {
+        const nx2 = x + dx, ny2 = y + dy;
+        if (wmap[ny2 * Wd + nx2] === 46 && (w.pfb_debug_probe(nx2, ny2) & 1)) {
+          spot = { x, y, nx: nx2, ny: ny2, dir };
+          break outer;
+        }
+      }
+    }
+  if (!spot) return false;
+  keepAwayFrom(spot.y * Wd + spot.x); // ela longe do par: o teste é do golpe
+  place(spot.x, spot.y);
+  w.pfb_debug_dummy(spot.nx, spot.ny);
+  const ev0 = evSeen[27] || 0;
+  w.pfb_step(spot.dir); pump(); // vira para o boneco (o passo nele não anda)
+  const turned = stats[3] === spot.x && stats[4] === spot.y;
+  for (let k = 0; k < 5; k++) { w.pfb_step(ATK); pump(); }
+  const d = dummyView();
+  const ok = turned && (evSeen[27] || 0) - ev0 === 3
+    && d[0] === 0 && d[3] === 0          // caiu no 3º golpe (HP 3 -> 0)
+    && stats[0] === 1 && stats[24] === 3 // você intacto, vida cheia
+    && stats[27] === 2;                  // o cooldown do último golpe ainda vivo
+  console.log(ok
+    ? 'PASS - golpe: 3 acertam matam o boneco, cooldown 2 (5 tentativas = 3 golpes, evento 27)'
+    : 'FAIL - golpe (matar/cooldown)');
+  return ok;
+})();
+
+// o GOLPE erra sem alvo: evento 28, o boneco em outro rumo nem arranha
+const attackMiss = (() => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  let spot = null;
+  outer: for (let y = 2; y < Hd - 2; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      if (wmap[y * Wd + x] !== 46 || !(w.pfb_debug_probe(x, y) & 1)) continue;
+      const clear = (xx, yy) => wmap[yy * Wd + xx] === 46 && (w.pfb_debug_probe(xx, yy) & 1);
+      if (clear(x + 1, y) && clear(x, y + 1)) { spot = { x, y, nx: x + 1, ny: y }; break outer; }
+    }
+  if (!spot) return false;
+  keepAwayFrom(spot.y * Wd + spot.x);
+  place(spot.x, spot.y);
+  w.pfb_debug_dummy(spot.nx, spot.ny);
+  w.pfb_step(2); pump(); // vira para BAIXO (sem boneco nesse rumo)
+  const m0 = evSeen[28] || 0, h0 = evSeen[27] || 0;
+  w.pfb_step(ATK); pump();
+  const d = dummyView();
+  const ok = (evSeen[28] || 0) - m0 === 1 && (evSeen[27] || 0) === h0
+    && d[0] === 1 && d[3] === 3 && stats[0] === 1;
+  console.log(ok
+    ? 'PASS - golpe erra sem alvo (evento 28), o boneco em outro rumo nem arranha'
+    : 'FAIL - golpe (errar)');
+  return ok;
+})();
+
+// o GOLPE faz o ruído certo: o estilete é r6 — atrás do pilar, na rota <= 6,
+// ela ACORDA (EV_ALERT -> INVEST) sem ver você
+const attackNoise = (() => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  const pair = pillarPair();
+  if (!pair) return false;
+  if (routeDist({ x: pair.player.x, y: pair.player.y }, pair.bas) > 6) return false;
+  w.pfb_debug_bas_place(pair.bas.x, pair.bas.y);
+  place(pair.player.x, pair.player.y);
+  const ev0 = evSeen[10] || 0;
+  w.pfb_step(ATK); pump(); // o golpe sem passo: o eco dele é dela
+  const ok = stats[7] === 1 && (evSeen[10] || 0) > ev0;
+  console.log(ok
+    ? 'PASS - golpe faz o ruído certo: estilete r6 acorda ela atrás do pilar (EV_ALERT -> INVEST)'
+    : 'FAIL - golpe (ruído)');
+  return ok;
+})();
+
+// a morte volta ao TÍTULO (não reinicia): a sacola queima, a vida renasce cheia
+const deathToTitle = (() => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  const c = findCell((p) => (p & 1) && ((p >> 2) === 1));
+  if (!c) return false;
+  w.pfb_debug_bag(2); // carregado: morrer é queimar (o extraído é da estante, fase 5)
+  place(c.x, c.y);
+  w.pfb_step(0); pump();
+  if (stats[0] !== 2 || stats[1] !== 2) return false;
+  w.pfb_menu(16); pump(); // ENTER na tela de morte: o título
+  if (stats[0] !== 0) return false;
+  w.pfb_menu(16); // INICIAR (cursor 0): o pedido que o JS semeia
+  w.pfb_new_game(888);
+  return stats[0] === 1 && stats[22] === 0 && stats[24] === 3;
+})();
+console.log(deathToTitle
+  ? 'PASS - morte volta ao título: a sacola queima, a run renasce com vida cheia'
+  : 'FAIL - morte -> título');
+
 // ---------- 4. fuzz bruto anti-trap ----------
 let traps = 0;
 try {
   for (let t = 0; t < 6000; t++) {
-    w.pfb_step([0, 1, 2, 4, 8, 16][(Math.random() * 6) | 0]);
+    w.pfb_step([0, 1, 2, 4, 8, 16, 128][(Math.random() * 7) | 0]);
     checkBody();
     if (stats[0] === 2 || stats[0] === 3) w.pfb_new_game(4242 + t);
   }
@@ -1583,6 +1694,6 @@ console.log(bodyProof
   : 'FAIL - corpo nunca ficou visível em tela');
 
 console.log('\neventos vistos:', evSeen);
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, deathToTitle].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);
