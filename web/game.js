@@ -34,12 +34,14 @@ const PAL_CASTLE = [
   '#c4b080', // 14 fantasma alucinação 'o' (pálido, ambar lavado)
   '#0a0600', // 15 vazio
   '#9c8c64', // 16 pensamento (a voz da cabeça: âmbar lavado, legível sem gritar)
+  '#d9a53f', // 17 relíquia ¢ (o saque comum: âmbar do tema)
 ];
 const PAL_DUNGEON = [
   '#4d4304', '#7d6c10', '#38300a', '#9a8a1a', '#fff6a0', '#ffe08a', '#e8d25a',
   '#ff2e00', '#7a6a20', '#ff5000', '#a08a20', '#bf1600', '#3f3618',
   '#201500', '#b0a890', '#050300', // 14 = fantasma
   '#9c916a', // 16 pensamento
+  '#c9b445', // 17 relíquia ¢ (âmbar do tema)
 ];
 const PAL_SEWER = [
   '#3e5228', // 0 piso (lodo)
@@ -58,6 +60,7 @@ const PAL_SEWER = [
   '#4a6a3a', // 13 água '=' (waves próprias em colorFor)
   '#8a9a7a', '#030500', // 14 = fantasma (lodo pálido) · 15 vazio
   '#8a936e', // 16 pensamento (voz lavada pelo lodo)
+  '#b0a455', // 17 relíquia ¢ (âmbar do tema)
 ];
 const PAL_CAVE = [
   '#3a2f26', // 0 piso (rocha úmida do acervo)
@@ -76,6 +79,7 @@ const PAL_CAVE = [
   '#1f3a42', // 13 água '=' (escura e fria — a umidade de 30 m de rio por cima)
   '#b0a890', '#060403', // 14 = fantasma · 15 vazio
   '#aaa08a', // 16 pensamento (a voz no acervo: osso lavado)
+  '#cbb98a', // 17 relíquia ¢ (âmbar do tema)
 ];
 const PAL_BY_THEME = [PAL_CASTLE, PAL_DUNGEON, PAL_SEWER, PAL_CAVE];
 let PAL = PAL_CASTLE;
@@ -103,8 +107,10 @@ const { instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {});
 const w = instance.exports;
 w.pfb_init();
 
-// STATS: 32 bytes — [18] medo (0..100), [19] nível (0..4). O WASM publica o
-// bloco; os [0..17] seguem idênticos ao contrato antigo (mudança aditiva).
+// STATS: 32 bytes — [18] medo (0..100), [19] nível (0..4), [22] sacola
+// (0..4), [23] MAX_DEPTH da run. O WASM publica o bloco; os [0..21] seguem
+// idênticos ao contrato antigo (mudança aditiva — janela [22..31] da
+// extração, PLANO.md fase 1).
 const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 32);
 const N_MAX = w.pfb_max_n();
 const grid = new Uint8Array(w.memory.buffer, w.pfb_grid_ptr(), N_MAX * 2);
@@ -123,7 +129,7 @@ const HUD_W_BASE = 46; // placa sem item: ruído/fôlego/medo (margens de 5px)
 const HUD_W_ITEM = 72; // com coluna de itens: + vão 10, quadro 16 e folga 5
 const GAP_TEXT = 12;   // o vão texto-placa: a dica nasce GAP_TEXT depois da borda
 function hudW() {
-  return (stats[8] === 1 || stats[20] === 1) ? HUD_W_ITEM : HUD_W_BASE;
+  return (stats[8] === 1 || stats[20] === 1 || stats[22] > 0) ? HUD_W_ITEM : HUD_W_BASE;
 }
 const mapview = new Uint8Array(w.memory.buffer, w.pfb_debug_map_ptr(), N_MAX); // tiles do andar
 // DIFF: o diferencial de render nasce no RUST (diff_pass no fim de render()):
@@ -854,6 +860,17 @@ function playEvent(ev, pan) {
       thump(0.11, vol * 0.6);
       break;
     }
+    case 25: { // EV_RELIC: o ¢ entra na sacola — o jingle pequeno do metal de ladrão
+      blip({ type: 'triangle', f0: 1560, dur: 0.07, vol: 0.07 });
+      blip({ type: 'triangle', f0: 2080, dur: 0.09, vol: 0.05, delay: 0.05 });
+      noiseBurst({ dur: 0.03, vol: 0.03, f: 5200, q: 5, delay: 0.02 });
+      break;
+    }
+    case 26: { // EV_BAG_FULL: sacola cheia — o pegar FALHA: baque surdo de slot negado
+      blip({ type: 'sine', f0: 150, f1: 90, dur: 0.12, vol: 0.09 });
+      noiseBurst({ dur: 0.06, vol: 0.04, f: 700, q: 2, delay: 0.03 });
+      break;
+    }
   }
 }
 
@@ -984,8 +1001,8 @@ window.addEventListener('keydown', (e) => {
   if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5) {
     if (menuStep(e)) return;
   }
-  // morte/vitória: ENTER reinicia (como sempre)
-  if ((stats[0] === 2 || stats[0] === 3) && e.code === 'Enter') {
+  // morte/vitória/extração: ENTER reinicia (como sempre)
+  if ((stats[0] === 2 || stats[0] === 3 || stats[0] === 6) && e.code === 'Enter') {
     startGame();
     forceRedraw();
     e.preventDefault();
@@ -1756,14 +1773,18 @@ function drawHUD() {
   // ---- itens: cada item é um QUADRO individual ----
   // uma coluna, um abaixo do outro, e SÓ do que existe: item pego nasce
   // com moldura e glifo (§ coroa / ¤ fragmento — a mesma matéria, brilho
-  // vivo do attr 5); sem item coletado, caixa nenhuma aparece (nada de
-  // envelope fantasma). Nome nenhum: o glifo É o nome. O HUD não mente —
-  // STATS[8]/[20] são o espelho honesto da cerca do heart_tick.
+  // vivo do attr 5; ¢ saque comum, attr 17 âmbar do tema, com a CONTAGEM
+  // da sacola no canto do quadro — o slot é do glifo, o número é do
+  // ladrão). Sem item coletado, caixa nenhuma aparece (nada de envelope
+  // fantasma). Nome nenhum: o glifo É o nome. O HUD não mente —
+  // STATS[8]/[20]/[22] são o espelho honesto da cerca do heart_tick e da
+  // sacola.
   const ITW = 16, ITH = 16, IGAP = 3;
   const crownHeld = stats[8] === 1; // 1 = a coroa é SUA
   const held = [];
   if (crownHeld) held.push(0xA7);                     // § coroa
   if (stats[20] === 1 && !crownHeld) held.push(0xA4); // ¤ fragmento (enquanto é ELE)
+  if (stats[22] > 0) held.push(0xA2);                 // ¢ o saque (um quadro, a contagem no canto)
   for (let i = 0; i < held.length; i++) {
     // coluna depois do VÃO — e o vão só existe SE a coluna existe: placa
     // compacta não reserva espaço de item fantasma. O x é DERIVADO do canto
@@ -1777,8 +1798,15 @@ function drawHUD() {
     ctx.save();
     ctx.textAlign = 'center'; // glifo centrado de verdade (left nasce torto)
     ctx.font = 'bold 12px monospace';
-    ctx.fillStyle = colorFor(held[i], 5, now);
+    ctx.fillStyle = colorFor(held[i], held[i] === 0xA2 ? 17 : 5, now);
     ctx.fillText(String.fromCharCode(held[i]), ix + ITW / 2, iy + ITH / 2 + 1);
+    if (held[i] === 0xA2) {
+      // a contagem da sacola: canto inferior direito do quadro, pequena
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillStyle = 'rgba(107,68,0,0.9)';
+      ctx.fillText(String(stats[22]), ix + ITW - 2, iy + ITH - 2);
+    }
     ctx.restore();
   }
   ctx.font = 'bold 15px monospace'; // restaura: o render por células conta com ele

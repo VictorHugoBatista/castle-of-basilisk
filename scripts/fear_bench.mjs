@@ -8,6 +8,10 @@ const bytes = readFileSync(new URL('../web/wasm/castle_of_basilisk.wasm', import
 const { instance } = await WebAssembly.instantiate(bytes, {});
 const w = instance.exports;
 const N = Number(process.argv[2] || 40);
+// modo 'extrator': o cenário do PLANO.md fase 1 — o bot pega o saque mais
+// próximo do andar, volta pelo '<' e extrai no portão do térreo (estado 6).
+// O medo medido é o do loop do ladrão: descida rasa, sacola, fuga.
+const EXTRACTOR = process.argv[3] === 'extrator';
 
 w.pfb_init();
 const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 32);
@@ -22,7 +26,7 @@ function ensureViews() {
 }
 ensureViews();
 
-const pass = (i) => [0x2E, 0x2C, 0x3E, 0x3C, 0x2B, 0xA7, 0x3D, 0xA5, 0xB6, 0xA4].includes(map[i]); // 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado)
+const pass = (i) => [0x2E, 0x2C, 0x3E, 0x3C, 0x2B, 0xA7, 0x3D, 0xA5, 0xB6, 0xA4, 0xA2].includes(map[i]); // 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado) · 0xA2 = relíquia '¢' (o saque)
 const findTile = (t) => { for (let i = 0; i < W * H; i++) if (map[i] === t) return i; return -1; };
 
 let dangerMemo = null;
@@ -96,7 +100,7 @@ function fearMirror() {
   };
 }
 
-let wins = 0, deaths = 0, deathsBy = {}, stalls = 0;
+let wins = 0, deaths = 0, deathsBy = {}, stalls = 0, extractions = 0;
 const agg = { lvlTicks: [0, 0, 0, 0, 0], spawns: 0, vanishes: 0, vanishesC: 0, whelps: 0, fakeTicks: 0, crownTicks: 0 };
 let gamesWithHalluc = 0, gamesLvl1 = 0, gamesLvl2 = 0;
 const perGame = [];
@@ -113,7 +117,22 @@ for (let g = 0; g < N; g++) {
   for (; steps < 14000 && stats[0] === 1; steps++) {
     ensureViews();
     let target;
-    if (stats[8] === 1) target = findTile(0x3C);
+    if (EXTRACTOR) {
+      // extrator parcial: saque mais próximo → sacola cheia (ou sem saque no
+      // andar) → '<' → extração no portão do térreo
+      if (stats[22] < 4) {
+        let best = -1, bd = 1 / 0;
+        for (let i = 0; i < W * H; i++) {
+          if (map[i] !== 0xA2) continue;
+          const d = Math.abs((i % W) - stats[3]) + Math.abs(((i / W) | 0) - stats[4]);
+          if (d < bd) { bd = d; best = i; }
+        }
+        target = best >= 0 ? best : findTile(0x3C); // sem saque no andar: para cima
+      } else {
+        target = findTile(0x3C);
+      }
+      if (target < 0) break; // sem saque e sem portão: nada a fazer
+    } else if (stats[8] === 1) target = findTile(0x3C);
     else if (stats[2] < 8) target = findTile(0x3E); // desce os 8 andares
     else target = findTile(0xA7); // andar 8: a coroa no acervo
     if (target < 0) break;
@@ -173,17 +192,18 @@ for (let g = 0; g < N; g++) {
   lvl.forEach((t, i) => agg.lvlTicks[i] += t);
   if (stats[0] === 3) wins++;
   else if (stats[0] === 2) { deaths++; deathsBy[stats[1]] = (deathsBy[stats[1]] || 0) + 1; }
+  else if (stats[0] === 6) extractions++; // extração parcial: o desfecho do ladrão
   else stalls++; // tempo esgotado: o bot surdo pode travar no dodge infinito (não é morte)
   if (lvl[1] + lvl[2] + lvl[3] + lvl[4] > 0) gamesLvl1++;
   if (lvl[2] + lvl[3] + lvl[4] > 0) gamesLvl2++;
   if (spawned + fakeT + crownT > 0) gamesWithHalluc++;
-  perGame.push({ seed, win: stats[0] === 3, dead: stats[0] === 2, reason: stats[1], steps, peak, lvl, spawned, fakeT, crownT, maxDepth });
+  perGame.push({ seed, win: stats[0] === 3, dead: stats[0] === 2, extracted: stats[0] === 6, reason: stats[1], steps, peak, lvl, spawned, fakeT, crownT, maxDepth });
 }
 
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
 const tot = agg.lvlTicks.reduce((a, b) => a + b, 0) || 1;
-console.log(`\n=== bancada do medo: ${N} jogos (bot surdo do debug6) ===`);
-console.log(`vitórias: ${wins}/${N}  mortes: ${deaths} (motivos: ${JSON.stringify(deathsBy)})  travados: ${stalls} (bot no dodge infinito — a morte dele continua sendo só dela)`);
+console.log(`\n=== bancada do medo: ${N} jogos (${EXTRACTOR ? 'EXTRATOR PARCIAL — ' : ''}bot surdo do debug6) ===`);
+console.log(`vitórias: ${wins}/${N}  mortes: ${deaths} (motivos: ${JSON.stringify(deathsBy)})  extrações: ${extractions}/${N}  travados: ${stalls} (bot no dodge infinito — a morte dele continua sendo só dela)`);
 console.log(`ticks por nível (bruto, TRAVADOS incluídos): ${agg.lvlTicks.map((t) => (100 * t / tot).toFixed(1) + '%').join(' ')}`);
 const resolved = perGame.filter((g) => g.win || g.dead);
 const rlv = [0, 1, 2, 3, 4].map((i) => resolved.reduce((a, g) => a + g.lvl[i], 0));
@@ -198,4 +218,5 @@ console.log('\npor jogo (seed, resultado, steps, pico, ticks nv1+/nv2+/nv3+, alu
 for (const g of perGame) {
   const up = g.lvl[1] + g.lvl[2] + g.lvl[3] + g.lvl[4];
   const hi = g.lvl[2] + g.lvl[3] + g.lvl[4];
-  console.log(`  ${g.seed} ${g.win ? 'WIN ' : g.dead ? 'D' + g.reason : 'TRAV'} steps=${String(g.steps).padStart(5)} pico=${String(g.peak).padStart(3)} nv1+=${String(up).padStart(5)} nv2+=${String(hi).padStart(5)} nv3+=${String(g.lvl[3]).padStart(4)} aluc=${g.spawned + g.fakeT + g.crownT}`);}
+  const res = g.win ? 'WIN ' : g.dead ? 'D' + g.reason : g.extracted ? 'EXTR' : 'TRAV';
+  console.log(`  ${g.seed} ${res} steps=${String(g.steps).padStart(5)} pico=${String(g.peak).padStart(3)} nv1+=${String(up).padStart(5)} nv2+=${String(hi).padStart(5)} nv3+=${String(g.lvl[3]).padStart(4)} aluc=${g.spawned + g.fakeT + g.crownT}`);}

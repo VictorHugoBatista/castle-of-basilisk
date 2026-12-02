@@ -75,6 +75,7 @@ pub(crate) fn place_basilisk() {
 pub(crate) fn enter_floor(depth: u8, ev: u32, by_exit: bool) {
     unsafe {
         DEPTH = depth;
+        if depth > MAX_DEPTH { MAX_DEPTH = depth; } // o fundo da run: queima na morte como todo o resto
         ARRIV = TICK;
         let di = depth as usize - 1;
         if SEEDS[di] == 0 { SEEDS[di] = rnd() | 1; }
@@ -133,6 +134,20 @@ pub(crate) fn win() {
         if STATE != ST_PLAY { return; }
         STATE = ST_WIN;
         push_event(EV_WIN);
+        render();
+        sync_stats();
+    }
+}
+
+// EXTRAÇÃO PARCIAL: sair pelo portão do térreo com QUALQUER saque é um
+// desfecho — o ladrão viveu, e o que estava na sacola vira estante (o
+// persistir é decisão do JS/localStorage; o RT entrega o estado). A
+// VITÓRIA continua sendo só a coroa: este é o desfecho do que desceu e
+// voltou com as mãos cheias, não do que venceu.
+pub(crate) fn extract() {
+    unsafe {
+        if STATE != ST_PLAY { return; }
+        STATE = ST_EXTRACT;
         render();
         sync_stats();
     }
@@ -229,7 +244,8 @@ pub(crate) fn game_step(input: u32) {
                     T_UP => {
                         if DEPTH > 1 { ascend(); portaled = true; }
                         else if CROWN { win(); portaled = true; }
-                        // sem coroa no térreo: o portão não abre (fica no tile)
+                        else if BAG > 0 { extract(); portaled = true; }
+                        // sem coroa e sem saque no térreo: o portão não abre (fica no tile)
                     }
                     T_CROWN => {
                         CROWN = true;
@@ -245,6 +261,19 @@ pub(crate) fn game_step(input: u32) {
                         push_event(EV_SHARD);
                         HEART_T = 0; // o pulso nasce na mão: bate já
                     }
+                    T_RELIC => {
+                        // o SAQUE COMUM: pega-se ao pisar — mecânica provada
+                        // do '§'/'¤'. Sacola cheia, o pegar FALHA: o '¢'
+                        // FICA no tile (escolha o que deixar — o slot não
+                        // estica; ITENS.md §1/§8)
+                        if (BAG as usize) < BAG_MAX {
+                            BAG += 1;
+                            MAP[ni] = T_FLOOR;
+                            push_event(EV_RELIC);
+                        } else {
+                            push_event(EV_BAG_FULL);
+                        }
+                    }
                     _ => {}
                 }
                 if portaled { break; } // dash não atravessa o teleporte
@@ -254,16 +283,20 @@ pub(crate) fn game_step(input: u32) {
 
         // ---- o ruído que VOCÊ emitiu neste tick ----
         // (após descer/subir: nada — o teleporte não emite passada no andar novo)
+        // O JINGLE DAS MOEDAS: cada 2 relíquias na sacola = passo +1 de raio,
+        // teto +2 (a régua do PLANO.md) — você não anda calado carregado,
+        // não importa a cadência. Correr com a sacola é o dobro do convite.
+        let jingle = ((BAG as i32) / 2).min(JINGLE_MAX);
         if MOVED && !portaled {
             if can_run {
                 STAM = (STAM - RUN_COST).max(0);
-                noise(PX, PY, RUN_NOISE, true); // o eco do castelo vazio
+                noise(PX, PY, RUN_NOISE + jingle, true); // o eco do castelo vazio
                 NOISEL = 3;
             } else if CSNEAK {
-                noise(PX, PY, SNEAK_NOISE, false);
+                noise(PX, PY, SNEAK_NOISE + jingle, false);
                 NOISEL = 1;
             } else {
-                noise(PX, PY, WALK_NOISE, false);
+                noise(PX, PY, WALK_NOISE + jingle, false);
                 NOISEL = 2;
             }
         }

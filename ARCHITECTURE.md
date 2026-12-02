@@ -99,7 +99,7 @@ Exports (contrato publico — nao quebrar):
 | `pfb_new_game`  | `(seed: u32)`                | novo jogo deterministico |
 | `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN) |
 | `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema) |
-| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar |
+| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa) |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
 | `pfb_ui_ptr`    | `() u32`                     | barra de UI fabricada (W0 celulas x [char,attr]): dica contextual / nome do andar / pensamentos (attr 16) |
@@ -107,7 +107,7 @@ Exports (contrato publico — nao quebrar):
 | `pfb_pop_event` | `() u32`                     | consome fila de audio (0 = vazia) |
 | `pfb_diff_ptr`  | `() u32`                     | diff de render (bit0 = repinte integral, [1] camX, [2] camY, [3..227] bitmap de celulas de TELA mudadas) |
 | `pfb_diff_ack`  | `()`                         | confirmacao do consumo: zera flags + bitmap |
-| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/fear/fear_ptr/floor | somente para testes headless |
+| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/fear/fear_ptr/floor | somente para testes headless |
 
 Layout de memoria:
 - **Grid**: buffer maximo `W_MAX x H_MAX` (88x48) celulas x `[char: u8, attr: u8]`,
@@ -116,10 +116,12 @@ Layout de memoria:
   (acervo dela) 88x48). Char da tabela ASCII; coroa = byte `0xA7` ('§'
   latin-1), agua = `'='` (0x3D), caveira = `0xA5` ('¥'), corpo do acervo =
   `0xB6` ('¶'), fundura = `0xF7` ('÷'), fragmento sombrio = `0xA4` ('¤',
-  pega-se ao pisar). Attr = indice da
-  paleta (0..16) OU `0x80 | indice` quando o tile e "lembrado" (fog of war) e
+  pega-se ao pisar), relíquia comum do saque = `0xA2` ('¢', um tipo por
+  tema — ITENS.md §4; pega-se ao pisar para a sacola). Attr = indice da
+  paleta (0..17) OU `0x80 | indice` quando o tile e "lembrado" (fog of war) e
   escurece no render. O 16 (`A_THOUGHT`) e aditivo e mora SO na UIROW — o
-  pensamento nunca desenha no grid.
+  pensamento nunca desenha no grid. O 17 (`A_RELIC`) e aditivo no GRID
+  (âmbar do tema: uma entrada 17 em cada uma das 4 paletas JS).
 - **Stats** (u8[32]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
   o medo nunca mata)`,
   `[2] profundidade`, `[3] px`, `[4] py`, `[5] bx`, `[6] by`,
@@ -135,7 +137,12 @@ Layout de memoria:
   chia: o fragmento sombrio OU a coroa, a mesma matéria; espelho da cerca
   do heart_tick, evento 24)`,
   `[21] tema do andar (índice de paleta JS 0..3 — espelho de theme() de
-  consts.rs: os limites de andar são decisão do RT; o glue não re-deriva)`.
+  consts.rs: os limites de andar são decisão do RT; o glue não re-deriva)`,
+  `[22] sacola (0..4: relíquias comuns '¢' carregadas — cada 2 = passo +1
+  de raio, teto +2, o jingle das moedas; morte queima, extração entrega)`,
+  `[23] MAX_DEPTH da run (1..8: o andar mais fundo alcançado; queima na
+  morte como todo o resto, sobe na extração — o título da fase 5 lista o
+  saque por andar de origem)`.
   **REGRA DE OURO**: qualquer funcao que mude estado (morte/vitoria/eventos)
   DEVE chamar `sync_stats()`. (Dois bugs ja nasceram de stats obsoletos —
   o terceiro: `return` cedo apos descer de andar deixava o bot do smoke
@@ -152,7 +159,9 @@ Layout de memoria:
   `heart_tick` em fear.rs pela distancia chebyshev ate ela, piso ~0.6 s
   (4 ticks), teto contínuo ~1.7 s (12 ticks), stream propria `rheart`,
   gate = fragmento OU coroa; o
-  lub-dub, volume e pan sao do JS, case 24).
+  lub-dub, volume e pan sao do JS, case 24). `25` EV_RELIC (o '¢' entra
+  na sacola: o jingle pequeno do metal de ladrão, case 25) · `26`
+  EV_BAG_FULL (sacola cheia: o pegar FALHA, o '¢' fica no tile, case 26).
 
 - **Diff de render** (DIFF 227 bytes via `pfb_diff_ptr`): a comparacao
   byte-a-byte `[ch,attr]` do viewport 56x32 nasce no Rust (ui.rs `diff_pass`,

@@ -235,6 +235,7 @@ pub(crate) fn attr_of(t: u8) -> u8 {
         T_WATER => A_WATER, // T_SHALLOW tem o MESMO valor do T_WATER (b'='): o braço único já cobre os dois
         T_BARS => A_WALL,
         T_SKULL | T_CORPSE => A_RUBBLE, // '¥'/'¶': osso e carne do acervo, cor de osso
+        T_RELIC => A_RELIC, // '¢': o saque comum — âmbar do tema (paleta 17), material de ladrão
         _ => A_FLOOR,
     }
 }
@@ -327,6 +328,8 @@ pub(crate) fn render() {
             render_select();
         } else if st == ST_DEAD {
             render_dead();
+        } else if st == ST_EXTRACT {
+            render_extract();
         } else {
             render_win();
         }
@@ -600,6 +603,29 @@ pub(crate) fn render_win() {
     write_center(30, "ENTER - OUTRO DESTINO", A_ALERT);
 }
 
+// EXTRAÇÃO PARCIAL: o desfecho do ladrão. Sem coroa, sem fanfarra — a
+// casa ficou para trás e você não. A vitória continua sendo SÓ a coroa
+// (render_win intacto): esta tela é a fuga que valeu alguma coisa.
+pub(crate) fn render_extract() {
+    unsafe {
+        write_center(10, "VOCE SAIU VIVO.", A_TITLE);
+        write_center(12, "o portao fechou. o castelo ficou.", A_UI);
+        if BAG > 0 {
+            write_center(15, "o saque segue seu:", A_RELIC);
+            match BAG {
+                1 => { write_center(16, "uma reliquia que o castelo nao recupera.", A_UI); }
+                2 => { write_center(16, "duas reliquias que o castelo nao recupera.", A_UI); }
+                3 => { write_center(16, "tres reliquias que o castelo nao recupera.", A_UI); }
+                _ => { write_center(16, "a sacola inteira. o castelo perdeu.", A_UI); }
+            }
+        } else {
+            write_center(15, "as maos voltaram vazias.", A_UI);
+        }
+        write_center(19, "a coroa continua la dentro.", A_UI);
+        write_center(30, "ENTER - OUTRO DESTINO", A_ALERT);
+    }
+}
+
 // ================= diff de render (produtor Rust) =================
 
 // câmera do RT: segue o jogador, clampa nas bordas do andar (a mesma conta
@@ -675,6 +701,9 @@ pub(crate) fn sync_stats() {
         // esgoto/Bocarra) — espelho de theme() (consts.rs): os limites de
         // andar são decisão do RT; o glue lê, nunca re-deriva
         STATS[21] = theme(DEPTH) - 1;
+        // ---- o loop de extração (janela aditiva [22..31], PLANO.md fase 1) ----
+        STATS[22] = BAG;       // a sacola: relíquias comuns carregadas (0..4)
+        STATS[23] = MAX_DEPTH; // o andar mais fundo alcançado na run (1..8)
         AI_DBG[0] = ROOMT;
         AI_DBG[1] = RTX;
         AI_DBG[2] = RTY;

@@ -739,7 +739,7 @@ const thought = scenario('pensamentos: a voz muda com o medo; na volta, só fuga
 // desvio do tile quando já está parado sobre o alvo.
 const pass = (i) => {
   const t = wmap[i];
-  return t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4; // 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado)
+  return t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2; // 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado) · 0xA2 = relíquia '¢' (pisável, o saque)
 };
 // portais (>, <, §) são INTERAÇÕES: só pisável se é o alvo do plano —
 // senão o bot atravessa um '<' sem querer e sobe de andar
@@ -1324,6 +1324,248 @@ let shardPulseOK = false;
     : 'FAIL - pulso do fragmento');
 }
 
+// ---------- 3f. o loop de extração: o saque, a sacola, o jingle e o portão ----------
+// (PLANO.md fase 1: entrar e sair vivo vale alguma coisa — o desfecho do
+// ladrão sem coroa. A vitória continua sendo SÓ a coroa.)
+
+// coleira da besta: ela presa no tile mais DISTANTE de um ponto — os
+// cenários de extração são donos da geometria (pegar ao pisar não se
+// prova com a boca dela em cima do '¢')
+function keepAwayFrom(i) {
+  const tx = i % Wd, ty = (i / Wd) | 0;
+  let best = null, bd = -1;
+  for (let y = 1; y < Hd - 1; y++)
+    for (let x = 1; x < Wd - 1; x++) {
+      if (!(w.pfb_debug_probe(x, y) & 1)) continue;
+      const d = Math.max(Math.abs(x - tx), Math.abs(y - ty));
+      if (d > bd) { bd = d; best = { x, y }; }
+    }
+  if (best) w.pfb_debug_bas_place(best.x, best.y);
+}
+
+// vizinho pisável de um tile (o pé de chegada de qualquer pegar/entrar)
+function walkNeighbor(i) {
+  const sx = i % Wd, sy = (i / Wd) | 0;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (sx + dx < 0 || sy + dy < 0 || sx + dx >= Wd || sy + dy >= Hd) continue;
+    if (w.pfb_debug_probe(sx + dx, sy + dy) & 1) return { x: sx + dx, y: sy + dy };
+  }
+  return null;
+}
+
+// 3f-a. o saque comum: UM punhado por andar (3..7, mais fundo mais saque)
+// e o pegar ao pisar — a mecânica provada do '§'/'¤'
+const relicSpawn = (() => {
+  ensureViews();
+  let perFloorOK = true;
+  for (let d = 1; d <= 8; d++) {
+    w.pfb_new_game(777);
+    w.pfb_debug_floor(d);
+    ensureViews();
+    let n = 0;
+    for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0xA2) n++;
+    if (n < 3) perFloorOK = false;
+  }
+  // pegar ao pisar: vizinho do '¢', um passo — evento 25, sacola 1, chão
+  w.pfb_new_game(777);
+  w.pfb_debug_floor(2);
+  ensureViews();
+  let picked = false;
+  const at = findTile(0xA2);
+  const nb = at >= 0 ? walkNeighbor(at) : null;
+  if (nb) {
+    keepAwayFrom(at);
+    place(nb.x, nb.y);
+    const ev0 = evSeen[25] || 0;
+    w.pfb_step(dirTo(stats[3] + stats[4] * Wd, at)); pump();
+    picked = (evSeen[25] || 0) > ev0 && stats[22] === 1 && wmap[at] === 0x2E;
+  }
+  console.log(perFloorOK && picked
+    ? 'PASS - saque comum: punhado por andar (mais fundo, mais saque), pegar ao pisar'
+    : 'FAIL - saque comum');
+  return perFloorOK && picked;
+})();
+
+// 3f-b. a extração parcial: com saque, o '<' do térreo é DESFECHO (estado
+// 6); sem saque, o portão não abre. E o fundo da run (MAX_DEPTH) sobrevive
+const extractOK = (() => {
+  w.pfb_new_game(777);
+  w.pfb_debug_floor(4); // desceu a fundo: MAX_DEPTH crava 4
+  ensureViews();
+  const mdOk = stats[23] === 4;
+  w.pfb_debug_floor(1);
+  ensureViews();
+  const gate = findTile(0x3C);
+  if (gate < 0 || !mdOk) return false;
+  const nb = walkNeighbor(gate);
+  if (!nb) return false;
+  keepAwayFrom(gate);
+  place(nb.x, nb.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate)); pump();
+  const noLoot = stats[0] === 1 && stats[3] === (gate % Wd) && stats[4] === ((gate / Wd) | 0); // em cima do portão, vivo: sem saque ele não abre
+  // volta um passo e entra de novo, agora COM saque: o mesmo portão vira desfecho
+  w.pfb_step(dirTo(gate, nb.y * Wd + nb.x)); pump(); // sai do tile
+  w.pfb_debug_bag(1);
+  place(nb.x, nb.y);
+  if (stats[0] !== 1) return false;
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate)); pump();
+  return noLoot && stats[0] === 6 && stats[22] === 1 && stats[23] === 4;
+})();
+console.log(extractOK
+  ? 'PASS - extração parcial: com saque o portão é desfecho (estado 6), sem saque não abre; MAX_DEPTH sobrevive'
+  : 'FAIL - extração parcial');
+
+// 3f-c. a sacola cheia: o pegar FALHA — o '¢' fica no tile, evento 26
+const bagFullOK = (() => {
+  w.pfb_new_game(777);
+  w.pfb_debug_floor(3);
+  w.pfb_debug_bag(4);
+  ensureViews();
+  const at = findTile(0xA2);
+  const nb = at >= 0 ? walkNeighbor(at) : null;
+  if (!nb) return false;
+  keepAwayFrom(at);
+  place(nb.x, nb.y);
+  const ev0 = evSeen[26] || 0;
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, at)); pump();
+  return (evSeen[26] || 0) > ev0 && stats[22] === 4 && wmap[at] === 0xA2 && stats[0] === 1;
+})();
+console.log(bagFullOK
+  ? 'PASS - sacola cheia: o pegar falha, o ¢ fica no tile (evento 26)'
+  : 'FAIL - sacola cheia');
+
+// porta fechada na linha Bresenham de a→b? O jogo engole som por porta
+// (DOOR_PENALTY × doors_on_line): a geometria do jingle tem que evitá-la
+function doorOnLine(b, n) {
+  let x = b.x, y = b.y;
+  const dx = Math.abs(n.x - x), dy = Math.abs(n.y - y);
+  const sx = n.x >= x ? 1 : -1, sy = n.y >= y ? 1 : -1;
+  let err = dx - dy;
+  for (let g = 0; g < 80; g++) {
+    if (x === n.x && y === n.y) break;
+    const e2 = 2 * err;
+    if (e2 > -dy) { err -= dy; x += sx; }
+    if (e2 < dx) { err += dx; y += sy; }
+    if (x === n.x && y === n.y) break;
+    if (wmap[y * Wd + x] === 0x2B) return true; // '+' no caminho: o range engole o som
+  }
+  return false;
+}
+
+// 3f-d. o jingle das moedas: cada 2 relíquias = passo +1 de raio (teto +2).
+// Ela a ROTA 6 do passo (fora do ouvido claro de r5, fora do horizonte de
+// morte: cheb >= 6): de mãos vazias o andar não chega; com 2 relíquias, chega
+const jingleOK = (() => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  let geo = null;
+  for (let y = 2; y < Hd - 2 && !geo; y++)
+    for (let x = 2; x < Wd - 2 && !geo; x++) {
+      if (wmap[y * Wd + x] !== 46) continue; // passo em terra clara
+      if (!(w.pfb_debug_probe(x, y) & 1)) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (wmap[ny * Wd + nx] !== 46) continue;
+        // ela: qualquer célula pisável a ROTA 6 do passo, cheb >= 6
+        for (let by = 1; by < Hd - 1 && !geo; by++)
+          for (let bx = 1; bx < Wd - 1; bx++) {
+            if (!(w.pfb_debug_probe(bx, by) & 1)) continue;
+            if (Math.max(Math.abs(bx - nx), Math.abs(by - ny)) < 6) continue;
+            if (routeDist({ x: nx, y: ny }, { x: bx, y: by }) !== 6) continue;
+            w.pfb_debug_bas_place(bx, by);
+            const p = w.pfb_debug_probe(stats[3], stats[4]);
+            if (p & 2) continue; // ponto CEGO: sem LOS ela não vê (o teste é de OUVIDO, não de olho — com LOS a cheb 6 ela caça à vista)
+            if (doorOnLine({ x: bx, y: by }, { x: nx, y: ny })) continue; // sem porta na linha: o range engole o som e o teste mente
+            geo = { p: { x, y }, n: { x: nx, y: ny }, b: { x: bx, y: by } };
+            break;
+          }
+        if (geo) break;
+      }
+    }
+  if (!geo) return false;
+  const quiet = (() => {
+    w.pfb_debug_bas_place(geo.b.x, geo.b.y); // coleira: a patrulha andou desde a busca
+    place(geo.p.x, geo.p.y);
+    const inv0 = stats[7], ev0 = evSeen[10] || 0;
+    w.pfb_step(dirTo(geo.p.y * Wd + geo.p.x, geo.n.y * Wd + geo.n.x)); pump();
+    return stats[0] === 1 && inv0 === 0 && stats[7] === 0 && (evSeen[10] || 0) === ev0; // mãos vazias: o ouvido de r5 não alcança rota 6
+  })();
+  const heard = (() => {
+    w.pfb_debug_bas_place(geo.b.x, geo.b.y); // coleira de novo: entre os passos ela patrulhou
+    w.pfb_debug_bag(2);
+    place(geo.p.x, geo.p.y);
+    if (stats[0] !== 1) return false;
+    const inv0 = stats[7], ev0 = evSeen[10] || 0;
+    w.pfb_step(dirTo(geo.p.y * Wd + geo.p.x, geo.n.y * Wd + geo.n.x)); pump();
+    return stats[0] === 1 && inv0 === 0 && stats[7] === 1 && (evSeen[10] || 0) > ev0; // o jingle: r6 alcança
+  })();
+  return quiet && heard;
+})();
+console.log(jingleOK
+  ? 'PASS - jingle das moedas: cada 2 relíquias = passo +1 de raio (rota 6 ouvida só carregado)'
+  : 'FAIL - jingle das moedas');
+
+// 3f-e. morte não extrai: morrer carregado não vira desfecho — o estado é
+// morte, o saque queima (o JS o esquece no new_game; o RT só entrega)
+const deathNoExtract = (() => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  w.pfb_debug_bag(1);
+  w.pfb_debug_floor(3); // desceu carregado: MAX_DEPTH 3 (e a sacola atravessa o andar)
+  ensureViews();
+  const c = findCell((p) => (p & 1) && ((p >> 2) === 1));
+  if (!c) return false;
+  place(c.x, c.y);
+  w.pfb_step(0); pump();
+  return stats[0] === 2 && stats[1] === 2 && stats[22] === 1 && stats[23] === 3;
+})();
+console.log(deathNoExtract
+  ? 'PASS - morte não extrai: morrer carregado é morte (estado 2), o saque queima no new_game'
+  : 'FAIL - morte não extrai');
+
+// 3f-f. o bot extrator: pega o saque mais próximo e volta — o loop do
+// ladrão inteiro, do '¢' ao portão, provado ponta a ponta
+const botExtract = (() => {
+  w.pfb_new_game(777);
+  ensureViews();
+  const pos = () => stats[3] + stats[4] * Wd;
+  for (let n = 0; n < 2 && stats[0] === 1; n++) {
+    let best = -1, bl = 1 / 0;
+    for (let i = 0; i < Wd * Hd; i++) {
+      if (wmap[i] !== 0xA2) continue;
+      const d = routeDist({ x: stats[3], y: stats[4] }, { x: i % Wd, y: (i / Wd) | 0 });
+      if (d < bl) { bl = d; best = i; }
+    }
+    if (best < 0) break;
+    dangerMemo = new Array(Wd * Hd);
+    const route = bfsRoute(best, true) || bfsRoute(best, false);
+    if (!route) break;
+    for (const c of route) {
+      if (pos() === c) continue;
+      keepAwayFrom(pos());
+      w.pfb_step(dirTo(pos(), c)); pump();
+      if (stats[0] !== 1) break;
+    }
+  }
+  if (stats[0] !== 1 || stats[22] < 1) return false;
+  const gate = findTile(0x3C);
+  if (gate < 0) return false;
+  dangerMemo = new Array(Wd * Hd);
+  const route = bfsRoute(gate, true) || bfsRoute(gate, false);
+  if (!route) return false;
+  for (const c of route) {
+    if (pos() === c) continue;
+    keepAwayFrom(pos());
+    w.pfb_step(dirTo(pos(), c)); pump();
+    if (stats[0] !== 1) break;
+  }
+  const ok = stats[0] === 6 && stats[22] >= 1;
+  console.log(ok
+    ? 'PASS - bot extrator: pega o saque mais proximo e volta (extração parcial ponta a ponta)'
+    : 'FAIL - bot extrator');
+  return ok;
+})();
+
 // ---------- 4. fuzz bruto anti-trap ----------
 let traps = 0;
 try {
@@ -1341,6 +1583,6 @@ console.log(bodyProof
   : 'FAIL - corpo nunca ficou visível em tela');
 
 console.log('\neventos vistos:', evSeen);
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);
