@@ -182,6 +182,28 @@ conhece a casa.
   fecham) e na vitória resolvem em ré maior (o sol entra, os sinos tocam a
   tríade, o acorde maior assenta).
 
+## o loop de extração (o saque)
+
+Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
+é um desfecho próprio (o ladrão viveu; a vitória continua sendo SÓ a coroa).
+
+- **`¢` = o saque comum**: um tipo por tema — a **moeda velha** no térreo, a
+  **insígnia de cela** na masmorra, a **cunha de chumbo** nos canais e o
+  **botão de osso** no acervo dela (âmbar do tema em tela). Pisa para pegar.
+  Nasce em punhado por andar — **quanto mais fundo, mais saque** (3..7 por
+  andar). A lore deles chega na fase 6; por ora, glifo é nome.
+- **A sacola**: 4 slots. Cheia, o pegar **falha** (baque surdo) — o `¢` fica
+  no tile: escolha o que deixar.
+- **O jingle das moedas**: cada 2 relíquias carregadas = passo **+1 de raio**
+  (teto +2) — você não anda calado carregado, não importa a cadência. Correr
+  com a sacola é o dobro do convite.
+- **O portão `<` do térreo**: com QUALQUER saque na sacola, pisar nele encerra
+  a run em **extração parcial** (`VOCE SAIU VIVO.` — o saque segue seu). Sem
+  saque e sem coroa, o portão não abre. E **morte não extrai**: morrer
+  carregado é só morrer — o que queima na morte é tudo que estava em cima.
+- No HUD, a placa abre com a sacola: um quadro `¢` com a **contagem** no
+  canto (§/¤ continuam com os seus).
+
 ## o medo (o terror que não mata)
 
 Ver a besta deixa marca — e o medo, aqui, **nunca mata**: ele te atrapalha,
@@ -230,9 +252,9 @@ As **alucinações** só existem no render — a lógica do jogo jamais as vê:
 Correr atrás de coroa falsa → ruído alto → ela te encontra → medo sobe: a
 espiral fecha sozinha. No HUD, a placa do canto inferior esquerdo (`ruído /
 fôlego / medo`) tem a barra de medo tremendo em nível alto; o item que você
-pega (`§` coroa / `¤` fragmento) abre a placa e ganha um quadro próprio
-(um abaixo do outro; sem item, quadro e vão nenhum), e a linha da voz rola
-quando não cabe ao lado da placa.
+pega (`§` coroa / `¤` fragmento / `¢` saque com contagem) abre a placa e
+ganha um quadro próprio (um abaixo do outro; sem item, quadro e vão nenhum),
+e a linha da voz rola quando não cabe ao lado da placa.
 
 ## a voz da cabeça (os pensamentos)
 
@@ -310,9 +332,10 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   `[3..227]` bitmap de células de TELA mudadas; o JS pinta o marcado e
   confirma com o ack
 - `pfb_state()` — 0 título, 1 jogando, 2 morto, 3 vitória, 4 controles,
-  5 escolha de andar (o konami)
+  5 escolha de andar (o konami), 6 extração parcial (o portão do térreo
+  com saque; a vitória continua só a coroa)
 - `pfb_debug_*` — ferramentas dos testes (place/bas_place/map/**dmap**/probe/body_ptr/
-  ai/**room_of**/give_crown/**give_shard**/**shard_reset**/fear/fear_ptr/floor)
+  ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/fear/fear_ptr/floor)
 
 O WASM nunca aloca: as views JS são criadas uma vez e ficam válidas.
 
@@ -330,7 +353,9 @@ proximidade ficam no JS) · `23` o achado (o açoite frio de pegar o `¤`) ·
 `24` o pulso do seu coração (DECISÃO no WASM, `heart_tick`: intervalo pela
 distância chebyshev até ela — 0.6 s colado e nunca mais devagar que
 ~1.7 s além da visão (o pulso é contínuo) — só
-com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) —
+com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) ·
+`25` o jingle pequeno do `¢` entrando na sacola ·
+`26` sacola cheia (o pegar falha: baque surdo de slot negado) —
 mais o drone ambiente do castelo (engorda enquanto o corpo dela está visível).
 
 ## smoke test (headless)

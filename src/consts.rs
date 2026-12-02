@@ -66,6 +66,11 @@ pub(crate) const T_DEEP: u8 = 0xF7;   // esgoto: '÷' fundura — água demais a
 pub(crate) const T_SHARD: u8 = 0xA4;  // lat-1 '¤' — o FRAGMENTO SOMBRIO: pedaço bruto de metal
                             // antigo, marcas indecifráveis (pega-se ao pisar — e o attr de coroa:
                             // o MESMO brilho = o MESMO material, por construção)
+pub(crate) const T_RELIC: u8 = 0xA2;  // lat-1 '¢' — o SAQUE COMUM: um tipo por tema
+                            // (moeda velha / insígnia de cela / cunha de chumbo /
+                            // botão de osso — ITENS.md §4), pega-se ao pisar para
+                            // a sacola; a lore dele é da fase 6: entra como
+                            // objeto de tela sem texto
 
 // ---- atributos (índice da paleta em JS) ----
 pub(crate) const A_FLOOR: u8 = 0;
@@ -85,6 +90,10 @@ pub(crate) const A_RUBBLE: u8 = 12; // escombro '%' — cor da paleta 12 em JS
 pub(crate) const A_WATER: u8 = 13;  // água '=' — cor da paleta 13 em JS (lodo)
 pub(crate) const A_GHOST: u8 = 14;  // fantasma alucinação 'o' — pálido e pulsante em JS
 pub(crate) const A_THOUGHT: u8 = 16; // pensamento (a voz da cabeça): âmbar lavado, quase apagado — paleta 16 JS. OS ATRIBUTOS 0..15 SÃO DA PALETA ORIGINAL: o 16 é aditivo (basta a entrada 16 nas 4 paletas JS)
+pub(crate) const A_RELIC: u8 = 17;  // saque comum '¢': âmbar do tema — paleta 17 JS
+                            // (ADITIVO: uma entrada 17 em cada uma das 4 paletas;
+                            // osso do acervo é o 12, coroa é o 5 — o ¢ não é
+                            // nem um nem outro: é material de ladrão, não de rei)
 pub(crate) const DIM: u8 = 0x80; // lembrado (não visível agora): escurece em JS
 
 // ---- eventos de áudio ----
@@ -120,6 +129,19 @@ pub const EV_SIBILO: u32 = 22;
 // ---- o Fragmento Sombrio: o achado e o pulso que ele liga no SEU peito ----
 pub const EV_SHARD: u32 = 23; // o achado: o açoite frio do metal antigo
 pub const EV_HEART: u32 = 24; // um pulso: intervalo decidido no RT pela distância DELE até ela
+
+// ---- o loop de extração: a sacola do ladrão (ITENS.md §4/§8) ----
+pub const EV_RELIC: u32 = 25;    // o '¢' entra na sacola: jingle de metal pequeno
+pub const EV_BAG_FULL: u32 = 26; // sacola cheia: o pegar FALHA — o item fica no tile
+
+// ---- estados do jogo: o desfecho do ladrão ----
+// ST_EXTRACT: sair pelo portão do térreo com QUALQUER saque — a fuga parcial
+// vira desfecho próprio. A VITÓRIA continua sendo só a coroa (ST_WIN intacto).
+pub const ST_EXTRACT: u8 = 6;
+
+// ---- a sacola: 4 slots, o jingle das moedas ----
+pub(crate) const BAG_MAX: usize = 4;     // relíquia comum: 1 slot (a rara da fase 6: 2)
+pub(crate) const JINGLE_MAX: i32 = 2;    // teto do passo +1 de raio (a régua: +1 por 2 relíquias)
 pub(crate) const SIB_R: i32 = 6; // raio do sopro: acima de 6 tiles nada dela te alcança
 
 // cadência do sopro (migrada de web/game.js para o RT): períodos em MS

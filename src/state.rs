@@ -12,8 +12,9 @@ pub(crate) static mut DIMH: usize = H0;
 
 pub(crate) static mut GRID: [u8; N_MAX * 2] = [0; N_MAX * 2];
 // STATS: 32 bytes — [18] medo (0..100), [19] nível do medo (0..4), [21] tema
-// (índice de paleta JS 0..3). Mudança ADITIVA: os índices [0..17] seguem
-// idênticos; o JS só re-dimensiona a view.
+// (índice de paleta JS 0..3), [22] sacola (0..4), [23] MAX_DEPTH da run.
+// Mudança ADITIVA: os índices [0..21] seguem idênticos; o JS só re-dimensiona
+// a view (a janela [22..31] é o contrato da extração — PLANO.md fase 1).
 pub(crate) static mut STATS: [u8; 32] = [0; 32];
 pub(crate) static mut AUD: [u32; 16] = [0; 16];
 pub(crate) static mut AUD_H: usize = 0;
@@ -26,6 +27,13 @@ pub(crate) static mut DEPTH: u8 = 1;
 pub(crate) static mut CROWN: bool = false;
 pub(crate) static mut SHARD: bool = false; // o Fragmento Sombrio: carrega-o e o SEU peito
                                            // pulsa com a distância dela (a coroa também liga)
+pub(crate) static mut BAG: u8 = 0;         // a SACOLA: relíquias comuns carregadas (0..BAG_MAX;
+                                           // cada 2 = passo +1 de raio — o jingle das moedas).
+                                           // Morte queima; extração em STATS[22]
+pub(crate) static mut MAX_DEPTH: u8 = 1;   // andar mais FUNDO alcançado na run (em STATS[23]):
+                                           // o rastro da descida, queimado na morte como todo
+                                           // o resto — sobe na extração (o título da fase 5
+                                           // lista o saque por andar de origem)
 pub(crate) static mut SHARD_FLOOR: u8 = 0; // o achado é ÚNICO no castelo: a semente guarda O
                                            // ANDAR que o brotou (0 = nenhum ainda). Nem
                                            // visto, nem pego: nenhum outro andar da run

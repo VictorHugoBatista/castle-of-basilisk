@@ -41,6 +41,8 @@ pub extern "C" fn pfb_new_game(seed: u32) {
         STATE = ST_PLAY;
         CROWN = false;
         SHARD = false;
+        BAG = 0;      // sacola nova: run nova não herda o que queimou
+        MAX_DEPTH = 1; // a descida da run recomeça do térreo
         SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
         DEPTH = 1;
         TICK = 0;
@@ -307,6 +309,16 @@ pub extern "C" fn pfb_debug_give_shard() {
         SHARD = true;
         push_event(EV_SHARD);
         HEART_T = 0; // o pulso nasce na mão: bate já
+        sync_stats();
+    }
+}
+
+/// [DEBUG] enche a sacola direto (clamp em BAG_MAX) — os cenários do smoke
+/// provam o jingle e a sacola cheia sem atravessar o andar inteiro a pé.
+#[no_mangle]
+pub extern "C" fn pfb_debug_bag(n: u32) {
+    unsafe {
+        BAG = (n as usize).min(BAG_MAX) as u8;
         sync_stats();
     }
 }
