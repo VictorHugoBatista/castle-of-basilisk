@@ -399,6 +399,11 @@ Para o jogo grande: itens de "ruído falso", basilisco aprendendo padrões de
 fuga, salas com rachaduras de teto, e um final que explique porque uma besta
 gigante protege um rei morto.
 
+O plano do jogo grande — o loop de extração, os saqueadores, a vida e o
+combate melee, as relíquias com lore — vive em [`PLANO.md`](PLANO.md),
+dividido em fases; todo item do jogo (armas, armaduras, relíquias,
+drops) está catalogado em [`ITENS.md`](ITENS.md).
+
 ---
 
 ## inspirações
