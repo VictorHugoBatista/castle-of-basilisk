@@ -153,9 +153,11 @@ o faça (canon: SAQUEADORES.md §3).
 - **Gate**: smoke — ela caça NPC por ruído, mata, dropa e volta à
   patrulha; briga de NPCs abre janela real de passagem (bench: ticks de
   caça dela apontados para NPC deve subir de forma provável); procissão
-  morta em silêncio. **Rodou**: smoke +2 cenários (a caçada do brigão
-  com a Guarda formando e o assentamento sem grito nenhum — ev31 ==
-  mortos, grito 0); bench 40 jogos: normal inalterado (0/40, mortes 28
+  morta em silêncio. **Rodou**: smoke +4 cenários (a caçada do brigão com a
+  Guarda formando; o assentamento sem grito nenhum — ev31 == mortos, grito
+  0, a oferenda fica; a HISTERESE da régua — o grito r15 rouba do sabre r10
+  e o r10 igual não rouba de volta; o PRAZO correndo — o NH_T desce sem som
+  novo); bench 40 jogos: normal inalterado (0/40, mortes 28
   {12 olhar, 9 toque, 7 aço}, 12 travados, nv2+ 14-15/40 — baseline 0/40,
   28 mortes, 12 travados, nv2+ 15/40) e extrator levemente a favor
   (21/40 extrações, 12 mortes — baseline 20/40, 15 mortes); a caçada
