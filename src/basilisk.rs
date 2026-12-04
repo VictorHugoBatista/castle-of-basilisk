@@ -347,10 +347,15 @@ pub(crate) fn noise(x: usize, y: usize, r: i32, loud: bool, src: usize) {
         // serve os ouvidos dela e os de todo o andar
         bfs_impl(x, y, true);
         let dist = DMAP[idx(BX, BY)] as i32;
-        let eff = r - DOOR_PENALTY * doors_on_line(BX, BY, x, y)
-            - if tile_at(x, y) == T_RUBBLE { RUB_PENALTY } else { 0 };
+        // o custo do LADRÃO é o dela: as portas ENTRE ELA E A FONTE descontam
+        // o raio DELE; cada ouvinte desconta o próprio trecho (a casa habitada
+        // não herda o silêncio das portas que escondem ELA). O raio que sai
+        // para a casa é o da FONTE: o escombro da fonte abafa, portas do
+        // ouvinte descontam com ele
+        let mufa = if tile_at(x, y) == T_RUBBLE { RUB_PENALTY } else { 0 };
+        let eff = r - DOOR_PENALTY * doors_on_line(BX, BY, x, y) - mufa;
         // a casa habitada ouve SEMPRE (ela caçando ou não)
-        npc_hear_all(x, y, eff, loud, src);
+        npc_hear_all(x, y, r - mufa, loud, src);
         if src != NPC_MAX { return; } // ruído de NPC: a fase 4 lê o dono; aqui não acorda ela
         if BST == B_HUNT { return; }
         if dist >= 0x7FFF { return; } // inalcançável: não se ouve

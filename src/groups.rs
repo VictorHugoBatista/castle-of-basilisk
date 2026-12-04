@@ -144,6 +144,28 @@ fn pick_spawn_tile() -> Option<(usize, usize)> {
     }
 }
 
+// tile de sala LIVRE longe do LADRÃO (rota >= 6): o re-destino da cabeça da
+// procissão não acampa na cara de quem atravessa. O campo é PRÓPRIO (BFS do
+// ladrão AGORA) — o DMAP corrente é o do último som, de ninguém
+fn pick_room_tile() -> Option<(usize, usize)> {
+    unsafe {
+        if RN == 0 { return None; }
+        bfs(PX, PY);
+        for _ in 0..64 {
+            let r = (npc_roll(&mut R_NPC) as usize) % RN;
+            let (x0, y0, x1, y1) = (rget(r, 0), rget(r, 1), rget(r, 2), rget(r, 3));
+            if x1 < x0 || y1 < y0 { continue; }
+            let x = x0 + (npc_roll(&mut R_NPC) as i32) % (x1 - x0 + 1);
+            let y = y0 + (npc_roll(&mut R_NPC) as i32) % (y1 - y0 + 1);
+            let (x, y) = (x as usize, y as usize);
+            if !walkable_npc(x as i32, y as i32) || npc_at(x, y) || player_at(x, y) { continue; }
+            let d = DMAP[idx(x, y)];
+            if d != 0xFFFF && (d as i32) >= 6 { return Some((x, y)); }
+        }
+        None
+    }
+}
+
 // tile vizinho LIVRE (para a oferenda nascer ao lado e os drops caírem ao
 // lado): andável, sem corpo, sem item especial — Some((x, y)) ou nada
 pub(crate) fn free_adjacent(x: usize, y: usize) -> Option<(usize, usize)> {
@@ -189,15 +211,17 @@ fn spawn_devotos(x: usize, y: usize, n: usize) {
     }
 }
 
-// os GRUPOS POR ANDAR (canon SAQUEADORES §2 — 2 a 4 corpos por piso):
-//   1   · beira-rio 2 (a maré já está aqui)
-//   2-3 · cova 2-3 + beira-rio 1
-//   4-5 · guarda 2 (a DUPLA) + beira-rio 1
-//   6-8 · devotos 3 (a procissão) + beira-rio 1
+// os GRUPOS POR ANDAR (canon SAQUEADORES §2 — 2 a 4 corpos por piso, e há
+// piso SEM ninguém: o canon do lugar é o vazio):
+//   1   · beira-rio 1 (7 em 10; às vezes ninguém)
+//   2-3 · cova 1-2
+//   4-5 · guarda 2 (a DUPLA, sempre) + beira-rio 1 em 2
+//   6-8 · devotos 2-3 (a procissão, com a oferenda)
 pub(crate) fn spawn_groups(depth: u8) {
     unsafe {
         npc_clear();
-        DISF = true; // run nova/piso novo: o disfarce só quebra com a fé tocada
+        // (o DISF NÃO se toca aqui: run-scoped — o quebra na fé tocada fica
+        // quebrado nos andares seguintes; o reset dele é do pfb_new_game)
         P_STUN = 0;
         R_NPC = (SEEDS[depth.max(1) as usize - 1] ^ 0x4E4E4343) | 1;
         for _ in 0..3 { npc_roll(&mut R_NPC); } // warm-up: o 1º draw não casa com o seed
@@ -485,6 +509,9 @@ pub(crate) fn push_bone(x: usize, y: usize, dx: i32, dy: i32) -> bool {
         let (nx, ny) = (nx as usize, ny as usize);
         if tile_at(nx, ny) != T_FLOOR && tile_at(nx, ny) != T_SHADOW { return false; }
         if npc_at(nx, ny) || player_at(nx, ny) { return false; }
+        // o osso não desliza sobre item: o drop sob a ferrugem virava
+        // registro órfão (o glifo apagado, o pegar pegando coisa invisível)
+        if drop_at(nx, ny).is_some() { return false; }
         let t = MAP[idx(x, y)];
         MAP[idx(nx, ny)] = t;
         MAP[idx(x, y)] = T_FLOOR;
@@ -518,8 +545,8 @@ pub(crate) fn groups_turn() {
 
             // o beira-rio ferido Foge GRITANDO — a fuga dele é o som mais
             // alto do castelo e o grito o entrega um a um (canon §2). O
-            // RT puxa ELA UMA vez (o grito de ENTRADA, r15 — é a fala que
-            // convoca o dono da casa; o grito que continua é o mesmo)
+            // grito é ruído de DONO NPC: ELA não lê (a fase 4 lê o dono);
+            // o evento toca no JS como cenário — a maré em pânico se anuncia
             if g == G_BEIRA && NPCS[base + 5] != N_FLEE {
                 if NPCS[base + 4] <= 1 {
                     NPCS[base + 5] = N_FLEE;
@@ -637,7 +664,7 @@ fn npc_procession(i: usize) {
                 // destino: a cabeça mantém um rumo de peregrinação (tx/ty);
                 // chegou (ou sem rumo), escolhe outro ponto de sala
                 if NPCS[base + 8] == NT_NONE || (NPCS[base + 2] == NPCS[base + 10] && NPCS[base + 3] == NPCS[base + 11]) {
-                    if let Some((tx, ty)) = pick_spawn_tile() {
+                    if let Some((tx, ty)) = pick_room_tile() {
                         NPCS[base + 8] = NT_NONE;
                         NPCS[base + 10] = tx as u8;
                         NPCS[base + 11] = ty as u8;
@@ -864,7 +891,7 @@ fn hurt_player(i: usize, dmg: i32) {
         let abs = if (ARM as usize) < ARM_ABS.len() { ARM_ABS[ARM as usize] } else { 0 };
         if abs > 0 { push_event(EV_ARM); } // a armadura cedeu (amorteceu o golpe)
         HP -= (dmg - abs).max(MIN_HUMAN_DMG);
-        if npc_wpn(i) as usize == 5 { P_STUN = STUN_TICKS; } // a clava para dois passos
+        if npc_wpn(i) as usize == W_CLAVA as usize { P_STUN = STUN_TICKS; } // a clava para dois passos
         if HP <= 0 { death(3); } // aço humano: motivo 3
     }
 }

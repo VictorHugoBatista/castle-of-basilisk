@@ -2570,7 +2570,7 @@ const devotoProcissao = scenario('devotos: procissao caminha em fila com a ofere
 });
 
 // 5d. a FÉ: a mão na oferenda acorda a procissão INTEIRA como corpo — e
-// quebra o disfarce da túnica para sempre (stats[29] cai)
+// quebra o disfarce da túnica para sempre NA RUN (stats[29] cai e não volta)
 const feTocada = scenario('fe tocada: mao na oferenda e a procissao inteira responde como corpo', () => {
   w.pfb_new_game(777);
   w.pfb_debug_floor(6);
@@ -2604,7 +2604,12 @@ const feTocada = scenario('fe tocada: mao na oferenda e a procissao inteira resp
     total++;
     if (nv[i * STRIDE + 5] === 2) cacando++;
   }
-  return total >= 3 && cacando === total;
+  if (!(total >= 3 && cacando === total)) return false;
+  // a fé quebrada VIAJA com a run: o piso novo NÃO re-veste o disfarce
+  // (run-scoped: a procissão de outro andar é a mesma ordem)
+  w.pfb_debug_floor(7);
+  ensureViews();
+  return stats[29] === 0;
 });
 
 // 5e. o BEIRA-RIO: colega de mãos vazias, caçador da sacola cheia, fugido

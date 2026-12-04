@@ -53,6 +53,9 @@ pub extern "C" fn pfb_new_game(seed: u32) {
         ARM = AR_THIEF;
         DUMMY_ON = false; // o boneco morre com a run (dev tool)
         SEEN_G = [false; 4]; // a chegada dos grupos observa UMA vez POR RUN
+        DISF = true; // o disfarce é RUN-scoped: a fé tocada quebra PARA SEMPRE
+                     // na run (a procissão de outro andar é a mesma ordem) —
+                     // o piso novo NÃO re-veste
         SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
         DEPTH = 1;
         TICK = 0;

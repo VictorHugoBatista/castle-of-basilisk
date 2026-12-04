@@ -200,6 +200,7 @@ pub(crate) const WPN_CD:    [i32; 6] = [2, 2, 2, 1, 2, 2];    // a foice golpeia
 // ids: 0 mãos · 1 estilete · 2 pá dos cova · 3 foice dos devotos ·
 // 4 sabre da guarda · 5 clava dos beira-rio
 pub(crate) const W_STILETTO: u8 = 1; // estilete de ladrão: o loadout da fase 2
+pub(crate) const W_CLAVA: u8 = 5;    // clava dos beira-rio: o golpe atordoa
 // absorção por armadura: [roupas de ladrão, manto dos cova, túnica dos
 // devotos, couraça afogada] — o CONSUMIDOR (dano humano chegando no ladrão)
 // nasce com os ataques dos grupos (fase 3): nesta fase veste-se roupas de

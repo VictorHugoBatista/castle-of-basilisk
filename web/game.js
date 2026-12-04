@@ -129,10 +129,11 @@ w.pfb_init();
 
 // STATS: 32 bytes — [18] medo (0..100), [19] nível (0..4), [22] sacola
 // (0..4), [23] MAX_DEPTH da run, [24] HP (3 = cheia), [25] arma, [26]
-// armadura, [27] cooldown do golpe restante. O WASM publica o bloco; os
+// armadura, [27] cooldown do golpe restante, [28] corpos da casa em pé,
+// [29] o disfarce da túnica (1 intacto). O WASM publica o bloco; os
 // [0..21] seguem idênticos ao contrato antigo (mudança ADITIVA — janela
 // [22..23] da extração, PLANO.md fase 1; [24..27] da vida e do golpe,
-// PLANO.md fase 2).
+// PLANO.md fase 2; [28..29] da casa habitada, PLANO.md fase 3).
 const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 32);
 const N_MAX = w.pfb_max_n();
 const grid = new Uint8Array(w.memory.buffer, w.pfb_grid_ptr(), N_MAX * 2);
@@ -901,6 +902,37 @@ function playEvent(ev, pan) {
     case 28: { // EV_MISS: o golpe erra — só o ar: whoosh curto, o eco que ELA ouve
       noiseBurst({ dur: 0.16, vol: 0.05, f: 620, q: 0.8 });
       blip({ type: 'sine', f0: 260, f1: 140, dur: 0.1, vol: 0.04, delay: 0.02 });
+      break;
+    }
+    case 29: { // EV_ARM: a armadura cede — o metal amortece e rasga: couro + aço
+      noiseBurst({ dur: 0.09, vol: 0.07, f: 900, q: 1.2 });
+      blip({ type: 'square', f0: 480, f1: 210, dur: 0.12, vol: 0.08, delay: 0.02 });
+      break;
+    }
+    case 30: { // EV_NPDIE: o baque do corpo — peso dobrado no chão, o ofício caiu
+      thump(0, 0.13);
+      thump(0.09, 0.09);
+      break;
+    }
+    case 34: { // EV_DIG: a pá na terra — o "toc" seco do ferro entrando no barro
+      noiseBurst({ dur: 0.07, vol: 0.06, f: 380, q: 1.5 });
+      blip({ type: 'sine', f0: 190, f1: 120, dur: 0.06, vol: 0.05, delay: 0.01 });
+      break;
+    }
+    case 35: { // EV_PLATE: a passada de couraça — o peso da placa range no passo
+      thump(0, 0.055);
+      noiseBurst({ dur: 0.05, vol: 0.03, f: 1400, q: 6, delay: 0.015 });
+      break;
+    }
+    case 36: { // EV_BELL: o sino da procissão — litúrgico e triste, dois parciais dissonantes
+      blip({ type: 'sine', f0: 620, dur: 0.9, vol: 0.05 });
+      blip({ type: 'sine', f0: 930, dur: 0.7, vol: 0.03, delay: 0.02 });
+      blip({ type: 'sine', f0: 1240, dur: 0.4, vol: 0.02, delay: 0.05 });
+      break;
+    }
+    case 37: { // EV_SHRIEK: o grito de fuga — agudo rasgado que cai, o pânico alheio
+      noiseBurst({ dur: 0.22, vol: 0.07, f: 2600, q: 2.5 });
+      blip({ type: 'sawtooth', f0: 1450, f1: 640, dur: 0.24, vol: 0.06, delay: 0.01 });
       break;
     }
   }
