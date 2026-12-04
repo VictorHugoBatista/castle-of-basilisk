@@ -147,15 +147,15 @@ const uirow = new Uint8Array(w.memory.buffer, w.pfb_ui_ptr(), VW * 2);
 // com margem própria — 100% visível, nada corta nem sobrepõe. O TEXTO da
 // dica fica no espaço que SOBRA à direita dela na barra de UI: cabe →
 // alinhado à esquerda; não cabe → rola em letreiro. A placa é de largura
-// DINÂMICA: sem item ela abraça só a coluna dos medidores; com a faixa de
-// contadores abre pra caber os quadros. A largura/altura VIVAS saem do
-// hudW()/hudH(): o render do texto e a própria placa leem a MESMA verdade.
+// DINÂMICA: sem item ela abraça rótulos+réguas; com a coluna de contadores
+// abre pra caber os quadros à DIREITA (como sempre foi). A largura/altura
+// VIVAS saem do hudW()/hudH(): o render do texto e a própria placa leem a
+// MESMA verdade.
 const HUD_X = 2, HUD_MARGIN = 2;
-const HUD_H_BARE = 68; // placa sem a faixa de moedas: as 4 réguas rotuladas
-const HUD_H_COIN = 84; // com a faixa de contadores (13px de quadro + respiro)
-const HUD_W_BASE = 46; // placa sem item: SOM/FOLEGO/MEDO/VIDA (margens de 6px)
+const HUD_W_BASE = 78; // rótulos + réguas (o rótulo mora à ESQUERDA da régua)
+const HUD_W_ITEM = 98; // + a coluna de contadores à direita
 const GAP_TEXT = 12;   // o vão texto-placa: a dica nasce GAP_TEXT depois da borda
-// a faixa de contadores (a mudança do dono: CADA MOEDA com o próprio
+// a coluna de contadores (a mudança do dono: CADA MOEDA com o próprio
 // contador): § coroa ou ¤ fragmento + um quadro POR TIPO de moeda carregada.
 // O tipo é o TEMA de origem (moeda do térreo · insignia de cela · cunha de
 // chumbo · botão de osso — STATS[30..45] carrega a origem de cada relíquia);
@@ -178,11 +178,11 @@ function hudBoxes() {
   return list;
 }
 function hudW() {
-  const b = hudBoxes().length;
-  if (!b) return HUD_W_BASE;
-  return Math.max(HUD_W_BASE, 6 + b * 13 + (b - 1) * 2 + 6);
+  return hudBoxes().length ? HUD_W_ITEM : HUD_W_BASE;
 }
-function hudH() { return hudBoxes().length ? HUD_H_COIN : HUD_H_BARE; }
+// a coluna cresce quando os quadros não cabem na placa compacta (5 quadros
+// de 13px + respiro) — nunca menor que as 4 réguas de sempre
+function hudH() { return Math.max(57, hudBoxes().length * 15 + 7); }
 const mapview = new Uint8Array(w.memory.buffer, w.pfb_debug_map_ptr(), N_MAX); // tiles do andar
 // DIFF: o diferencial de render nasce no RUST (diff_pass no fim de render()):
 // [0] flags (bit0 = repinte integral), [1] camX, [2] camY, [3..227] bitmap de
@@ -1863,10 +1863,9 @@ function drawHUD() {
   const lvl = stats[10];
   const fear = stats[18] || 0;
   const fl = stats[19] || 0;
-  const boxes = hudBoxes();
 
   // ---- placa: ancorada no canto inferior esquerdo, largura/altura
-  // DINÂMICAS (hudW/hudH): sem item ela é compacta; com a faixa, abre ----
+  // DINÂMICAS (hudW/hudH): sem item ela é compacta; com a coluna, abre ----
   const hh = hudH();
   const hx = HUD_X, hy = canvas.height - hh - HUD_MARGIN;
   const pw = hudW();
@@ -1875,17 +1874,18 @@ function drawHUD() {
   ctx.strokeStyle = 'rgba(138,95,0,0.6)';
   ctx.lineWidth = 1;
   ctx.strokeRect(hx + 0.5, hy + 0.5, pw - 1, hh - 1);
-  // o rótulo de régua: 7px âmbar lavado, logo acima da régua dele
+  // o rótulo da régua: 8px âmbar VIVO, à ESQUERDA da régua dele, alinhado à
+  // direita (encosta na régua — o olho lê o nome antes da medida)
   const label = (s, y) => {
-    ctx.font = 'bold 7px monospace';
-    ctx.fillStyle = 'rgba(138,95,0,0.85)';
-    ctx.textAlign = 'left';
-    ctx.fillText(s, 6, y);
+    ctx.font = 'bold 8px monospace';
+    ctx.fillStyle = '#ffb000';
+    ctx.textAlign = 'right';
+    ctx.fillText(s, 34, y);
   };
 
   // ---- SOM: 3 casas grossas, acende com o nível (o quanto te ouviam AGORA) ----
-  label('SOM', hy + 9);
-  const bw = 10, bh = 11, gap = 2, bx = 6, by = hy + 13;
+  const bw = 10, bh = 12, gap = 2, bx = 38, by = hy + 6;
+  label('SOM', by + bh / 2);
   for (let k = 0; k < 3; k++) {
     const x = bx + k * (bw + gap);
     // moldura da casa (sempre visível: lê-se o envelope mesmo apagado)
@@ -1907,16 +1907,16 @@ function drawHUD() {
   }
 
   // ---- FÔLEGO: régua fina, mesma largura do medidor ----
-  label('FOLEGO', hy + 29);
-  const fx = bx, fy = hy + 33, fw = bw * 3 + gap * 2;
+  const fx = bx, fy = by + bh + 5, fw = bw * 3 + gap * 2;
+  label('FOLEGO', fy + 2);
   ctx.fillStyle = 'rgba(107,68,0,0.35)';
   ctx.fillRect(fx, fy, fw, 4);
   ctx.fillStyle = stats[11] < 25 ? '#ff5000' : '#8a5f00';
   ctx.fillRect(fx, fy, Math.max(2, Math.round(fw * stats[11] / 100)), 4);
 
   // ---- MEDO: régua trêmula — quanto maior o nível, mais a barra VIBRA ----
-  label('MEDO', hy + 42);
-  const mfy = fy + 13;
+  const mfy = fy + 11;
+  label('MEDO', mfy + 2.5);
   ctx.fillStyle = 'rgba(107,68,0,0.35)';
   ctx.fillRect(fx, mfy, fw, 5);
   if (fear > 0) {
@@ -1935,8 +1935,8 @@ function drawHUD() {
   // ---- VIDA: a régua do ladrão (stats[24], 3 = cheia) — sangue na placa:
   // cheia é vermelho calmo; a 1 ela pulsa (o corpo sabe que é a última).
   // Ela NÃO lê esta régua: o toque e o olhar dela não negociam com ela
-  label('VIDA', hy + 56);
-  const vfy = mfy + 14;
+  const vfy = mfy + 12;
+  label('VIDA', vfy + 2.5);
   ctx.fillStyle = 'rgba(107,68,0,0.35)';
   ctx.fillRect(fx, vfy, fw, 5);
   const hpv = stats[24] || 0;
@@ -1947,7 +1947,8 @@ function drawHUD() {
     ctx.fillRect(fx, vfy, Math.max(2, Math.round(fw * hpv / 3)), 5);
   }
 
-  // ---- a FAIXA DE CONTADORES: cada moeda com o PRÓPRIO contador ----
+  // ---- a COLUNA DE CONTADORES (à direita, como sempre foi): cada moeda
+  // com o PRÓPRIO contador ----
   // um quadro por tipo de moeda (a COR É a origem: âmbar do tema = moeda
   // do térreo, pálido = insignia de cela, chumbo = cunha, osso claro =
   // botão de osso) com o contador dele no canto; § coroa e ¤ fragmento
@@ -1955,30 +1956,35 @@ function drawHUD() {
   // que existe: sem item coletado, caixa nenhuma (nada de envelope
   // fantasma). O HUD não mente — STATS[8]/[20]/[30..45] são o espelho
   // honesto da cerca do heart_tick e da sacola.
+  const boxes = hudBoxes();
   if (boxes.length) {
-    const sy = hy + 68;
-    for (let i = 0; i < boxes.length; i++) {
+    const n = boxes.length;
+    const ix = pw - 18; // o quadro encosta na borda direita com folga de 5
+    // a coluna CENTRALIZA na altura da placa (5 quadros não cabem nas 57
+    // de sempre — a placa cresce no hudH e os quadros respiram no meio)
+    const iy0 = hy + Math.max(5, (hh - (n * 15 - 2)) / 2);
+    for (let i = 0; i < n; i++) {
       const b = boxes[i];
-      const ix = 6 + i * 15; // quadro 13 + vão 2
+      const iy = iy0 + i * 15; // quadro 13 + vão 2
       ctx.strokeStyle = 'rgba(138,95,0,0.70)';
-      ctx.strokeRect(ix + 0.5, sy + 0.5, 12, 12);
+      ctx.strokeRect(ix + 0.5, iy + 0.5, 12, 12);
       ctx.fillStyle = 'rgba(107,68,0,0.18)';
-      ctx.fillRect(ix + 2, sy + 2, 9, 9);
+      ctx.fillRect(ix + 2, iy + 2, 9, 9);
       ctx.save();
       ctx.textAlign = 'center';
       ctx.font = 'bold 10px monospace';
       if (b.kind < 0) {
         // §/¤: o brilho vivo da matéria (attr 5 por construção)
         ctx.fillStyle = colorFor(b.g, 5, now);
-        ctx.fillText(String.fromCharCode(b.g), ix + 6.5, sy + 7.5);
+        ctx.fillText(String.fromCharCode(b.g), ix + 6.5, iy + 6.5);
       } else {
         ctx.fillStyle = b.kind === 0 ? colorFor(0xA2, 17, now) : shade(COIN_KIND_COL[b.kind], 0.92);
-        ctx.fillText('¢', ix + 6.5, sy + 7.5);
+        ctx.fillText('¢', ix + 6, iy + 6);
         // o contador do tipo: canto inferior direito do quadro
         ctx.textAlign = 'right';
         ctx.font = 'bold 7px monospace';
-        ctx.fillStyle = 'rgba(5,2,0,0.9)';
-        ctx.fillText(String(b.n), ix + 11.5, sy + 11.5);
+        ctx.fillStyle = 'rgba(5,2,0,0.95)';
+        ctx.fillText(String(b.n), ix + 11.5, iy + 11.5);
       }
       ctx.restore();
     }

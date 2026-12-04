@@ -625,20 +625,24 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   bota (andar/sneak em osso/carne e SO CENARIO: som no playEvent 1, sem
   noise() nenhum — o bot, que nunca corre, nao muda de jogo).
 - **HUD**: no CANTO INFERIOR ESQUERDO, encostado na barra de UI, largura
-  DINÂMICA (sem item abraça os medidores; com a faixa de contadores abre
-  pra caber os quadros): cada régua leva o RÓTULO dela em 7px (a
-  indicação que faltava — SOM / FOLEGO / MEDO / VIDA), medidor de
+  DINÂMICA (sem item abraça rótulos+réguas; com a coluna de contadores
+  abre pra caber os quadros à direita, como sempre foi): cada régua leva
+  o RÓTULO dela À ESQUERDA, em 8px âmbar VIVO alinhado à direita (a
+  indicação que faltava — SOM / FOLEGO / MEDO / VIDA; sem saber o que a
+  barra mede, ela é só decoração), medidor de
   SOM (3 casas grossas em placa escura com moldura, stats[10] — calar
   discreto/andar ambar/correr laranja PISCANDO no nivel maximo), barra de
   folego (stats[11]), barra de medo (stats[18], treme em nivel alto),
   régua da VIDA (stats[24], 0..3 — a do combate ENTRE HUMANOS; cheia é o
   vermelho do sangue e a 1 pulsa; ela nunca a lê: o toque e o olhar dela
   não negociam) e a
-  FAIXA DE CONTADORES (a mudança do dono: CADA MOEDA com o próprio
+  COLUNA DE CONTADORES (a mudança do dono: CADA MOEDA com o próprio
   contador — um quadro por TIPO de moeda carregada, o glifo é o mesmo ¢
   e a COR É a origem: âmbar do tema/pálido/chumbo/osso, o contador no
   canto; § coroa ou ¤ fragmento com os seus quadros, STATS[8]/[20];
-  quadro nenhum quando não carrega nada) —
+  a coluna CENTRALIZA na altura da placa e a placa CRESCE quando os
+  quadros não cabem nas 57 de sempre; quadro nenhum quando não carrega
+  nada) —
   desenhados no canvas (fundo do jogo, `drawHUD`), 100% dentro do canvas com
   margem própria. A dica contextual (uirow) mora no ESPAÇO QUE SOBRA da
   última linha à direita da placa: cabe, fica alinhada à esquerda; maior
