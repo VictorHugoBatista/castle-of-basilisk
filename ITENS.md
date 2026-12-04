@@ -112,7 +112,7 @@ mesma régua de ferro velo — o jogo nunca diz; quem vê juntar sozinho
 | Arma no chão | `!` | cor do grupo de origem | pisar troca a arma (a anterior cai no tile) |
 | Armadura no chão | `]` | cor do grupo de origem | idem — trocar é dropar |
 | Saqueador morto | `¶` | attr do grupo | saqueável UMA vez (o drop nasce ao lado); depois vira decoração do acervo |
-| Oferenda devoto | `ª` (glifo definitivo desde a fase 3; `o` está tomado pelo fantasma e não pode) | pálido | nasce ao lado do devoto vivo e morre com ele; saqueá-la com túnica quebra o disfarce |
+| Oferenda devoto | `ª` (glifo definitivo desde a fase 3; `o` está tomado pelo fantasma e não pode) | pálido | nasce ao lado do devoto vivo e morre com ele; saqueá-la com túnica quebra o disfarce. EXCEÇÃO da fase 4: no assentamento (o devoto morto POR ELA, ajoelhado) ela FICA ao lado do `¶` — a cena do canon |
 
 Corpo morto por ELA: drop comum apenas (`!`/`]` na cor do grupo) —
 relíquia rara em corpo de NPC mataria a decisão de lutar, que já é a
@@ -128,7 +128,7 @@ pior decisão possível.
 | 28 | golpe erra | 2 |
 | 29 | armadura cede (absorveu e quebrou) | 3 |
 | 30 | morte de NPC (qualquer causa; o assentamento do devoto tem id próprio) | 3 |
-| 31 | o assentamento (o devoto morre em silêncio — o oposto do stinger) | 4 |
+| 31 | o assentamento (o devoto morre em silêncio — o oposto do stinger) | 4 ✓ |
 | 32 | exame abre (a lore pálida começa) | 6 |
 | 33 | página virada | 6 |
 | 34 | a pá na terra (os Cova cavam onde andam) | 3 |

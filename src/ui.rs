@@ -793,5 +793,8 @@ pub(crate) fn sync_stats() {
         AI_DBG[6] = RH.max(0) as usize;
         AI_DBG[7] = EAR_CD.max(0) as usize;
         AI_DBG[8] = CORR as usize; // esconderijo de corredor (0 fora · 1 sem testemunha · 2 entrada vista)
+        AI_DBG[9] = HB as usize;   // fase 4: o dono da caça (0 ladrão · 1 saqueador)
+        AI_DBG[10] = HI;           // o NPC caçado
+        AI_DBG[11] = NH_T.max(0) as usize; // o prazo restante da caça de NPC
     }
 }

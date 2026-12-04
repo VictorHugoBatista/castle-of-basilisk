@@ -246,6 +246,31 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
   morto caem ao lado (`!` / `]` na cor do grupo) — o loadout da casa à
   disposição de quem sobreviveu a ela.
 
+## o ecossistema dela (a casa também é caça)
+
+Ela não caça só você. **O alvo da caça dela é o dono do som mais alto do
+andar, seja quem for** (SAQUEADORES §3): passo de qualquer um rende
+farejada; briga, grito e baque — som forte — rendem CAÇA, apontada para
+quem o fez. Ela troca de alvo só se o novo ruído for claramente maior
+(histerese +3 de raio) e desiste sem som novo por ~60 ticks.
+
+- **a briga alheia é a sua janela**: quando os grupos brigam (e brigam),
+  a caçada dela vai para lá — e enquanto ela mata saqueadores, o caminho
+  é seu. Riscar o aço alheio para abrir passagem é tática, não acidente;
+- **a casa sabe quem vem**: a Cova some na sombra e espera (quem se
+  esconde sobrevive), a Guarda para e encara — sabre alto, morrendo em um
+  toque cada, como morre todo mundo —, o Beira-rio foge GRITANDO (a fuga
+  é o som mais alto do castelo, e o grito o entrega um a um) e o Devoto
+  ajoelha: o sino cala, a cabeça baixa, o toque vem;
+- **o assentamento**: devoto morto por ela é a cena mais silenciosa do
+  jogo — nenhum grito, um fôlego longo e um tom baixo que resolve, o `¶`
+  em postura de quem se abaixou sozinho e a oferenda ao lado. Se ela
+  alcança a procissão inteira, o rastro de `¶` com sinos mudos é a
+  ilustração do que eles acreditavam;
+- **ela mata NPC num toque** — em caça e farejada; o passo do ofício na
+  ronda dela é cenário de gente que vive no mesmo castelo há um século.
+  O que carregava cai ao lado (nunca relíquia rara: rara nasce no mapa).
+
 ## o medo (o terror que não mata)
 
 Ver a besta deixa marca — e o medo, aqui, **nunca mata**: ele te atrapalha,

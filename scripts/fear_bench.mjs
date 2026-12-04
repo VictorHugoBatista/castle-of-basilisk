@@ -100,8 +100,13 @@ function fearMirror() {
   };
 }
 
+// a mente dela (12 u32): [9]=HB o dono da caça (1 = NPC), [11]=NH_T — a
+// telemetria do ecossistema (PLANO.md fase 4): quanto da caçada dela aponta
+// para a casa e não para o ladrão
+const aiv = new DataView(w.memory.buffer, w.pfb_debug_ai(), 48);
+
 let wins = 0, deaths = 0, deathsBy = {}, stalls = 0, extractions = 0;
-const agg = { lvlTicks: [0, 0, 0, 0, 0], spawns: 0, vanishes: 0, vanishesC: 0, whelps: 0, fakeTicks: 0, crownTicks: 0 };
+const agg = { lvlTicks: [0, 0, 0, 0, 0], spawns: 0, vanishes: 0, vanishesC: 0, whelps: 0, fakeTicks: 0, crownTicks: 0, huntNpc: 0, huntAll: 0 };
 let gamesWithHalluc = 0, gamesLvl1 = 0, gamesLvl2 = 0;
 const perGame = [];
 
@@ -113,7 +118,7 @@ for (let g = 0; g < N; g++) {
   fleeAxisWasX = null;
   const lvl = [0, 0, 0, 0, 0];
   let peak = 0, spawned = 0, fakeT = 0, crownT = 0, maxDepth = 0;
-  let steps = 0;
+  let steps = 0, gameHuntNpc = 0;
   for (; steps < 14000 && stats[0] === 1; steps++) {
     ensureViews();
     let target;
@@ -187,6 +192,11 @@ for (let g = 0; g < N; g++) {
     if (m.fear > peak) peak = m.fear;
     if (m.fake) { fakeT++; agg.fakeTicks++; }
     if (m.crown) { crownT++; agg.crownTicks++; }
+    // telemetria do ecossistema: a caça dela no alvo NPC (fase 4) e no total
+    if (stats[7] === 2) {
+      agg.huntAll++;
+      if (aiv.getUint32(36, true) === 1) { agg.huntNpc++; gameHuntNpc++; }
+    }
     if (stats[2] > maxDepth) maxDepth = stats[2];
   }
   lvl.forEach((t, i) => agg.lvlTicks[i] += t);
@@ -197,7 +207,7 @@ for (let g = 0; g < N; g++) {
   if (lvl[1] + lvl[2] + lvl[3] + lvl[4] > 0) gamesLvl1++;
   if (lvl[2] + lvl[3] + lvl[4] > 0) gamesLvl2++;
   if (spawned + fakeT + crownT > 0) gamesWithHalluc++;
-  perGame.push({ seed, win: stats[0] === 3, dead: stats[0] === 2, extracted: stats[0] === 6, reason: stats[1], steps, peak, lvl, spawned, fakeT, crownT, maxDepth });
+  perGame.push({ seed, win: stats[0] === 3, dead: stats[0] === 2, extracted: stats[0] === 6, reason: stats[1], steps, peak, lvl, spawned, fakeT, crownT, maxDepth, huntNpc: gameHuntNpc });
 }
 
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
@@ -214,6 +224,7 @@ console.log(`jogos com ALUCINAÇÃO vista (fantasma/falso B/coroa): ${gamesWithH
 console.log(`pico de medo: mediana ${med(perGame.map((g) => g.peak))}, máx ${Math.max(...perGame.map((g) => g.peak))}`);
 console.log(`fantasmas nascidos: ${agg.spawns}  evaporados: ${agg.vanishes + agg.vanishesC}  soluços: ${agg.whelps}`);
 console.log(`ticks com falso B em tela: ${agg.fakeTicks}   com coroa-fantasma: ${agg.crownTicks}`);
+console.log(`ecossistema (fase 4): caça dela ${agg.huntAll} ticks no total · ${agg.huntNpc} apontados para NPC (${agg.huntAll ? (100 * agg.huntNpc / agg.huntAll).toFixed(1) + '%' : '—'} da caçada)`);
 console.log('\npor jogo (seed, resultado, steps, pico, ticks nv1+/nv2+/nv3+, aluc):');
 for (const g of perGame) {
   const up = g.lvl[1] + g.lvl[2] + g.lvl[3] + g.lvl[4];

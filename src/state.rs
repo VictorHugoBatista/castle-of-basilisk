@@ -83,6 +83,17 @@ pub(crate) static mut P_STUN: i32 = 0;
 // SAQUEADORES.md §4; o nome de grupo nenhum é dito, o ofício é)
 pub(crate) static mut SEEN_G: [bool; 4] = [false; 4];
 
+// ---- fase 4: o ecossistema dela (PLANO.md; canon SAQUEADORES.md §3) ----
+// A caça dela lê o DONO do ruído: o som mais alto do andar, seja quem for
+pub(crate) static mut HB: u8 = 0;    // o dono da caça: 0 = o ladrão (a caça de
+                                     // sempre, pelo olho) · 1 = um saqueador
+pub(crate) static mut HI: usize = 0; // o NPC caçado (válido quando HB == 1)
+pub(crate) static mut HN: i32 = 0;   // o raio do ruído que fundou a caça atual:
+                                     // trocar de dono exige um ruído claramente
+                                     // maior (histerese BAS_HYST)
+pub(crate) static mut NH_T: i32 = 0; // o prazo da caça de NPC: ticks sem som do
+                                     // dono; zerou, a farejada fica no lugar
+
 pub(crate) static mut SHARD_FLOOR: u8 = 0; // o achado é ÚNICO no castelo: a semente guarda O
                                            // ANDAR que o brotou (0 = nenhum ainda). Nem
                                            // visto, nem pego: nenhum outro andar da run
@@ -232,7 +243,9 @@ pub(crate) static mut DIFF_DP: u8 = 0xFF;
 
 // [DEBUG] espelho do estado da IA, atualizado a cada tick (leitura pelo smoke)
 // — [8] = CORR (esconderijo de corredor: 0 fora · 1 entrada sem testemunha · 2 entrada vista)
-pub(crate) static mut AI_DBG: [usize; 9] = [0; 9];
+// — [9] = HB (o dono da caça dela: 0 ladrão · 1 saqueador, o índice em [10]),
+//   [11] = NH_T (o prazo restante da caça de NPC) — fase 4
+pub(crate) static mut AI_DBG: [usize; 12] = [0; 12];
 pub(crate) static mut AI_DBG_FEAR: [usize; 5] = [0; 5]; // [FEAR, nível, n fantasmas, fake B, coroa falsa]
 
 pub(crate) static mut ROOMS: [i32; 64] = [0; 64]; // x0,y0,x1,y1 × 16

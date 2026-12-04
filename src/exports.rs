@@ -284,9 +284,10 @@ pub extern "C" fn pfb_debug_dmap_ptr() -> u32 { unsafe { DMAP.as_ptr() as u32 } 
 pub extern "C" fn pfb_debug_body_ptr() -> u32 { unsafe { BODYBUF.as_ptr() as u32 } }
 
 /// [DEBUG] ponteiro para o estado da IA: [ROOMT, RTX, RTY, BST, PLOITER,
-/// LOITER, RH, EAR_CD, CORR] — usado pelo smoke/trace para depurar a mente
-/// da besta. CORR: 0 fora de corredor · 1 entrada sem testemunha (esconderijo)
-/// · 2 entrada vista.
+/// LOITER, RH, EAR_CD, CORR, HB, HI, NH_T] — usado pelo smoke/trace para
+/// depurar a mente da besta. CORR: 0 fora de corredor · 1 entrada sem
+/// testemunha (esconderijo) · 2 entrada vista. HB/HI/NH_T (fase 4): o dono
+/// da caça (0 ladrão · 1 saqueador), o NPC caçado e o prazo restante.
 #[no_mangle]
 pub extern "C" fn pfb_debug_ai() -> u32 { unsafe { AI_DBG.as_ptr() as u32 } }
 

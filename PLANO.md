@@ -138,10 +138,32 @@ o faça (canon: SAQUEADORES.md §3).
   que resolve — o oposto do stinger); `¶` devoto em postura de entrega;
   procissão inteira morta sem um grito.
 - Ela mata NPCs num toque; o drop fica ao lado.
+- **ABI/STATS**: sem byte novo em STATS — o estado da caça dela mora em
+  `HB/HI/HN/NH_T` (state.rs) com o espelho no fim de `pfb_debug_ai()`
+  (12 u32: [9] dono da caça, [10] NPC caçado, [11] prazo); 1 evento novo
+  (31, o assentamento).
+- Notas do que foi implementado: o toque dela mata NPC em caça E
+  farejada — na PATRULHA não: o passo do ofício é cenário de gente que
+  vive no mesmo castelo há um século (a casa sobrevive à ronda, e o
+  gate da fase 3 da procissão não quebra). O baque de dono MORTO rende
+  só a farejada do lugar e não distrai caça em curso (cadáver não se
+  caça; quem ela caça é o brigão vivo). A reação é VIVA: ela longe de
+  novo, o ofício volta (a procissão ajoelha na chegada e retoma o
+  peregrinar quando ela vai embora).
 - **Gate**: smoke — ela caça NPC por ruído, mata, dropa e volta à
   patrulha; briga de NPCs abre janela real de passagem (bench: ticks de
   caça dela apontados para NPC deve subir de forma provável); procissão
-  morta em silêncio.
+  morta em silêncio. **Rodou**: smoke +4 cenários (a caçada do brigão com a
+  Guarda formando; o assentamento sem grito nenhum — ev31 == mortos, grito
+  0, a oferenda fica; a HISTERESE da régua — o grito r15 rouba do sabre r10
+  e o r10 igual não rouba de volta; o PRAZO correndo — o NH_T desce sem som
+  novo); bench 40 jogos: normal inalterado (0/40, mortes 28
+  {12 olhar, 9 toque, 7 aço}, 12 travados, nv2+ 14-15/40 — baseline 0/40,
+  28 mortes, 12 travados, nv2+ 15/40) e extrator levemente a favor
+  (21/40 extrações, 12 mortes — baseline 20/40, 15 mortes); a caçada
+  dela apontada para NPC subiu de 0 para ~2.8% da caçada (32/1162 ticks
+  no modo normal, 24/86 = 27.9% no extrator — a casa brigando entre si
+  é rara por desenho: os saqueadores são raros).
 
 ## fase 5 — loadout e estante
 

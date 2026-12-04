@@ -63,6 +63,12 @@ pub(crate) fn place_basilisk() {
         BX = bx as usize;
         BY = by as usize;
         BST = B_PATROL;
+        // fase 4: a caça de NPC recomeça em cada andar (o dono do ruído é
+        // deste piso; nada de caça atravessando a escada)
+        HB = 0;
+        HI = 0;
+        HN = 0;
+        NH_T = 0;
         BTICK = 0;
         LD = 0;
         RH = 0;

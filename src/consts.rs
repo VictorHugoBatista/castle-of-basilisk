@@ -169,6 +169,10 @@ pub const EV_NPDIE: u32 = 30;  // morte de NPC (qualquer causa; o assentamento
                                // do devoto, morto POR ELA, ganha id próprio na
                                // fase 4 — nesta fase ninguém mata devoto além
                                // dos humanos)
+pub const EV_ASSENT: u32 = 31; // o assentamento (o devoto ajoelhado morre em
+                               // silêncio — um fôlego longo e um tom baixo que
+                               // resolve, o OPOSTO do stinger; canon
+                               // SAQUEADORES §3)
 pub const EV_DIG: u32 = 34;    // a pá na terra (os Cova cavam onde andam)
 pub const EV_PLATE: u32 = 35;  // passada de couraça (a Guarda anda em dupla)
 pub const EV_BELL: u32 = 36;   // o sino da procissão (os Devotos caminham)
@@ -235,6 +239,10 @@ pub(crate) const N_PATROL: u8 = 0;
 pub(crate) const N_INVEST: u8 = 1;
 pub(crate) const N_HUNT: u8 = 2;
 pub(crate) const N_FLEE: u8 = 3; // só o Beira-rio: foge GRITANDO (o r15 do pânico)
+// ---- fase 4: as reações da casa quando ELA chega (canon SAQUEADORES §3) ----
+pub(crate) const N_HIDE: u8 = 4;  // a Cova escondida: sombra, imóvel, espera de geração
+pub(crate) const N_FORM: u8 = 5;  // a Guarda formada: sabre alto, morre lutando
+pub(crate) const N_KNEEL: u8 = 6; // o Devoto ajoelhado: o sino cala, espera o toque
 // tipos de alvo (o tg do NPC)
 pub(crate) const NT_NONE: u8 = 0;
 pub(crate) const NT_PLAYER: u8 = 1;
@@ -259,6 +267,15 @@ pub(crate) const SHRIEK_EVERY: i32 = 3; // o grito rasga a cada 3 ticks de fuga
 // loud, por noise(). O grito de fuga É o r15 do pânico (RUN_NOISE)
 // a morte de NPC é ruído alto (briga chama o dono da casa — princípio 2)
 pub(crate) const NPC_N_DEATH: i32 = 10;
+// ---- fase 4: o ecossistema dela (PLANO.md; canon SAQUEADORES.md §3) ----
+// A caça dela lê o DONO do ruído: o som mais alto do andar, seja quem for.
+// Trocar de dono exige um ruído claramente maior (histerese +3 de raio);
+// sem som novo do dono em ~60 ticks, ela desiste (a régua do plano)
+pub(crate) const BAS_HYST: i32 = 3;        // a histerese: +3 de raio para trocar de alvo
+pub(crate) const BAS_NPC_HUNT_T: i32 = 60; // o prazo da caça de NPC (ticks sem som)
+// o raio de chegada: dentro dele a casa REAGE à caça dela (Cova esconde,
+// Guarda forma, Beira-rio foge gritando, Devoto ajoelha)
+pub(crate) const BAS_REACT_R: i32 = 4;
 // expiração da caça de NPC: ~24 ticks sem re-achar o alvo e a guarda larga
 // (a mesma paciência dela tem prazo; a FÉ não — a régua do plano dá ~60
 // ticks PARA ELA na fase 4)
@@ -272,6 +289,7 @@ pub(crate) const NPC_INVEST_T: i32 = 20;
 pub(crate) const NPC_LOITER_T: i32 = 8;
 // a clava dos beira-rio atordoa: o alvo para dois passos (ITENS.md §2)
 pub(crate) const STUN_TICKS: i32 = 2;
+pub(crate) const W_SABRE: u8 = 4; // o sabre da guarda: alcance 2 (a tabela WPN_* já nasceu nele)
 // registros fixos (nada de alocação): os itens caídos e os corpos saqueáveis
 pub(crate) const D_MAX: usize = 16;  // drops '!'/'']' no andar
 pub(crate) const DR_STRIDE: usize = 8; // [on, x, y, kind (0 arma · 1 armadura),
