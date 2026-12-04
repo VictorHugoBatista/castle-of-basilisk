@@ -169,7 +169,8 @@ o faça (canon: SAQUEADORES.md §3).
 
 **Objetivo**: o que você leva é decisão, e o que extraiu vira memória.
 
-- Tela de seleção no início (estado 6 em `pfb_state()`, cursor igual ao
+- Tela de seleção no início (estado novo — o PLANO falava "estado 6", mas o
+  6 já nasceu do ST_EXTRACT da fase 1: o 7 é o `ST_LOADOUT`; cursor igual ao
   da escolha de andar do KONAMI): arma + armadura da estante, uma linha
   de lore por peça.
 - Estante: o extraído persiste em `localStorage` no JS; o título lista
@@ -179,6 +180,23 @@ o faça (canon: SAQUEADORES.md §3).
 - **Gate**: smoke — menu completo (cursor, confirmação, ESC), run nasce
   com o loadout escolhido, morte queima o que estava nele, estante
   sobrevive à morte.
+- Notas do que foi implementado: a estante mora no RT como `SHELF` (16
+  bytes: máscaras de arma/armadura + relíquias POR ANDAR DE ORIGEM) e o
+  JS espelha com `localStorage` (`pfb_shelf_set` no boot,
+  `pfb_shelf_ptr` na saída) — o RT é a verdade da sessão, o navegador
+  guarda. A ORIGEM de cada relíquia crava no pegar (`BAG_O`,
+  STATS[30..33]) e volta no absorve (`shelf_absorb`: extração e vitória
+  devolvem a sacola e a peça de drop vestida ao sair; a morte não passa
+  por lá — a carga queima e a estante amanhece menor). As peças PRÓPRIAS
+  do ladrão (mãos, estilete, roupas) nunca moram na estante: ele sempre
+  as tem. O `pfb_new_game` segue o caminho direto (loadout fixo) para o
+  smoke/bench/dev tools: a ordem das rolagens é a mesma de sempre. A
+  CARGA (sair da estante já carregado) sobe do andar mais RASO primeiro.
+  **Rodou**: smoke +3 cenários (o menu completo — campos, ciclos
+  pulando o que não há, ESC e confirmar; a run nascendo com o loadout da
+  estante e a carga com origem cravada e a estante menor; o ciclo —
+  extração enche a estante com origem e peça de drop, morte queima a
+  carga e ela sobrevive a ela).
 
 ## fase 6 — relíquias raras e lore
 

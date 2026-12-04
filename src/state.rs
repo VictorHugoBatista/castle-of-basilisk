@@ -11,13 +11,14 @@ pub(crate) static mut DIMW: usize = W0;
 pub(crate) static mut DIMH: usize = H0;
 
 pub(crate) static mut GRID: [u8; N_MAX * 2] = [0; N_MAX * 2];
-// STATS: 32 bytes — [18] medo (0..100), [19] nível do medo (0..4), [21] tema
+// STATS: 36 bytes — [18] medo (0..100), [19] nível do medo (0..4), [21] tema
 // (índice de paleta JS 0..3), [22] sacola (0..4), [23] MAX_DEPTH da run,
 // [24] HP, [25] arma, [26] armadura, [27] cooldown do golpe.
 // Mudança ADITIVA: os índices [0..21] seguem idênticos; o JS só re-dimensiona
 // a view (a janela [22..23] é o contrato da extração — PLANO.md fase 1; a
-// [24..27] é o da vida e do golpe — PLANO.md fase 2).
-pub(crate) static mut STATS: [u8; 32] = [0; 32];
+// [24..27] é o da vida e do golpe — PLANO.md fase 2; a [30..33] é o da
+// ESTANTE — PLANO.md fase 5).
+pub(crate) static mut STATS: [u8; 36] = [0; 36];
 pub(crate) static mut AUD: [u32; 16] = [0; 16];
 pub(crate) static mut AUD_H: usize = 0;
 pub(crate) static mut AUD_T: usize = 0;
@@ -36,6 +37,39 @@ pub(crate) static mut MAX_DEPTH: u8 = 1;   // andar mais FUNDO alcançado na run
                                            // o rastro da descida, queimado na morte como todo
                                            // o resto — sobe na extração (o título da fase 5
                                            // lista o saque por andar de origem)
+pub(crate) static mut BAG_O: [u8; 4] = [0; 4]; // o andar de ORIGEM de cada relíquia da sacola
+                                               // (1..8; 0 = slot vazio; STATS[30..33]) — a
+                                               // estante lista o saque por andar de origem:
+                                               // a moeda do térreo e o botão da Bocarra
+                                               // não são o mesmo troféu
+
+// ---- fase 5: a ESTANTE (o que sobrevive entre runs; PLANO.md) ----
+// O RT guarda a estante da sessão como bytes puros (zero alocação); o JS
+// publica o que veio do localStorage no boot e espelha de volta ao sair.
+// Layout de SHELF (16 bytes, contrato ABI — mudou layout, muda doc):
+//   [0..3]  máscara LE das ARMAS que a estante fornece (bit id = arma
+//           extraída de drop e trazida viva; ids 2..5 — mãos e estilete são
+//           o próprio ladrão e não moram aqui)
+//   [4..7]  máscara LE das ARMADURAS (bit id; ids 1..3 — as roupas de
+//           ladrão são o próprio ladrão)
+//   [8..15] relíquias guardadas POR ANDAR DE ORIGEM (índice k = andar k+1;
+//           teto 15 por andar)
+pub(crate) static mut SHELF: [u8; 16] = [0; 16];
+// acessores byte-a-byte da estante (o layout acima é contrato): máscaras LE
+// e a contagem de relíquias do andar f (1..8)
+#[inline] pub(crate) fn shelf_wmask() -> u32 { unsafe { u32::from_le_bytes([SHELF[0], SHELF[1], SHELF[2], SHELF[3]]) } }
+#[inline] pub(crate) fn shelf_wmask_set(v: u32) { unsafe { SHELF[0..4].copy_from_slice(&v.to_le_bytes()); } }
+#[inline] pub(crate) fn shelf_amask() -> u32 { unsafe { u32::from_le_bytes([SHELF[4], SHELF[5], SHELF[6], SHELF[7]]) } }
+#[inline] pub(crate) fn shelf_amask_set(v: u32) { unsafe { SHELF[4..8].copy_from_slice(&v.to_le_bytes()); } }
+#[inline] pub(crate) fn shelf_r(floor: usize) -> u8 { unsafe { SHELF[7 + floor] } } // índice k = andar k+1
+#[inline] pub(crate) fn shelf_r_set(floor: usize, v: u8) { unsafe { SHELF[7 + floor] = v; } }
+// estado da tela de loadout (ST_LOADOUT): campo do cursor (0 arma ·
+// 1 armadura · 2 carga), a arma/armadura selecionada (ids) e a carga de
+// relíquias que a sacola vai tirar da estante
+pub(crate) static mut LO_SEL: u8 = 0;
+pub(crate) static mut LO_WPN: u8 = W_STILETTO;
+pub(crate) static mut LO_ARM: u8 = AR_THIEF;
+pub(crate) static mut LO_BAG: u8 = 0;
 
 // ---- fase 2: vida e golpe melee (PLANO.md) ----
 pub(crate) static mut HP: i32 = HP_MAX;     // a vida do ladrão (HP_MAX = cheia): rege só

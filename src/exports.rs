@@ -37,90 +37,70 @@ pub extern "C" fn pfb_state() -> u32 { unsafe { STATE as u32 } }
 
 #[no_mangle]
 pub extern "C" fn pfb_new_game(seed: u32) {
+    // o CAMINHO DIRETO para o jogo (dev tools, smoke e bench): nasce já em
+    // ST_PLAY com o loadout fixo de sempre (estilete + roupas de ladrão,
+    // sacola vazia). O JOGADOR nasce pela pfb_loadout_open — a tela de
+    // seleção da fase 5, onde a estante arma o ladrão.
     unsafe {
-        STATE = ST_PLAY;
-        CROWN = false;
-        SHARD = false;
-        BAG = 0;      // sacola nova: run nova não herda o que queimou
-        MAX_DEPTH = 1; // a descida da run recomeça do térreo
-        // ---- fase 2: a vida da run nova nasce cheia e o loadout é o fixo
-        // (estilete + roupas de ladrão) — a morte queima o loadout e a
-        // sacola; o extraído persiste (a estante da fase 5 guarda)
-        HP = HP_MAX;
-        ATK_CD = 0;       // braço descansando
-        PD = 0;           // olhar inicial: para cima
+        reset_run_state(seed);
         WPN = W_STILETTO;
         ARM = AR_THIEF;
-        DUMMY_ON = false; // o boneco morre com a run (dev tool)
-        SEEN_G = [false; 4]; // a chegada dos grupos observa UMA vez POR RUN
-        DISF = true; // o disfarce é RUN-scoped: a fé tocada quebra PARA SEMPRE
-                     // na run (a procissão de outro andar é a mesma ordem) —
-                     // o piso novo NÃO re-veste
-        SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
-        DEPTH = 1;
-        TICK = 0;
-        ARRIV = 0;
-        DEATH_R = 0;
-        START_REQ = 0;
-        MENU_SEL = 0;
-        KONAMI_I = 0;
-        KONSEL = 0;
-        DOORS = [0; N_MAX * FLOORS / 64];
-        SEEN = [0; N_MAX * FLOORS];
-        SEEDS = [0; FLOORS];
-        AUD_H = 0;
-        AUD_T = 0;
-        EV_CD = 0;
-        R32 = seed | 1;
-        CSNEAK = false;
-        SNEAKP = 0;
-        STAM = STAM_MAX;
-        NOISEL = 0;
-        ROOMT = 0;
-        RTX = 0;
-        RTY = 0;
-        clear_player_trail();
-        EAR_CD = 0;
-        RH = 0;
-        CORR = 0; // jogo novo: a prova de entrada recomeça
-        SEEN_LAST = false;
-        PLOITER = 0;
-        LOITER = 0;
-        FEAR = 0;
-        FEAR_PK = 0;
-        AMBF = 0;
-        AMBT = 0;
-        CALM = 0;
-        DECAYT = 0;
-        clear_phantoms();
-        SIB_T = -(SIB_MAX_MS / TICK_MS);
-        R_SIB = ((seed | 1) ^ 0xA5A5A5A5) | 1; // stream própria do sibilo, derivada da seed
-        HEART_T = 0;
-        R_HEART = ((seed | 1) ^ 0xB347B347) | 1; // stream própria do pulso, também derivada da seed
-        TH_KIND = 0; // a cabeça recomeça vazia: o jogo novo não herda pensamento
-        TH_I = 0;
-        TH_P = 0;
-        TH_CHG = 0;
-        TH_BEIR = 0;
-        TH_MI = 0;
-        R_THINK = ((seed | 1) ^ 0x5EED5EED) | 1; // stream própria dos pensamentos, derivada da seed
-        DIFF = [0; 227];
-        DIFF_PREV = [0; W0 * H0 * 2];
-        DIFF_ST = 0xFF;
-        DIFF_DP = 0xFF;
-        let s = rnd();
-        SEEDS[0] = s | 1;
-        gen_floor(1, SEEDS[0]);
-        place_player_at_up();
-        place_basilisk();
-        spawn_groups(1); // a casa habitada também no térreo (a maré do beira-rio)
-        GRACE = 14;
-        compute_fov();
-        body_pass();
+        start_run();
+    }
+}
+
+/// A tela de LOADOUT (fase 5): reset completo de run pendente (a semente é
+/// guardada para o CONFIRMAR semeá-la) e para na tela de seleção, onde a
+/// ESTANTE arma o ladrão. O JS chama no "INICIAR" do título e no ENTER das
+/// telas de desfecho ("OUTRO DESTINO").
+#[no_mangle]
+pub extern "C" fn pfb_loadout_open(seed: u32) {
+    unsafe {
+        reset_run_state(seed);
+        // o padrão da tela: o próprio do ladrão (estilete + roupas) e carga
+        // zero — quem só confirmar sai igual ao caminho direto
+        LO_SEL = 0;
+        LO_WPN = W_STILETTO;
+        LO_ARM = AR_THIEF;
+        LO_BAG = 0;
+        STATE = ST_LOADOUT;
         render();
         sync_stats();
     }
 }
+
+/// A ESTANTE (fase 5): o JS publica o que o localStorage guardou (boot e
+/// depois de cada desfecho sobrevivido). `wmask`/`amask`: bit id = peça que
+/// a estante fornece (armas 2..5 · armaduras 1..3); `rels`: 8 nibbles com a
+/// contagem de relíquias POR ANDAR DE ORIGEM (nibble k = andar k+1, teto 15).
+#[no_mangle]
+pub extern "C" fn pfb_shelf_set(wmask: u32, amask: u32, rels: u32) {
+    unsafe {
+        shelf_wmask_set(wmask & 0b111111);
+        shelf_amask_set(amask & 0b1111);
+        for k in 0..8usize {
+            let v = ((rels >> (k * 4)) & 0xF) as u8;
+            SHELF[8 + k] = v;
+        }
+        // a tela de loadout re-enxerga a estante: as escolhas pendentes
+        // voltam ao padrão (o ladrão ainda não saiu daqui). O título
+        // também: no boot o JS publica o que o localStorage guardou
+        // DEPOIS do pfb_init — sem isso a estante nascia velha em tela
+        LO_SEL = 0;
+        LO_WPN = W_STILETTO;
+        LO_ARM = AR_THIEF;
+        LO_BAG = 0;
+        if STATE == ST_LOADOUT || STATE == ST_TITLE { render(); }
+        sync_stats();
+    }
+}
+
+/// Espelho da estante para o JS persistir (localStorage): 16 bytes —
+/// [0..3] máscara LE das armas · [4..7] das armaduras · [8..15] relíquias
+/// por andar de origem (k = andar k+1). O RT é a verdade da sessão; o
+/// espelho é o que ele deixa o navegador guardar.
+#[no_mangle]
+pub extern "C" fn pfb_shelf_ptr() -> u32 { unsafe { SHELF.as_ptr() as u32 } }
 
 #[no_mangle]
 pub extern "C" fn pfb_step(input: u32) {
@@ -209,6 +189,27 @@ pub extern "C" fn pfb_menu(input: u32) {
                     jump_floor(KONSEL + 1);
                 }
                 IN_MENU_BACK => { STATE = ST_CONTROLS; render(); }
+                _ => {}
+            }
+        } else if STATE == ST_LOADOUT {
+            // A ESTANTE arma o ladrão (fase 5): W/S navegam os campos, A/D
+            // (ou setas) mudam a escolha, ENTER entra no castelo com o
+            // loadout escolhido, ESC volta ao título
+            match input {
+                IN_UP => { if LO_SEL > 0 { LO_SEL -= 1; } render(); }
+                IN_DOWN => { if LO_SEL < 2 { LO_SEL += 1; } render(); }
+                IN_LEFT | IN_MENU_A => { loadout_cycle(-1); render(); }
+                IN_RIGHT => { loadout_cycle(1); render(); }
+                IN_CONFIRM => {
+                    // o loadout vai para a mão ANTES do térreo nascer: a run
+                    // inteira (o jingle da carga inclusive) obedece o que
+                    // você decidiu aqui
+                    WPN = LO_WPN;
+                    ARM = LO_ARM;
+                    loadout_take_cargo();
+                    start_run();
+                }
+                IN_MENU_BACK => { STATE = ST_TITLE; render(); }
                 _ => {}
             }
         } else if STATE == ST_DEAD {

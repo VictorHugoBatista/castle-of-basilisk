@@ -182,6 +182,40 @@ pub const EV_SHRIEK: u32 = 37; // o grito de fuga (os Beira-rio correm r15)
 // ST_EXTRACT: sair pelo portão do térreo com QUALQUER saque — a fuga parcial
 // vira desfecho próprio. A VITÓRIA continua sendo só a coroa (ST_WIN intacto).
 pub const ST_EXTRACT: u8 = 6;
+// ST_LOADOUT: a tela de seleção no início da run (fase 5). O PLANO.md falava
+// "estado 6", mas o 6 já nasceu do ST_EXTRACT (fase 1): o 7 é o estado
+// aditivo dela. Aqui o ladrão arma-se com o que a ESTANTE guarda e escolhe
+// a CARGA de relíquias que sai na sacola — sair pesado é sair barulhento.
+pub const ST_LOADOUT: u8 = 7;
+
+// ---- fase 5: nomes e lore de tela das peças (ITENS.md §2/§3; tabu LORE §9.3:
+// texto sem acento, a voz da cabeça confirma imagem e nunca mecanismo) ----
+pub(crate) const WPN_NAMES: [&str; 6] =
+    ["MAOS", "ESTILETE", "PA DOS COVA", "FOICE DOS DEVOTOS", "SABRE DA GUARDA", "CLAVA DOS BEIRA-RIO"];
+pub(crate) const WPN_LORE: [&str; 6] =
+    ["o que sobra quando tudo falta.",
+     "feito para o que nao se conta.",
+     "pa de cova. cava. corta. empurra o osso.",
+     "foice de procissao. colhe o que nao e trigo.",
+     "sabre de guarda. alcance de quem nao quer chegar perto.",
+     "clava de beira. o atordoado para dois passos."];
+pub(crate) const ARM_NAMES: [&str; 4] =
+    ["ROUPAS DE LADRAO", "MANTO DOS COVA", "TUNICA DOS DEVOTOS", "COURACA AFOGADA"];
+pub(crate) const ARM_LORE: [&str; 4] =
+    ["roupa de ladrao. seca. silenciosa.",
+     "manto de terra. cheira a cova vazia.",
+     "tunica palida. os irmaos nao olham duas vezes.",
+     "couraca afogada. pesa o peito e o passo."];
+// nomes CURTOS da estante no título (a linha é uma só) e o nome da relíquia
+// por tema (moeda 1 · insígnia 2-3 · cunha 4-5 · botão de osso 6-8 — ITENS §4)
+pub(crate) const WPN_SHORT: [&str; 6] =
+    ["maos", "estilete", "pa", "foice", "sabre", "clava"];
+pub(crate) const ARM_SHORT: [&str; 4] =
+    ["roupas", "manto", "tunica", "couraca"];
+pub(crate) const REL_NAME: [&str; 4] = ["moeda", "insignia", "cunha", "osso"];
+pub(crate) fn rel_kind(floor: u8) -> usize {
+    if floor <= 1 { 0 } else if floor <= 3 { 1 } else if floor <= 5 { 2 } else { 3 }
+}
 
 // ---- a sacola: 4 slots, o jingle das moedas ----
 pub(crate) const BAG_MAX: usize = 4;     // relíquia comum: 1 slot (a rara da fase 6: 2)

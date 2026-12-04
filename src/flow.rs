@@ -119,6 +119,181 @@ pub(crate) fn descend() { unsafe { enter_floor(DEPTH + 1, EV_DOWN, false); } }
 // andar até o '<' dele. A vitória é pisar no portão '<' do térreo com a coroa.
 pub(crate) fn ascend() { unsafe { enter_floor(DEPTH - 1, EV_UP, true); } }
 
+// ---- fase 5: o ciclo da run (o loadout entra no meio) ----
+// reset_run_state: o prologue de SEMPRE do pfb_new_game (o layout e a ORDEM
+// das rolagens são contrato do determinismo — a bench compara seeds). O
+// loadout (arma/armadura/sacola) NÃO está aqui: quem nasce pelo loadout
+// aplica o escolhido antes de start_run(); o caminho direto (pfb_new_game)
+// aplica o fixo de sempre.
+pub(crate) fn reset_run_state(seed: u32) {
+    unsafe {
+        CROWN = false;
+        SHARD = false;
+        BAG = 0;      // sacola nova: run nova não herda o que queimou
+        MAX_DEPTH = 1; // a descida da run recomeça do térreo
+        BAG_O = [0; 4]; // as origens queimam com a sacola
+        HP = HP_MAX;
+        ATK_CD = 0;       // braço descansando
+        PD = 0;           // olhar inicial: para cima
+        DUMMY_ON = false; // o boneco morre com a run (dev tool)
+        SEEN_G = [false; 4]; // a chegada dos grupos observa UMA vez POR RUN
+        DISF = true; // o disfarce é RUN-scoped: a fé tocada quebra PARA SEMPRE
+                     // na run (a procissão de outro andar é a mesma ordem) —
+                     // o piso novo NÃO re-veste
+        SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
+        DEPTH = 1;
+        TICK = 0;
+        ARRIV = 0;
+        DEATH_R = 0;
+        START_REQ = 0;
+        MENU_SEL = 0;
+        KONAMI_I = 0;
+        KONSEL = 0;
+        DOORS = [0; N_MAX * FLOORS / 64];
+        SEEN = [0; N_MAX * FLOORS];
+        SEEDS = [0; FLOORS];
+        AUD_H = 0;
+        AUD_T = 0;
+        EV_CD = 0;
+        R32 = seed | 1;
+        CSNEAK = false;
+        SNEAKP = 0;
+        STAM = STAM_MAX;
+        NOISEL = 0;
+        ROOMT = 0;
+        RTX = 0;
+        RTY = 0;
+        clear_player_trail();
+        EAR_CD = 0;
+        RH = 0;
+        CORR = 0; // jogo novo: a prova de entrada recomeça
+        SEEN_LAST = false;
+        PLOITER = 0;
+        LOITER = 0;
+        FEAR = 0;
+        FEAR_PK = 0;
+        AMBF = 0;
+        AMBT = 0;
+        CALM = 0;
+        DECAYT = 0;
+        clear_phantoms();
+        SIB_T = -(SIB_MAX_MS / TICK_MS);
+        R_SIB = ((seed | 1) ^ 0xA5A5A5A5) | 1; // stream própria do sibilo, derivada da seed
+        HEART_T = 0;
+        R_HEART = ((seed | 1) ^ 0xB347B347) | 1; // stream própria do pulso, também derivada da seed
+        TH_KIND = 0; // a cabeça recomeça vazia: o jogo novo não herda pensamento
+        TH_I = 0;
+        TH_P = 0;
+        TH_CHG = 0;
+        TH_BEIR = 0;
+        TH_MI = 0;
+        R_THINK = ((seed | 1) ^ 0x5EED5EED) | 1; // stream própria dos pensamentos, derivada da seed
+        DIFF = [0; 227];
+        DIFF_PREV = [0; W0 * H0 * 2];
+        DIFF_ST = 0xFF;
+        DIFF_DP = 0xFF;
+    }
+}
+
+// start_run: o TÉRREO nasce com o loadout JÁ na mão (a tela de loadout
+// aplicou o escolhido; o caminho direto aplicou o fixo). A ORDEM das
+// rolagens é a de sempre: a primeira rolagem do mundo ainda é a semente
+// do térreo.
+pub(crate) fn start_run() {
+    unsafe {
+        STATE = ST_PLAY;
+        let s = rnd();
+        SEEDS[0] = s | 1;
+        gen_floor(1, SEEDS[0]);
+        place_player_at_up();
+        place_basilisk();
+        spawn_groups(1); // a casa habitada também no térreo (a maré do beira-rio)
+        GRACE = 14;
+        compute_fov();
+        body_pass();
+        render();
+        sync_stats();
+    }
+}
+
+// o CARGO da estante: o CONFIRMAR da tela de loadout tira da estante a
+// carga escolhida (a sacola não carrega mais que ela forneceu) e crava a
+// origem de cada relíquia — do andar MAIS RASO primeiro (o mais antigo sai
+// primeiro; determinístico e sem sorteio). A RELÍQUIA da estante que morre
+// na run QUEIMA (morte queima o que estava em cima); a que sobrevive volta
+// na extração, com a MESMA origem.
+pub(crate) fn loadout_take_cargo() {
+    unsafe {
+        let mut want = LO_BAG as usize;
+        BAG = 0;
+        BAG_O = [0; 4];
+        for f in 1..=8usize {
+            if want == 0 { break; }
+            while want > 0 && shelf_r(f) > 0 {
+                shelf_r_set(f, shelf_r(f) - 1);
+                BAG_O[BAG as usize] = f as u8;
+                BAG += 1;
+                want -= 1;
+            }
+        }
+    }
+}
+
+// o ABSORVE da estante: o desfecho do ladrão que SOBREVIVEU. O que estava
+// na sacola volta com a ORIGEM de cada relíquia; a arma/armadura de DROP
+// vestida ao sair entra como peça que a estante fornece (os próprios do
+// ladrão — mãos, estilete, roupas — não moram na estante: o ladrão sempre
+// os tem). A MORTE não chama: queima tudo que estava em cima.
+pub(crate) fn shelf_absorb() {
+    unsafe {
+        for k in 0..BAG as usize {
+            let f = BAG_O[k] as usize;
+            if f >= 1 && f <= 8 {
+                let v = shelf_r(f);
+                if v < 15 { shelf_r_set(f, v + 1); }
+            }
+        }
+        if WPN >= 2 { shelf_wmask_set(shelf_wmask() | (1u32 << WPN)); }
+        if ARM >= 1 { shelf_amask_set(shelf_amask() | (1u32 << ARM)); }
+    }
+}
+
+// o ciclo da ESCOLHA na tela de loadout: arma e armadura giram ENTRE AS
+// PEÇAS DISPONÍVEIS (o próprio do ladrão sempre; o que a estante fornece
+// quando ela fornece); a carga anda 0..teto — a sacola não carrega mais
+// que a estante forneceu (sair pesado é sair barulhento, a régua do PLANO)
+pub(crate) fn loadout_cycle(dir: i32) {
+    unsafe {
+        match LO_SEL {
+            0 => {
+                let m = shelf_wmask();
+                let mut id = LO_WPN as i32;
+                for _ in 0..5 {
+                    id = (id + dir + 6) % 6;
+                    if id <= 1 || (m & (1u32 << id)) != 0 { break; }
+                }
+                LO_WPN = id as u8;
+            }
+            1 => {
+                let m = shelf_amask();
+                let mut id = LO_ARM as i32;
+                for _ in 0..3 {
+                    id = (id + dir + 4) % 4;
+                    if id == 0 || (m & (1u32 << id)) != 0 { break; }
+                }
+                LO_ARM = id as u8;
+            }
+            _ => {
+                let mut cap = 0usize;
+                for f in 1..=8usize { cap += shelf_r(f) as usize; }
+                let cap = cap.min(BAG_MAX);
+                if dir > 0 && (LO_BAG as usize) < cap { LO_BAG += 1; }
+                if dir < 0 && LO_BAG > 0 { LO_BAG -= 1; }
+            }
+        }
+    }
+}
+
 // SALTO de andar (o dev tool pfb_debug_floor e a ESCOLHA via konami): sair
 // da tela e nascer na entrada do andar N com as regras do jogo inteiro —
 // seeds por andar, GRACE, place_basilisk e o CRACO do medo (enter_floor)
@@ -143,25 +318,28 @@ pub(crate) fn death(reason: u8) {
         sync_stats();
     }
 }
-pub(crate) fn win() {
+pub(crate) fn extract() {
     unsafe {
         if STATE != ST_PLAY { return; }
-        STATE = ST_WIN;
-        push_event(EV_WIN);
+        // a estante recebe o que o ladrão levou: as relíquias da sacola (com
+        // a origem de cada uma) e a peça de drop vestida ao sair. A morte
+        // NUNCA passa por aqui: queima tudo que estava em cima.
+        shelf_absorb();
+        STATE = ST_EXTRACT;
         render();
         sync_stats();
     }
 }
 
-// EXTRAÇÃO PARCIAL: sair pelo portão do térreo com QUALQUER saque é um
-// desfecho — o ladrão viveu, e o que estava na sacola vira estante (o
-// persistir é decisão do JS/localStorage; o RT entrega o estado). A
-// VITÓRIA continua sendo só a coroa: este é o desfecho do que desceu e
-// voltou com as mãos cheias, não do que venceu.
-pub(crate) fn extract() {
+pub(crate) fn win() {
     unsafe {
         if STATE != ST_PLAY { return; }
-        STATE = ST_EXTRACT;
+        // a coroa é o Ferro, não saque — mas o que estava na sacola e a peça
+        // de drop vestida sobrevivem ao desfecho do vencedor (o ladrão saiu
+        // vivo: o absorve é o mesmo da fuga parcial)
+        shelf_absorb();
+        STATE = ST_WIN;
+        push_event(EV_WIN);
         render();
         sync_stats();
     }
@@ -311,8 +489,12 @@ pub(crate) fn game_step(mut input: u32) {
                         // o SAQUE COMUM: pega-se ao pisar — mecânica provada
                         // do '§'/'¤'. Sacola cheia, o pegar FALHA: o '¢'
                         // FICA no tile (escolha o que deixar — o slot não
-                        // estica; ITENS.md §1/§8)
+                        // estica; ITENS.md §1/§8). A ORIGEM crava com a
+                        // relíquia (fase 5: a estante lista o saque por
+                        // andar de origem — a moeda do térreo e o botão da
+                        // Bocarra não são o mesmo troféu)
                         if (BAG as usize) < BAG_MAX {
+                            BAG_O[BAG as usize] = DEPTH;
                             BAG += 1;
                             MAP[ni] = T_FLOOR;
                             push_event(EV_RELIC);

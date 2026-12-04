@@ -129,14 +129,16 @@ const { instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {});
 const w = instance.exports;
 w.pfb_init();
 
-// STATS: 32 bytes — [18] medo (0..100), [19] nível (0..4), [22] sacola
+// STATS: 36 bytes — [18] medo (0..100), [19] nível (0..4), [22] sacola
 // (0..4), [23] MAX_DEPTH da run, [24] HP (3 = cheia), [25] arma, [26]
 // armadura, [27] cooldown do golpe restante, [28] corpos da casa em pé,
-// [29] o disfarce da túnica (1 intacto). O WASM publica o bloco; os
-// [0..21] seguem idênticos ao contrato antigo (mudança ADITIVA — janela
-// [22..23] da extração, PLANO.md fase 1; [24..27] da vida e do golpe,
-// PLANO.md fase 2; [28..29] da casa habitada, PLANO.md fase 3).
-const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 32);
+// [29] o disfarce da túnica (1 intacto), [30..33] a ORIGEM de cada relíquia
+// da sacola (a estante da fase 5 lista o saque por andar de origem). O WASM
+// publica o bloco; os [0..21] seguem idênticos ao contrato antigo (mudança
+// ADITIVA — janela [22..23] da extração, PLANO.md fase 1; [24..27] da vida
+// e do golpe, PLANO.md fase 2; [28..29] da casa habitada, PLANO.md fase 3;
+// [30..33] da estante, PLANO.md fase 5).
+const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 36);
 const N_MAX = w.pfb_max_n();
 const grid = new Uint8Array(w.memory.buffer, w.pfb_grid_ptr(), N_MAX * 2);
 const uirow = new Uint8Array(w.memory.buffer, w.pfb_ui_ptr(), VW * 2);
@@ -227,8 +229,8 @@ function ambientTheme() {
 }
 
 // troca de trilha ao mudar de andar: fade das velhas, arranque das novas.
-// Os MENUS (título 0, controles 4, escolha 5) têm tema próprio: 4 = a música
-// do título (receita em web/music/track-titulo.js, maestro em
+// Os MENUS (título 0, controles 4, escolha 5 e loadout 7) têm tema próprio:
+// 4 = a música do título (receita em web/music/track-titulo.js, maestro em
 // music/conductor.js) — atravessa tela em tela sem recomeçar; ao entrar no
 // jogo ela passa de mão em mão para a trilha do TÉRREO (th 0, receita em
 // web/music/track-terreo.js — o drone continua no mesmo D2, no fade)
@@ -988,17 +990,47 @@ const MENU_CODES = {
   KeyB: 32,
 };
 
-function startGame() {
+// ---- A ESTANTE (fase 5): o que você extraiu e sobreviveu para contar.
+// O localStorage guarda o espelho; o RT recebe no boot e passa a ser a
+// verdade da sessão (o confirmar da tela de loadout CONSOME o que saiu
+// dela, a extração e a vitória DEVOLVEM com a origem de cada relíquia) —
+// e o espelho volta para o navegador a cada mudança dele. Máscaras de
+// armas (ids 2..5) e armaduras (1..3) + relíquias por andar de origem
+// (nibble k = andar k+1).
+const ESTANTE_KEY = 'cob_estante';
+function loadEstante() {
+  let e = null;
+  try { e = JSON.parse(localStorage.getItem(ESTANTE_KEY) || 'null'); } catch (err) {}
+  const mW = (e && (e.w | 0)) || 0, mA = (e && (e.a | 0)) || 0;
+  const r = e && Array.isArray(e.r) ? e.r : [0, 0, 0, 0, 0, 0, 0, 0];
+  let rels = 0;
+  for (let k = 0; k < 8; k++) rels |= ((r[k] | 0) & 15) << (k * 4);
+  w.pfb_shelf_set(mW & 0b111111, mA & 0b1111, rels);
+}
+function saveEstante() {
+  try {
+    const s = new Uint8Array(w.memory.buffer, w.pfb_shelf_ptr(), 16);
+    const dv = new DataView(s.buffer, s.byteOffset, 16);
+    localStorage.setItem(ESTANTE_KEY, JSON.stringify({
+      w: dv.getUint32(0, true) & 0b111111,
+      a: dv.getUint32(4, true) & 0b1111,
+      r: Array.from(s.slice(8, 16)),
+    }));
+  } catch (err) {}
+}
+loadEstante(); // a estante amanhece com o que as runs de antes deixaram
+
+function openLoadout() {
   held.clear();
   runHeld.clear();
-  w.pfb_new_game((Date.now() & 0x7fffffff) | 1); // deterministic xorshift32 seed
+  w.pfb_loadout_open((Date.now() & 0x7fffffff) | 1); // deterministic xorshift32 seed
 }
 
 function menuStep(e) {
   const code = MENU_CODES[e.code];
   if (code === undefined) return false;
   w.pfb_menu(code);
-  if (stats[13] === 1) startGame(); // menu confirmou "Iniciar"
+  if (stats[13] === 1) openLoadout(); // menu confirmou "Iniciar": a estante arma o ladrão antes
   forceRedraw();
   e.preventDefault();
   return true;
@@ -1070,17 +1102,20 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
-  // telas de menu (titulo 0, controles 4 e escolha 5): as teclas vao direto pro WASM
-  // — nas CONTROLES, o próprio RT rastreia o KONAMI (B/A são bits de menu)
-  if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5) {
+  // telas de menu (titulo 0, controles 4, escolha 5 e o LOADOUT 7): as
+  // teclas vao direto pro WASM — nas CONTROLES, o próprio RT rastreia o
+  // KONAMI (B/A são bits de menu); no loadout, o A muda a escolha junto
+  if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5 || stats[0] === 7) {
     if (menuStep(e)) return;
   }
   // morte: ENTER volta ao TÍTULO (fase 2: a run queimou — loadout e sacola
   // vão com os ossos; o extraído persiste na estante da fase 5)
   if (stats[0] === 2 && e.code === 'Enter') { w.pfb_menu(16); forceRedraw(); e.preventDefault(); return; }
-  // vitória/extração: ENTER reinicia (como sempre)
+  // vitória/extração: ENTER abre o loadout — "OUTRO DESTINO" nasce da
+  // estante que o desfecho acabou de alimentar (o RT já absorveu: as
+  // relíquias da sacola voltaram com a origem, a peça de drop entrou)
   if ((stats[0] === 3 || stats[0] === 6) && e.code === 'Enter') {
-    startGame();
+    openLoadout();
     forceRedraw();
     e.preventDefault();
     return;
@@ -2006,6 +2041,10 @@ function frame(nowMs) {
       safe(() => setAmbience(false), 'ambiente'); // morte/vitória: o corpo do ar morre — a coda ('derrota'/'vitoria') fica com a tela
     }
   }
+  // a estante fala com o navegador: o RT é a verdade da sessão (o confirmar
+  // do loadout CONSOME o que saiu dela, o desfecho sobrevivido DEVOLVE) —
+  // o espelho vai para o localStorage nas transições onde ele mudou
+  if (st !== lastState && (st === 1 || st === 3 || st === 6)) safe(saveEstante, 'estante');
   lastState = stats[0];
 
   safe(() => render(nowMs), 'render');

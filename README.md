@@ -60,7 +60,9 @@ não mata a abertura). Ela roda uma vez por carregamento de página: morte e
 reinício não a repetem.
 
 Na tela de título: **W/S ou setas** escolhem entre **INICIAR** e **CONTROLES**,
-**ENTER** confirma. A tela de CONTROLES lista os comandos e permite escolher
+**ENTER** confirma. O INICIAR abre **A ESTANTE** — a tela de loadout da fase 5
+(detaliada em [a estante](#a-estante-o-que-sobrevive), abaixo). A tela de
+CONTROLES lista os comandos e permite escolher
 jogar com **WASD** ou com **as setas** (A/D ou ←/→ alternam) — ambos os
 esquemas de mover e as duas teclas de correr funcionam sempre: o modo é só
 sua preferência guardada.
@@ -217,7 +219,23 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   leem HP — com a vida cheia, ela mata igual. Ela nunca poupa.
 - **A morte não reinicia mais**: ENTER na tela de morte volta ao **TÍTULO**. O
   loadout e a sacola queimam com os ossos; o que foi extraído em runs anteriores
-  persiste (a estante da fase 5 o lista).
+  persiste (a estante o lista — o título lista o saque por andar de origem).
+
+## a estante (o que sobrevive)
+
+- **O que você extraiu vira memória**: sair vivo (extração parcial ou coroa)
+  devolve à **estante** tudo que estava na sacola — **com o andar de origem de
+  cada relíquia** — e a peça de **drop** vestida ao sair (pá, foice, sabre,
+  clava · manto, túnica, couraça). O título lista o saque acumulado por andar
+  de origem. Ela mora no `localStorage` do navegador.
+- **A tela de loadout** (aberta pelo INICIAR e pelo ENTER dos desfechos
+  sobrevividos): **ARMA**, **PELE** e **CARGA**, com uma linha de lore por
+  peça. O ciclo só mostra o que existe: o próprio do ladrão (mãos, estilete,
+  roupas) sempre; o que a estante fornece, quando fornece.
+- **A carga é decisão**: a sacola pode sair **carregada da estante** (até 4
+  relíquias, do andar mais raso primeiro) — sair pesado é sair barulhento: o
+  jingle das moedas nasce no primeiro passo. **Morrer com a carga queima ela
+  inteira**; extraí-la com vida devolve tudo ao lugar, com a mesma origem.
 
 ## a casa habitada (os saqueadores)
 

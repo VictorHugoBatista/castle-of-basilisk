@@ -96,10 +96,13 @@ Exports (contrato publico — nao quebrar):
 | export          | assinatura                   | papel |
 |-----------------|------------------------------|-------|
 - `pfb_init`      | `() ()`                      | desenha tela de titulo |
-| `pfb_new_game`  | `(seed: u32)`                | novo jogo deterministico |
+| `pfb_new_game`  | `(seed: u32)`                | novo jogo deterministico — o CAMINHO DIRETO (dev tools, smoke, bench): nasce já em jogo com o loadout fixo de sempre (estilete + roupas de ladrão, sacola vazia). O JOGADOR nasce pela `pfb_loadout_open` |
+| `pfb_loadout_open` | `(seed: u32)`             | reset completo de run pendente + a TELA DE LOADOUT (estado 7): a estante arma o ladrão, o confirmar semeia a run com a semente guardada |
+| `pfb_shelf_set` | `(wmask: u32, amask: u32, rels: u32)` | a ESTANTE (fase 5): o JS publica o que o localStorage guardou — bit id = peça que ela fornece (armas 2..5 · armaduras 1..3) e 8 nibbles de relíquias por andar de origem (nibble k = andar k+1, teto 15) |
+| `pfb_shelf_ptr` | `() u32`                     | espelho da estante (u8[16]: [0..3] máscara LE das armas · [4..7] das armaduras · [8..15] relíquias por andar) para o JS persistir |
 | `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN, **128 ATACAR — o golpe consome o tick quando dispara; o cooldown conta no RT**) |
 | `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**) |
-| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa) |
+| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa), 7 loadout (a tela da estante) |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
 | `pfb_ui_ptr`    | `() u32`                     | barra de UI fabricada (W0 celulas x [char,attr]): dica contextual / nome do andar / pensamentos (attr 16) |
@@ -122,7 +125,7 @@ Layout de memoria:
   escurece no render. O 16 (`A_THOUGHT`) e aditivo e mora SO na UIROW — o
   pensamento nunca desenha no grid. O 17 (`A_RELIC`) e aditivo no GRID
   (âmbar do tema: uma entrada 17 em cada uma das 4 paletas JS).
-- **Stats** (u8[32]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
+- **Stats** (u8[36]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
   o medo nunca mata)`,
   `[2] profundidade`, `[3] px`, `[4] py`, `[5] bx`, `[6] by`,
   `[7] estado da IA (0 patrol, 1 invest, 2 hunt)`, `[8] coroa`,
@@ -152,7 +155,11 @@ Layout de memoria:
   `[28] corpos da casa habitada em pé no andar (0..8: o playthrough do bot
   e o HUD leem a casa sem abrir o array de NPC)`,
   `[29] o disfarce da túnica (1 intacto — a fé tocada quebra PARA SEMPRE na
-  run; o JS toca o sino da procissão, o RT responde a fé)`.
+  run; o JS toca o sino da procissão, o RT responde a fé)`,
+  `[30..33] o ANDAR DE ORIGEM de cada relíquia da sacola (1..8; 0 = slot
+  vazio — a estante lista o saque por origem: a moeda do térreo e o botão
+  da Bocarra não são o mesmo troféu; a cravação é no pegar, a entrega é no
+  absorve da extração/vitória)`.
   **REGRA DE OURO**: qualquer funcao que mude estado (morte/vitoria/eventos)
   DEVE chamar `sync_stats()`. (Dois bugs ja nasceram de stats obsoletos —
   o terceiro: `return` cedo apos descer de andar deixava o bot do smoke
@@ -267,6 +274,36 @@ do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
 - **Telemetria**: `pfb_debug_ai()` agora entrega 12 u32 — `[9]` HB (o dono
   da caça), `[10]` HI, `[11]` NH_T; o `fear_bench` mede "caça dela apontada
   para NPC" com isso (o gate do PLANO.md: os ticks têm de subir).
+
+### 3.1.2. A estante e o loadout (fase 5)
+
+O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
+
+- **A estante mora no RT como bytes** (`SHELF: u8[16]`, layout no comentário
+  de state.rs e no ABI: máscaras LE de armas/armaduras + relíquias por andar
+  de origem, teto 15 por andar — zero alocação). O JS publica o que o
+  `localStorage` (`cob_estante`) guardou no boot (`pfb_shelf_set`) e
+  persiste o espelho (`pfb_shelf_ptr`) a cada mudança dele: o RT é a
+  verdade da SESSÃO, o navegador é a memória entre sessões.
+- **O ciclo**: o confirmar da tela de loadout tira da estante a CARGA
+  escolhida (do andar mais RASO primeiro, determinístico) e crava a origem
+  de cada relíquia em `BAG_O`; a extração e a vitória DEVOLVEM o que estava
+  na sacola (com a origem de cada uma) e a peça de DROP vestida ao sair
+  (`shelf_absorb`) — as relíquias voltam, o desfecho de morte não passa por
+  lá: a carga queimou e a estante amanhece menor. As peças PRÓPRIAS do
+  ladrão (mãos, estilete, roupas de ladrão) nunca moram na estante: ele
+  sempre as tem — por isso a estante de primeira viagem ainda arma.
+- **A tela de loadout** (`ST_LOADOUT` 7, `render_loadout`): três campos com
+  cursor igual ao da escolha de andar (ARMA · PELE · CARGA), os ciclos
+  girando ENTRE as peças disponíveis (o próprio sempre; o que a estante
+  fornece quando fornece), uma linha de lore por peça (ITENS.md §2/§3) e a
+  contagem da estante por tema. A sacola não carrega mais que a estante
+  forneceu — sair pesado é sair barulhento (a régua do PLANO: o jingle das
+  moedas nasce no primeiro passo).
+- **`pfb_new_game` continua o caminho direto** (smoke/bench/dev tools) com
+  o loadout fixo de sempre: a bench e os cenários de gate de antes não
+  mudam um byte de comportamento (a ORDEM das rolagens é a mesma —
+  `reset_run_state` + `start_run` reproduzem o prologue de sempre).
 
 ### 3.2. Front-end web
 

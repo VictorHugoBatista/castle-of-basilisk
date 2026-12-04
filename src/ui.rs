@@ -385,6 +385,8 @@ pub(crate) fn render() {
             render_controls();
         } else if st == ST_SELECT {
             render_select();
+        } else if st == ST_LOADOUT {
+            render_loadout();
         } else if st == ST_DEAD {
             render_dead();
         } else if st == ST_EXTRACT {
@@ -477,11 +479,49 @@ pub(crate) fn render_title() {
     // a respirar na boca
     write_dente_center(14, "BASILISK", A_TITLE, true);
 
-    // o menu respira no espaço que sobrou: a boca ocupa o topo, o menu
-    // centraliza no vão livre abaixo dela (sem tagline competindo).
-    // SEM alocacao: format! cresceria a memoria do wasm e desanexava as views do JS.
+    // a estante fala no título (fase 5): o saque acumulado POR ANDAR DE
+    // ORIGEM em uma linha compacta e as peças que ela fornece na outra. A
+    // boca ocupa o topo (dentes até a linha 19); o menu desceu uma casa
+    // para as duas linhas da estante respirarem.
     unsafe {
-        let items = [("INICIAR", 22), ("CONTROLES", 24)];
+        let mut any = false;
+        write_str(2, 20, "estante:", A_UI);
+        let mut x = 11usize;
+        for f in 1..=8usize {
+            let v = shelf_r(f);
+            if v == 0 { continue; }
+            any = true;
+            if x > 11 {
+                put(x, 20, 0xB7, A_RELIC); x += 2; // o separador · (a conta sai de put_num: +1 de respiro)
+            }
+            put(x, 20, b'0' + f as u8, A_UI); x += 1;
+            put(x, 20, b'x', A_UI); x += 1;
+            x = put_num(x, 20, v as u32, A_UI) + 1;
+        }
+        if !any { write_str(11, 20, "vazia. o castelo ainda deve tudo.", A_UI); }
+        // as peças que a estante fornece (nomes curtos): as próprias do
+        // ladrão não moram nela — nunca se listam
+        let mut has_gear = false;
+        write_str(2, 21, "guarda:", A_UI);
+        let mut gx = 10usize;
+        let wm = shelf_wmask();
+        for id in 2..6usize {
+            if wm & (1u32 << id) == 0 { continue; }
+            if has_gear { write_str(gx, 21, ",", A_UI); gx += 2; } // vírgula colada no nome
+            let s = WPN_SHORT[id];
+            write_str(gx, 21, s, A_UI); gx += s.chars().count();
+            has_gear = true;
+        }
+        let am = shelf_amask();
+        for id in 1..4usize {
+            if am & (1u32 << id) == 0 { continue; }
+            if has_gear { write_str(gx, 21, ",", A_UI); gx += 2; }
+            let s = ARM_SHORT[id];
+            write_str(gx, 21, s, A_UI); gx += s.chars().count();
+            has_gear = true;
+        }
+        if !has_gear { write_str(9, 21, "so o que o ladrao carrega.", A_UI); }
+        let items = [("INICIAR", 23), ("CONTROLES", 25)];
         for (k, (label, y)) in items.iter().enumerate() {
             let sel = MENU_SEL == k as u8;
             let a = if sel { A_TITLE } else { A_UI };
@@ -496,6 +536,90 @@ pub(crate) fn render_title() {
     }
 
     write_center(27, "W/S ou setas escolhem · ENTER confirma", A_UI);
+}
+
+// número de 1-2 dígitos na célula (a estante e a carga não formatam strings:
+// sem alocar). Devolve a coluna seguinte.
+pub(crate) fn put_num(x: usize, y: usize, n: u32, a: u8) -> usize {
+    let mut x = x;
+    if n >= 10 { put(x, y, b'0' + (n / 10) as u8, a); x += 1; }
+    put(x, y, b'0' + (n % 10) as u8, a);
+    x + 1
+}
+
+// A TELA DE LOADOUT (fase 5): o ladrão arma-se com o que a ESTANTE guarda.
+// Três campos (arma, armadura, carga), cursor igual ao da escolha de andar;
+// uma linha de lore por peça (ITENS.md — a voz da cabeça confirma imagem e
+// nunca mecanismo). ENTER entra no castelo; ESC volta ao título.
+pub(crate) fn render_loadout() {
+    // moldura (igual ao título, em âmbar)
+    for x in 0..W() {
+        put(x, 0, b'-', A_TITLE);
+        put(x, H() - 2, b'-', A_TITLE);
+    }
+    for y in 0..H() {
+        put(0, y, b'|', A_TITLE);
+        put(W() - 1, y, b'|', A_TITLE);
+    }
+    put(0, 0, b'+', A_TITLE);
+    put(W() - 1, 0, b'+', A_TITLE);
+    put(0, H() - 2, b'+', A_TITLE);
+    put(W() - 1, H() - 2, b'+', A_TITLE);
+
+    write_big_center(2, "A ESTANTE", A_TITLE);
+    write_center(8, "o que voce extraiu, o castelo devolve:", A_UI);
+
+    unsafe {
+        let mut total = 0usize;
+        for f in 1..=8usize { total += shelf_r(f) as usize; }
+        // ---- campo ARMA ----
+        let mut y = 10usize;
+        let selw = LO_SEL == 0;
+        if selw { write_str(8, y, ">", A_TITLE); }
+        write_str(11, y, "ARMA:", if selw { A_TITLE } else { A_UI });
+        write_str(18, y, WPN_NAMES[LO_WPN as usize], if selw { A_TITLE } else { A_UI });
+        write_center(11, WPN_LORE[LO_WPN as usize], A_THOUGHT);
+
+        // ---- campo ARMADURA ----
+        y = 13;
+        let sela = LO_SEL == 1;
+        if sela { write_str(8, y, ">", A_TITLE); }
+        write_str(11, y, "PELE:", if sela { A_TITLE } else { A_UI });
+        write_str(18, y, ARM_NAMES[LO_ARM as usize], if sela { A_TITLE } else { A_UI });
+        write_center(14, ARM_LORE[LO_ARM as usize], A_THOUGHT);
+
+        // ---- campo CARGA (a sacola sai pesada da estante) ----
+        y = 16;
+        let selc = LO_SEL == 2;
+        if selc { write_str(8, y, ">", A_TITLE); }
+        write_str(11, y, "CARGA:", if selc { A_TITLE } else { A_UI });
+        put(18, y, if LO_BAG > 0 { b'0' + LO_BAG } else { b'-' }, if selc { A_TITLE } else { A_RELIC });
+        write_str(20, y, "reliquia(s) na sacola", if selc { A_TITLE } else { A_UI });
+        // o que a estante guarda: contagem POR TEMA (a linha do título tem
+        // o andar; aqui o ladrão quer saber quanto pesa o próprio saque)
+        let mut kinds = [0usize; 4];
+        for f in 1..=8usize { kinds[rel_kind(f as u8)] += shelf_r(f) as usize; }
+        write_str(4, 18, "a estante tem:", A_UI);
+        let mut kx = 19usize;
+        for k in 0..4usize {
+            if kinds[k] == 0 { continue; }
+            if kx > 19 {
+                put(kx, 18, 0xB7, A_RELIC); kx += 2;
+            }
+            let s = REL_NAME[k];
+            write_str(kx, 18, s, A_RELIC); kx += s.chars().count() + 1;
+            kx = put_num(kx, 18, kinds[k] as u32, A_UI) + 1; // o respiro antes do ·
+        }
+        if total == 0 { write_str(19, 18, "nada", A_UI); }
+
+        // a lembrança do custo: relíquia carregada é ouvido carregado
+        if LO_BAG > 0 {
+            write_center(21, "sair pesado e sair barulhento: o jingle das moedas te denuncia.", A_UI);
+        }
+    }
+
+    write_center(26, "W/S escolhe o campo · A/D muda · ENTER entra", A_UI);
+    write_center(27, "ESC - voltar", A_UI);
 }
 
 pub(crate) fn render_controls() {
@@ -780,6 +904,11 @@ pub(crate) fn sync_stats() {
         STATS[28] = npc_count().min(255) as u8; // corpos em pé no andar (a casa habitada)
         STATS[29] = DISF as u8;                 // o disfarce da túnica (1 intacto —
                                                 // a fé tocada quebra para sempre)
+        // ---- fase 5: a estante (janela aditiva [30..33], PLANO.md) ----
+        STATS[30] = BAG_O[0]; // o andar de origem de cada relíquia da sacola
+        STATS[31] = BAG_O[1]; // (a estante lista o saque por origem; a moeda
+        STATS[32] = BAG_O[2]; // do térreo e o botão da Bocarra não são o
+        STATS[33] = BAG_O[3]; // mesmo troféu)
         DUMMY_DBG[0] = DUMMY_ON as usize;
         DUMMY_DBG[1] = DUMMY_X;
         DUMMY_DBG[2] = DUMMY_Y;
