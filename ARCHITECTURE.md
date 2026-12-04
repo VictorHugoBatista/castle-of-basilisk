@@ -177,8 +177,11 @@ Layout de memoria:
   o eco — o ruído por arma é igual nos dois, porque nasce no braço, não
   no alvo). `29` EV_ARM (a armadura do ladrão cedeu: absorveu e quebrou —
   o primeiro golpe humano que chega nele a desperta) · `30` EV_NPDIE
-  (morte de NPC por qualquer causa: o baque chama o andar — o ruído é
-  DELES, dono NPC, e NÃO despacha a besta nesta fase). `34` EV_DIG (a pá
+  (morte de NPC por qualquer causa; na fase 4 o ruído do dono É LIDO por
+  ela — e o assentamento do devoto, morto POR ELA, tem id próprio e
+  silêncio) · `31` EV_ASSENT (o assentamento: o devoto ajoelhado morre sem
+  um som — um fôlego longo e um tom baixo que resolve, case 31, o OPOSTO
+  do stinger). `34` EV_DIG (a pá
   na terra: os Cova cavam onde andam) · `35` EV_PLATE (a passada de
   couraça: a Guarda anda em dupla) · `36` EV_BELL (o sino da procissão:
   os Devotos caminham — o devoto no PAR não toca, o par é silêncio) ·
@@ -200,7 +203,8 @@ A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
 (nada de alloc — AGENTS §3):
 - **`NPCS: u8[NPC_MAX * 24]`** (NPC_MAX 16, stride 24): `[0]on [1]grupo
   (0 Cova · 1 Guarda · 2 Devoto · 3 Beira-rio) [2]x [3]y [4]hp [5]estado
-  (0 patrulha · 1 investigação · 2 caça) [6]direção própria [7]cooldown de
+  (0 patrulha · 1 investigação · 2 caça · 3 fuga beira-rio · 4 escondida ·
+  5 formada · 6 ajoelhada — os três últimos são as REAÇÕES da fase 4) [6]direção própria [7]cooldown de
   golpe [8]alvo (0 nada · 1 ladrão · 2 outro NPC · 3 drop) [9]índice do
   alvo [10]tx [11]ty [12]arma [13]armadura [14]par (índice+1; 0 = só)
   [15]fase do par [16]fôlego do estado [17]atordoado [18]pvx [19]pvy
@@ -224,6 +228,45 @@ A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
   para dois passos).
 - **`SEEN_G: [bool; 4]`**: a primeira vista de cada grupo NA RUN observa
   UMA vez (a voz da cabeça nomeia o ofício, nunca o nome do grupo).
+
+### 3.1.1. O ecossistema dela (fase 4)
+
+A caça da besta lê o DONO do ruído (canon SAQUEADORES §3): o som mais alto
+do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
+
+- **`HB/HI/HN/NH_T`** (state.rs): o dono da caça (0 = o ladrão, a caça pelo
+  olho de sempre; 1 = um saqueador, índice em `HI`), o raio do ruído que
+  fundou a caça (a histerese: trocar de dono exige um ruído claramente
+  maior — `BAS_HYST` +3) e o prazo da caça de NPC (`BAS_NPC_HUNT_T` 60
+  ticks sem som do dono e ela desiste). O olho dela funda a caça do LADRÃO
+  com `HN 0`: qualquer briga da casa mais alta que um passo rouba a caça —
+  é a janela real de passagem. Reset por andar (`place_basilisk`).
+- **`noise()` lê o dono** (basilisk.rs): som forte de NPC (`loud || eff>=10`)
+  que chega até ela funda/renova a caça apontada para quem o fez; o MESMO
+  dono renova rastro e prazo; ruído de dono MORTO (o baque) rende só a
+  farejada do lugar — e não distrai uma caça em curso (cadáver não se caça;
+  quem ela caça é o brigão vivo). O passo do ofício nunca chega aqui: o
+  fundo sonoro da casa é cenário (evento no ring, ninguém acorda).
+- **O toque dela mata NPC num toque** (HP nenhum negocia — princípio 1),
+  em caça e farejada; na PATRULHA não: a casa sobrevive à ronda (quem vive
+  no mesmo castelo conhece os passos de sempre). O alvo da caça primeiro;
+  quem mais encostar, também não é poupado.
+- **As reações** (`npc_react`, BAS_REACT_R 4, só com ela em caça/farejada;
+  reação VIVA — ela longe, o ofício volta): a **Cova esconde** (`N_HIDE`:
+  pisa na sombra vizinha, imóvel), a **Guarda forma** (`N_FORM`: para,
+  encara, sabre alto — o golpe fútil é o som da própria morte, EV_MISS +
+  ruído do sabre), o **Beira-rio foge GRITANDO** (`N_FLEE` dela: a fuga é
+  o som mais alto do castelo e o grito — r15, dono NPC — o entrega), o
+  **Devoto ajoelha** (`N_KNEEL`: o sino cala ao parar de andar).
+- **O assentamento** (`bas_kill_npc`): devoto morto POR ELA é a cena mais
+  silenciosa do jogo — nenhum grito, nenhum baque: **evento 31**
+  (`EV_ASSENT`, fôlego longo + tom baixo que resolve no JS, case 31 — o
+  OPOSTO do stinger), o `¶` em postura de entrega e A OFERENDA FICA ao
+  lado (não morre com ele). Os outros morrem com o baque de sempre
+  (EV_NPDIE + ruído).
+- **Telemetria**: `pfb_debug_ai()` agora entrega 12 u32 — `[9]` HB (o dono
+  da caça), `[10]` HI, `[11]` NH_T; o `fear_bench` mede "caça dela apontada
+  para NPC" com isso (o gate do PLANO.md: os ticks têm de subir).
 
 ### 3.2. Front-end web
 
@@ -521,7 +564,8 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   da sala mais proxima ao som (minimo do DMAP no interior dela; andar sem
   salas cai no tile exato, como antes). O corredor escondido nao vira GPS
   por um passo manso. Ruido alto acorda ela sempre; ruido curto
-  respeita o EAR_COOL.
+  respeita o EAR_COOL. **Fase 4**: o som forte de NPC aponta o DONO —
+  a caça dela vira dele, com histerese +3 e prazo ~60 ticks (seção 3.1.1).
 - **Escombro** (`'%'`, T_RUBBLE / attr 12 cor `#54421c`): becos-sem-saida de
   2-4 tiles escavados em parede de corredor (`dig_pockets`, 1-3 por andar;
   regra de construcao one-way: vizinhanca lateral de parede, nunca encurta

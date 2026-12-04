@@ -916,6 +916,14 @@ function playEvent(ev, pan) {
       thump(0.09, 0.09);
       break;
     }
+    case 31: { // EV_ASSENT: o assentamento — um fôlego longo e um tom baixo que
+               // resolve (o OPOSTO do stinger): o devoto ajoelhado morreu, e o
+               // castelo inteiro fica mais silencioso por isso
+      noiseBurst({ dur: 0.75, vol: 0.045, f: 480, q: 0.6 });
+      blip({ type: 'sine', f0: 108, f1: 54, dur: 1.5, vol: 0.09, delay: 0.06 });
+      blip({ type: 'sine', f0: 54, f1: 40, dur: 1.1, vol: 0.05, delay: 0.2 });
+      break;
+    }
     case 34: { // EV_DIG: a pá na terra — o "toc" seco do ferro entrando no barro
       noiseBurst({ dur: 0.07, vol: 0.06, f: 380, q: 1.5 });
       blip({ type: 'sine', f0: 190, f1: 120, dur: 0.06, vol: 0.05, delay: 0.01 });

@@ -2,10 +2,11 @@
 //! habitada. Quatro grupos em array fixo de bytes (NPCS, stride NP_STRIDE),
 //! a IA com os MESMOS 3 estados dela (patrulha/invest/caça + a fuga do
 //! beira-rio), hostilidade por grupo (e a dinâmica da sacola do beira-rio),
-//! drops '!'/'']' com identidade no registro DROPS, corpos '¶' saqueáveis
-//! UMA vez (CORPSES) e a fé dos Devotos que responde como corpo.
-//! Ela não lê nada daqui nesta fase: os grupos entram no ecossistema DELE
-//! na fase 4 — mas os passos/gritos deles JÁ são ruído para ELA (princípio 2).
+//! Drops '!'/'']' com identidade no registro DROPS, corpos '¶' saqueáveis
+//! UMA vez (CORPSES) e a fé dos Devotos que responde como corpo. FASE 4: a
+//! casa entra no ecossistema DELE — as reações à chegada dela (Cova esconde,
+//! Guarda forma, Beira-rio foge gritando, Devoto ajoelha) e o assentamento
+//! (o toque dela num devoto é silêncio, evento 31).
 
 use crate::*;
 
@@ -391,6 +392,73 @@ pub(crate) fn cova_alarm() {
     unsafe { ALARM[G_COVA as usize] = 1; }
 }
 
+// ================= a casa reage (fase 4; canon SAQUEADORES §3) =================
+
+// ELA na caça/farejada a BAS_REACT_R do corpo e o grupo reage. A reação toma
+// o tick do NPC (o caller faz `continue`) e o estado fica até ela ir embora.
+// O preço de cada uma:
+//   os Cova escondem — sombra, imóveis, espera de geração;
+//   a Guarda forma — para, encara, sabre alto: o golpe fútil é o som da
+//     própria morte (morrem num toque cada, como morre todo mundo);
+//   os Beira-rio correm e gritam — r15 de pânico, a fuga os condena;
+//   os Devotos ajoelham — o sino cala, a cabeça baixa, esperam o toque.
+fn npc_react(i: usize, g: u8, base: usize) {
+    unsafe {
+        let (x, y) = (npc_x(i) as i32, npc_y(i) as i32);
+        let (bx, by) = (BX as i32, BY as i32);
+        match g {
+            G_COVA => {
+                NPCS[base + 5] = N_HIDE;
+                // o tile de sombra vizinho: some nele; sem sombra perto, congela
+                if tile_at(npc_x(i), npc_y(i)) != T_SHADOW {
+                    for (dx, dy) in [(1i32, 0), (-1, 0), (0, 1), (0, -1)] {
+                        let nx = x + dx;
+                        let ny = y + dy;
+                        if !walkable_npc(nx, ny) { continue; }
+                        if tile_at(nx as usize, ny as usize) != T_SHADOW { continue; }
+                        if npc_at(nx as usize, ny as usize) || player_at(nx as usize, ny as usize) { continue; }
+                        npc_step_to_tile(i, nx as usize, ny as usize);
+                        break;
+                    }
+                }
+            }
+            G_GUARDA => {
+                NPCS[base + 5] = N_FORM;
+                NPCS[base + 6] = facing_of(bx - x, by - y); // encara o dono da casa
+                // o sabre alto: no alcance e no cooldown, o golpe fútil
+                // barulha — e o barulho é o dono dela (ela fecha e mata)
+                if NPCS[base + 7] == 0 {
+                    let d = cheb(npc_x(i), npc_y(i), BX, BY);
+                    let losv = los(npc_x(i), npc_y(i), BX, BY);
+                    if d <= 1 || (d <= 2 && losv && (bx == x || by == y)) {
+                        NPCS[base + 7] = WPN_CD[W_SABRE as usize] as u8;
+                        noise(npc_x(i), npc_y(i), WPN_NOISE[W_SABRE as usize], true, i);
+                        push_event(EV_MISS); // o eco da fútil: ela não sangra
+                    }
+                }
+            }
+            G_DEVOTO => {
+                NPCS[base + 5] = N_KNEEL; // o sino cala ao parar de andar
+            }
+            _ => {
+                // o BEIRA-RIO: foge GRITANDO dela — a fuga é o som mais alto
+                // possível do castelo e o grito o entrega um a um (canon §3)
+                if NPCS[base + 5] != N_FLEE {
+                    NPCS[base + 5] = N_FLEE;
+                    NPCS[base + 8] = NT_NONE;
+                    NPCS[base + 7] = 0;
+                    push_event(EV_SHRIEK);
+                    noise(npc_x(i), npc_y(i), RUN_NOISE, true, i); // o grito o entrega
+                }
+                NPCS[base + 10] = bx as u8; // corre para longe DELA
+                NPCS[base + 11] = by as u8;
+                NPCS[base + 16] = NPC_FLEE_T as u8;
+                npc_flee(i); // a reação tomou o tick do dispatch: o PASSO da fuga é aqui
+            }
+        }
+    }
+}
+
 // ================= drops e corpos =================
 
 fn drop_free() -> Option<usize> {
@@ -543,10 +611,21 @@ pub(crate) fn groups_turn() {
             if NPCS[base + 17] > 0 { NPCS[base + 17] -= 1; continue; } // atordoado: PARA (a clava do beira-rio)
             let g = NPCS[base + 1];
 
+            // ---- fase 4: as reações da casa quando ELA chega (canon §3) ----
+            // A caça/farejada dela a BAS_REACT_R do corpo e o grupo reage:
+            // a Cova esconde e espera, a Guarda forma e morre lutando, o
+            // Beira-rio foge GRITANDO, o Devoto ajoelha e morre em silêncio.
+            // A reação é VIVA: ela longe de novo (patrulha ou raio estourado),
+            // o ofício volta
+            if BST != B_PATROL && cheb(npc_x(i), npc_y(i), BX, BY) <= BAS_REACT_R {
+                npc_react(i, g, base);
+                continue;
+            }
+
             // o beira-rio ferido Foge GRITANDO — a fuga dele é o som mais
             // alto do castelo e o grito o entrega um a um (canon §2). O
-            // grito é ruído de DONO NPC: ELA não lê (a fase 4 lê o dono);
-            // o evento toca no JS como cenário — a maré em pânico se anuncia
+            // grito é ruído de DONO NPC e a FASE 4 o lê: o grito o entrega
+            // mesmo; o evento toca no JS como cenário — a maré em pânico se anuncia
             if g == G_BEIRA && NPCS[base + 5] != N_FLEE {
                 if NPCS[base + 4] <= 1 {
                     NPCS[base + 5] = N_FLEE;
@@ -567,6 +646,12 @@ pub(crate) fn groups_turn() {
                 N_PATROL => npc_patrol(i, g),
                 N_INVEST => npc_invest(i),
                 N_HUNT => npc_hunt(i),
+                N_HIDE | N_FORM | N_KNEEL => {
+                    // reação de fase 4 sem ELA mais perto (o bloco das reações
+                    // já tomou o tick quando ela está aqui): o ofício volta
+                    NPCS[base + 5] = N_PATROL;
+                    NPCS[base + 8] = NT_NONE;
+                }
                 _ => npc_flee(i),
             }
             // a fuga da guarda: o PAR entra na caça do líder (forma e luta)
@@ -1092,6 +1177,30 @@ pub(crate) fn npc_hear_all(x: usize, y: usize, eff: i32, loud: bool, src: usize)
 }
 
 // ================= dano e morte =================
+
+// O TOQUE DELA num saqueador (fase 4; chamado de basilisk.rs): morto num
+// toque — HP nenhum negocia com ela (princípio 1). O devoto morre em
+// ASSENTAMENTO (canon §3): nenhum grito, nenhum baque — um fôlego longo e
+// um tom baixo que resolve (evento 31, o oposto do stinger), o ¶ em postura
+// de quem se abaixou sozinho e A OFERENDA FICA ao lado (a cena do jogo
+// inteiro: a procissão inteira pode morrer sem um som). Os outros: o baque
+// de sempre (evento 30 + ruído de dono morto — rende só a farejada do lugar)
+pub(crate) fn bas_kill_npc(i: usize) {
+    unsafe {
+        if NPCS[np(i)] != 1 { return; }
+        let g = NPCS[np(i) + 1];
+        let (x, y) = (npc_x(i), npc_y(i));
+        NPCS[np(i)] = 0;
+        corpse_spawn(x, y, g);
+        drop_beside(x, y, 0, g); // o que carregava cai ao lado (arma; nunca relíquia rara)
+        if g == G_DEVOTO {
+            push_event(EV_ASSENT); // o assentamento: silêncio que resolve
+        } else {
+            push_event(EV_NPDIE);
+            noise(x, y, NPC_N_DEATH, true, i); // o baque chama o andar
+        }
+    }
+}
 
 // o golpe humano chega no NPC: devoto = fé tocada (mesmo o disfarce vestido),
 // cova = a família responde, beira-rio ferido = fuga gritada

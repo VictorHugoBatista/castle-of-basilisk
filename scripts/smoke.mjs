@@ -2906,6 +2906,173 @@ const primeiraVista = scenario('primeira vista: a voz da cabeça observa o grupo
   return viu;
 });
 
+// ---------- 6. fase 4: o ecossistema dela (PLANO.md; canon SAQUEADORES §3) ----------
+
+// espelho da mente dela (12 u32): [9]=HB o dono da caça, [10]=HI, [11]=NH_T
+const aiv = () => new DataView(w.memory.buffer, w.pfb_debug_ai(), 48);
+
+// 6a. ELA CAÇA O DONO DO RUÍDO: a briga da casa (o sabre da guarda no
+// forasteiro) aponta a caça da besta para o BRIGÃO (AI_DBG[9]==1, o índice
+// dele em [10]) — ela fecha, mata num toque, o corpo e o drop ficam ao lado
+// e ela volta ao ofício. O ladrão longe: a caça não é dele
+const cacadaNpc = scenario('fase 4: ela caca o npc pelo ruido, mata, dropa e volta a patrulha', () => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  // a BRIGA no salão mais aberto (a guarda caça o forasteiro na vista e o
+  // sabre barulha r10 — o dono do som), o LADRÃO na rota máxima (quem caça
+  // não é ele) e ELA a 5-6 do brigão no mesmo salão (ouve; fora da reação 4)
+  const ch = (x, y) => [46, 44].includes(wmap[y * Wd + x]);
+  const chebT = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  let briga = null, melhor = -1;
+  for (let y = 3; y < Hd - 3; y++)
+    for (let x = 3; x < Wd - 3; x++) {
+      if (!ch(x, y) || !ch(x, y + 1)) continue;
+      let n = 0;
+      for (let dy = -5; dy <= 5; dy++)
+        for (let dx = -5; dx <= 5; dx++) {
+          const tx = x + dx, ty = y + dy;
+          if (tx < 0 || ty < 0 || tx >= Wd || ty >= Hd) continue;
+          if (ch(tx, ty) && Math.max(Math.abs(dx), Math.abs(dy)) <= 5) n++;
+        }
+      if (n > melhor) { melhor = n; briga = { x, y }; }
+    }
+  if (!briga) return false;
+  let lar = null, bd = -1;
+  for (let y = 2; y < Hd - 2; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      if (!ch(x, y)) continue;
+      const rd = routeDist(briga, { x, y });
+      if (rd < 1 / 0 && rd > bd) { bd = rd; lar = { x, y }; }
+    }
+  if (!lar) return false;
+  let dela = null;
+  for (let y = 2; y < Hd - 2 && !dela; y++)
+    for (let x = 2; x < Wd - 2 && !dela; x++) {
+      if (!ch(x, y)) continue;
+      const c = chebT({ x, y }, briga);
+      if (c < 5 || c > 6) continue;
+      const rd = routeDist(briga, { x, y });
+      if (rd < 5 || rd > 9) continue;
+      if (chebT({ x, y }, lar) <= 9) continue;
+      dela = { x, y };
+    }
+  if (!dela) return false;
+  place(lar.x, lar.y);
+  w.pfb_debug_bas_place(dela.x, dela.y);
+  w.pfb_debug_npc(1, briga.x, briga.y);     // a guarda
+  w.pfb_debug_npc(0, briga.x, briga.y + 1); // o forasteiro ao lado
+  const gi = npcIndexAt(briga.x, briga.y);
+  if (gi < 0) return false;
+  const nv = npcView();
+  // a caça aponta para o BRIGÃO (HB=1, HI=guarda, BST=2) e a guarda FORMA
+  let cacou = false, formou = false;
+  for (let k = 0; k < 120 && !(cacou && formou); k++) {
+    w.pfb_step(0); pump();
+    const a = aiv();
+    if (a.getUint32(36, true) === 1 && a.getUint32(40, true) === gi && a.getUint32(12, true) === 2) cacou = true;
+    if (nv[gi * STRIDE + 5] === 5) formou = true;
+  }
+  if (!cacou || !formou) return false;
+  // o toque: morta num toque; corpo e drop ficam ao lado
+  let morta = false;
+  for (let k = 0; k < 200 && !morta; k++) { w.pfb_step(0); pump(); if (nv[gi * STRIDE] === 0) morta = true; }
+  if (!morta) return false;
+  const cv = new Uint8Array(w.memory.buffer, w.pfb_debug_corpse_ptr(), 8 * 8);
+  let corpo = false, drop = false;
+  for (let i = 0; i < 8; i++) if (cv[i * 8] === 1) corpo = true;
+  for (let i2 = 0; i2 < Wd * Hd; i2++) if (wmap[i2] === 0x21) drop = true;
+  if (!corpo || !drop) return false;
+  // volta ao ofício: a caça largou (HB=0) e a patrulha recomeça
+  let patrulhou = false;
+  for (let k = 0; k < 260 && !patrulhou; k++) {
+    w.pfb_step(0); pump();
+    const a = aiv();
+    if (a.getUint32(36, true) === 0 && a.getUint32(12, true) === 0) patrulhou = true;
+  }
+  return patrulhou && stats[0] === 1;
+});
+
+// 6b. O ASSENTAMENTO: a procissão AJOELHA quando ela chega (o sino cala) e
+// morre SEM um grito — um ¶ por devoto e a oferenda fica ao lado. Cada
+// morte de devoto pelas mãos dela é um evento 31, nunca um baque
+const assentamento = scenario('fase 4: a procissao ajoelha e morre em silencio (assentamento, sem grito)', () => {
+  w.pfb_new_game(777);
+  w.pfb_debug_floor(6);
+  ensureViews();
+  // o DEVOTO com vizinho livre de terra clara (a cabeça pode estar acercada
+  // pela própria fila e pelo acervo): a reação é por raio, qualquer corpo
+  // da procissão ajoelha quando ela chega
+  const ch = (x, y) => x >= 0 && y >= 0 && x < Wd && y < Hd && [46, 44].includes(wmap[y * Wd + x]);
+  const chebT = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const nv0 = npcView();
+  let vg = null, vc = null;
+  for (let i = 0; i < 16 && !vg; i++) {
+    if (nv0[i * STRIDE] !== 1 || nv0[i * STRIDE + 1] !== 2) continue;
+    const dx0 = nv0[i * STRIDE + 2], dy0 = nv0[i * STRIDE + 3];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = dx0 + dx, ny = dy0 + dy;
+      if (!ch(nx, ny) || npcIndexAt(nx, ny) >= 0 || (stats[3] === nx && stats[4] === ny)) continue;
+      if (!vg) { vg = { x: nx, y: ny }; break; }
+    }
+  }
+  if (!vg) return false;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = vg.x + dx, ny = vg.y + dy;
+    if (ch(nx, ny) && npcIndexAt(nx, ny) < 0 && !(stats[3] === nx && stats[4] === ny)) { vc = { x: nx, y: ny }; break; }
+  }
+  if (!vc) return false;
+  // o ladrão na rota máxima da cena (a procissão não morre por ele) e ELA
+  // a 5-6 do brigão (ouve o sabre; fora da reação 4)
+  let lar = null, bd = -1;
+  for (let y = 2; y < Hd - 2; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      if (!ch(x, y)) continue;
+      const rd = routeDist(vg, { x, y });
+      if (rd < 1 / 0 && rd > bd) { bd = rd; lar = { x, y }; }
+    }
+  if (!lar) return false;
+  let dela = null;
+  for (let y = 2; y < Hd - 2 && !dela; y++)
+    for (let x = 2; x < Wd - 2 && !dela; x++) {
+      if (!ch(x, y)) continue;
+      const c = chebT({ x, y }, vg);
+      if (c < 5 || c > 6) continue;
+      const rd = routeDist(vg, { x, y });
+      if (rd < 5 || rd > 9) continue;
+      if (chebT({ x, y }, lar) <= 9) continue;
+      dela = { x, y };
+    }
+  if (!dela) return false;
+  place(lar.x, lar.y);
+  w.pfb_debug_bas_place(dela.x, dela.y);
+  w.pfb_debug_npc(1, vg.x, vg.y);
+  w.pfb_debug_npc(0, vc.x, vc.y);
+  const nv = npcView();
+  const nCorpoDevoto = () => {
+    const c = new Uint8Array(w.memory.buffer, w.pfb_debug_corpse_ptr(), 8 * 8);
+    let n = 0;
+    for (let i = 0; i < 8; i++) if (c[i * 8] === 1 && c[i * 8 + 3] === 2) n++;
+    return n;
+  };
+  const antes = { c: nCorpoDevoto(), e31: evSeen[31] || 0, e37: evSeen[37] || 0 };
+  // a cena: a procissão ajoelha (estado 6 visto), morre em silêncio (¶ novo,
+  // um evento 31 por morte, grito nenhum)
+  let ajoelhou = false;
+  for (let k = 0; k < 300; k++) {
+    w.pfb_step(0); pump();
+    for (let i = 0; i < 16; i++) {
+      if (nv[i * STRIDE] === 1 && nv[i * STRIDE + 1] === 2 && nv[i * STRIDE + 5] === 6) ajoelhou = true;
+    }
+    if (nCorpoDevoto() > antes.c && ajoelhou) break;
+  }
+  if (!ajoelhou) return false;
+  const mortos = nCorpoDevoto() - antes.c;
+  const e31 = (evSeen[31] || 0) - antes.e31;
+  const e37 = (evSeen[37] || 0) - antes.e37;
+  console.log(`  assentamento: mortos=${mortos} ev31=${e31} grito=${e37}`);
+  return mortos >= 1 && e31 === mortos && e37 === 0 && stats[0] === 1;
+});
+
 // ---------- 4. fuzz bruto anti-trap ----------
 let traps = 0;
 try {
@@ -2923,6 +3090,6 @@ console.log(bodyProof
   : 'FAIL - corpo nunca ficou visível em tela');
 
 console.log('\neventos vistos:', evSeen);
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);
