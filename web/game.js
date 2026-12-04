@@ -47,7 +47,9 @@ const PAL_DUNGEON = [
   '#201500', '#b0a890', '#050300', // 14 = fantasma
   '#9c916a', // 16 pensamento
   '#c9b445', // 17 relíquia ¢ (âmbar do tema)
-  '#6b4a1e', // 18 cova 'c': terra do ofício
+  '#c1873c', // 18 cova 'c': terra do ofício CLARA — o castanho escuro (6b4a1e)
+             // tinha o brilho do piso oliva (4d4304) e o ofício sumia no chão
+             // do próprio cenário; barro claro lê como gente no castanho
   '#8aa8c4', // 19 guarda 'g': aço afogado
   '#e0d8b8', // 20 devoto 'd': pálido da procissão
   '#2fb8a8', // 21 beira-rio 'r': verde da maré
