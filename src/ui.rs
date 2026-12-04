@@ -520,7 +520,7 @@ pub(crate) fn render_title() {
             write_str(gx, 21, s, A_UI); gx += s.chars().count();
             has_gear = true;
         }
-        if !has_gear { write_str(9, 21, "so o que o ladrao carrega.", A_UI); }
+        if !has_gear { write_str(10, 21, "so o que o ladrao carrega.", A_UI); }
         let items = [("INICIAR", 23), ("CONTROLES", 25)];
         for (k, (label, y)) in items.iter().enumerate() {
             let sel = MENU_SEL == k as u8;
