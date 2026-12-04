@@ -297,7 +297,9 @@ O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
   cursor igual ao da escolha de andar (ARMA · PELE · CARGA), os ciclos
   girando ENTRE as peças disponíveis (o próprio sempre; o que a estante
   fornece quando fornece), uma linha de lore por peça (ITENS.md §2/§3) e a
-  contagem da estante por tema. A sacola não carrega mais que a estante
+  LISTA da estante em duas linhas (por tema com nome e por andar de origem
+  — a pedido do dono, a estante fala SÓ nesta tela: o título ficou limpo).
+  A sacola não carrega mais que a estante
   forneceu — sair pesado é sair barulhento (a régua do PLANO: o jingle das
   moedas nasce no primeiro passo).
 - **`pfb_new_game` continua o caminho direto** (smoke/bench/dev tools) com

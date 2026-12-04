@@ -192,6 +192,9 @@ o faça (canon: SAQUEADORES.md §3).
   as tem. O `pfb_new_game` segue o caminho direto (loadout fixo) para o
   smoke/bench/dev tools: a ordem das rolagens é a mesma de sempre. A
   CARGA (sair da estante já carregado) sobe do andar mais RASO primeiro.
+  A LISTA da estante mora SÓ na tela própria (a pedido do dono: o título
+  ficou limpo e o menu do título voltou às rows 22/24 — a tela de loadout
+  lista por tema e por andar de origem).
   **Rodou**: smoke +3 cenários (o menu completo — campos, ciclos
   pulando o que não há, ESC e confirmar; a run nascendo com o loadout da
   estante e a carga com origem cravada e a estante menor; o ciclo —

@@ -83,14 +83,12 @@ pub extern "C" fn pfb_shelf_set(wmask: u32, amask: u32, rels: u32) {
             SHELF[8 + k] = v;
         }
         // a tela de loadout re-enxerga a estante: as escolhas pendentes
-        // voltam ao padrão (o ladrão ainda não saiu daqui). O título
-        // também: no boot o JS publica o que o localStorage guardou
-        // DEPOIS do pfb_init — sem isso a estante nascia velha em tela
+        // voltam ao padrão (o ladrão ainda não saiu daqui)
         LO_SEL = 0;
         LO_WPN = W_STILETTO;
         LO_ARM = AR_THIEF;
         LO_BAG = 0;
-        if STATE == ST_LOADOUT || STATE == ST_TITLE { render(); }
+        if STATE == ST_LOADOUT { render(); }
         sync_stats();
     }
 }

@@ -226,8 +226,8 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 - **O que você extraiu vira memória**: sair vivo (extração parcial ou coroa)
   devolve à **estante** tudo que estava na sacola — **com o andar de origem de
   cada relíquia** — e a peça de **drop** vestida ao sair (pá, foice, sabre,
-  clava · manto, túnica, couraça). O título lista o saque acumulado por andar
-  de origem. Ela mora no `localStorage` do navegador.
+  clava · manto, túnica, couraça). A lista dela mora SÓ na tela de loadout
+  (por tema e por andar de origem). Ela mora no `localStorage` do navegador.
 - **A tela de loadout** (aberta pelo INICIAR e pelo ENTER dos desfechos
   sobrevividos): **ARMA**, **PELE** e **CARGA**, com uma linha de lore por
   peça. O ciclo só mostra o que existe: o próprio do ladrão (mãos, estilete,

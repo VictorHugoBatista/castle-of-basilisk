@@ -206,12 +206,8 @@ pub(crate) const ARM_LORE: [&str; 4] =
      "manto de terra. cheira a cova vazia.",
      "tunica palida. os irmaos nao olham duas vezes.",
      "couraca afogada. pesa o peito e o passo."];
-// nomes CURTOS da estante no título (a linha é uma só) e o nome da relíquia
-// por tema (moeda 1 · insígnia 2-3 · cunha 4-5 · botão de osso 6-8 — ITENS §4)
-pub(crate) const WPN_SHORT: [&str; 6] =
-    ["maos", "estilete", "pa", "foice", "sabre", "clava"];
-pub(crate) const ARM_SHORT: [&str; 4] =
-    ["roupas", "manto", "tunica", "couraca"];
+// nome da relíquia por tema (moeda 1 · insígnia 2-3 · cunha 4-5 · botão de
+// osso 6-8 — ITENS §4) na linha da estante na tela de loadout
 pub(crate) const REL_NAME: [&str; 4] = ["moeda", "insignia", "cunha", "osso"];
 pub(crate) fn rel_kind(floor: u8) -> usize {
     if floor <= 1 { 0 } else if floor <= 3 { 1 } else if floor <= 5 { 2 } else { 3 }

@@ -479,49 +479,13 @@ pub(crate) fn render_title() {
     // a respirar na boca
     write_dente_center(14, "BASILISK", A_TITLE, true);
 
-    // a estante fala no título (fase 5): o saque acumulado POR ANDAR DE
-    // ORIGEM em uma linha compacta e as peças que ela fornece na outra. A
-    // boca ocupa o topo (dentes até a linha 19); o menu desceu uma casa
-    // para as duas linhas da estante respirarem.
+    // o menu respira no espaço que sobrou: a boca ocupa o topo, o menu
+    // centraliza no vão livre abaixo dela (sem tagline competindo).
+    // SEM alocacao: format! cresceria a memoria do wasm e desanexava as views do JS.
+    // A ESTANTE NÃO FALA AQUI (a pedido do dono: a lista dela mora SÓ na
+    // tela própria, render_loadout).
     unsafe {
-        let mut any = false;
-        write_str(2, 20, "estante:", A_UI);
-        let mut x = 11usize;
-        for f in 1..=8usize {
-            let v = shelf_r(f);
-            if v == 0 { continue; }
-            any = true;
-            if x > 11 {
-                put(x, 20, 0xB7, A_RELIC); x += 2; // o separador · (a conta sai de put_num: +1 de respiro)
-            }
-            put(x, 20, b'0' + f as u8, A_UI); x += 1;
-            put(x, 20, b'x', A_UI); x += 1;
-            x = put_num(x, 20, v as u32, A_UI) + 1;
-        }
-        if !any { write_str(11, 20, "vazia. o castelo ainda deve tudo.", A_UI); }
-        // as peças que a estante fornece (nomes curtos): as próprias do
-        // ladrão não moram nela — nunca se listam
-        let mut has_gear = false;
-        write_str(2, 21, "guarda:", A_UI);
-        let mut gx = 10usize;
-        let wm = shelf_wmask();
-        for id in 2..6usize {
-            if wm & (1u32 << id) == 0 { continue; }
-            if has_gear { write_str(gx, 21, ",", A_UI); gx += 2; } // vírgula colada no nome
-            let s = WPN_SHORT[id];
-            write_str(gx, 21, s, A_UI); gx += s.chars().count();
-            has_gear = true;
-        }
-        let am = shelf_amask();
-        for id in 1..4usize {
-            if am & (1u32 << id) == 0 { continue; }
-            if has_gear { write_str(gx, 21, ",", A_UI); gx += 2; }
-            let s = ARM_SHORT[id];
-            write_str(gx, 21, s, A_UI); gx += s.chars().count();
-            has_gear = true;
-        }
-        if !has_gear { write_str(10, 21, "so o que o ladrao carrega.", A_UI); }
-        let items = [("INICIAR", 23), ("CONTROLES", 25)];
+        let items = [("INICIAR", 22), ("CONTROLES", 24)];
         for (k, (label, y)) in items.iter().enumerate() {
             let sel = MENU_SEL == k as u8;
             let a = if sel { A_TITLE } else { A_UI };
@@ -599,18 +563,36 @@ pub(crate) fn render_loadout() {
         // o andar; aqui o ladrão quer saber quanto pesa o próprio saque)
         let mut kinds = [0usize; 4];
         for f in 1..=8usize { kinds[rel_kind(f as u8)] += shelf_r(f) as usize; }
-        write_str(4, 18, "a estante tem:", A_UI);
-        let mut kx = 19usize;
+        write_str(2, 18, "a estante tem:", A_UI);
+        let mut kx = 17usize;
         for k in 0..4usize {
             if kinds[k] == 0 { continue; }
-            if kx > 19 {
+            if kx > 17 {
                 put(kx, 18, 0xB7, A_RELIC); kx += 2;
             }
             let s = REL_NAME[k];
             write_str(kx, 18, s, A_RELIC); kx += s.chars().count() + 1;
             kx = put_num(kx, 18, kinds[k] as u32, A_UI) + 1; // o respiro antes do ·
         }
-        if total == 0 { write_str(19, 18, "nada", A_UI); }
+        if total == 0 { write_str(17, 18, "nada", A_UI); }
+
+        // o saque POR ANDAR DE ORIGEM (a mesma lista compacta que um dia
+        // morou no título — o dono a mandou para dentro do menu próprio);
+        // estante vazia, o rótulo nem nasce
+        if total > 0 {
+            write_str(2, 19, "por origem:", A_UI);
+            let mut x = 14usize;
+            for f in 1..=8usize {
+                let v = shelf_r(f);
+                if v == 0 { continue; }
+                if x > 14 {
+                    put(x, 19, 0xB7, A_RELIC); x += 2; // o separador ·
+                }
+                put(x, 19, b'0' + f as u8, A_UI); x += 1;
+                put(x, 19, b'x', A_UI); x += 1;
+                x = put_num(x, 19, v as u32, A_UI) + 1;
+            }
+        }
 
         // a lembrança do custo: relíquia carregada é ouvido carregado
         if LO_BAG > 0 {
