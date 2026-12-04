@@ -8,7 +8,18 @@ const N_MAX = 88 * 48; // pior caso do grid (Bocarra Diabólica)
 let Wd = 56, Hd = 32;    // dims do andar atual (stats[16]/[17])
 
 let gview = null, mview = null, lastViewKey = -1;
-function ensureViews() {
+// A MEMÓRIA DO WASM CRESCE (memory.grow): o buffer JS é TROCADO e as views
+// antigas ficam presas no buffer destacado, lendo mapa/posições FANTASMAS
+// (o findTile devolvia escada-em-parede). O endereço dos statics não muda
+// — a view é que precisa ser re-ancorada no buffer novo
+let stats = null;
+function reancora() {
+  const buf = w.memory.buffer;
+  if (stats && stats.buffer === buf) return; // o buffer não cresceu
+  stats = new Uint8Array(buf, w.pfb_stats_ptr(), 32);
+  lastViewKey = -1; // força o re-sync das views por dims
+}
+function ensureViewsDim() {
   const key = stats[16] | (stats[17] << 8) | (stats[2] << 16);
   if (key === lastViewKey && grid) return;
   lastViewKey = key;
@@ -17,9 +28,12 @@ function ensureViews() {
   wmap = new Uint8Array(w.memory.buffer, w.pfb_debug_map_ptr(), Wd * Hd);
   dmapView = new Uint16Array(w.memory.buffer, w.pfb_debug_dmap_ptr(), N_MAX);
 }
+function ensureViews() {
+  reancora();
+  ensureViewsDim();
+}
 
 w.pfb_init();
-const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 32);
 let grid = null;
 let wmap = null;
 let dmapView = null;
@@ -38,10 +52,19 @@ function dump(label) {
 }
 
 let evSeen = {};
+var soproTick = -9999; var nowTick = 0; // o SOPRO: radar de proximidade do bot (<= 6 tiles, sem LOS)
 function pump() {
+  nowTick++;
   let e;
-  while ((e = w.pfb_pop_event()) !== 0) evSeen[e] = (evSeen[e] || 0) + 1;
+  while ((e = w.pfb_pop_event()) !== 0) {
+    evSeen[e] = (evSeen[e] || 0) + 1;
+    if (e === 22) soproTick = nowTick; // ela soprou: está AQUI PERTO
+  }
   ensureViews();
+  // a view dos grupos: nasce LAZY nos helpers (npcNear/guardaAt) — o plano
+  // rodava com npcV null e o skip de guarda era silenciosamente pulado
+  if (!npcV || npcV.buffer !== w.memory.buffer)
+    npcV = new Uint8Array(w.memory.buffer, w.pfb_debug_npc_ptr(), 16 * 24);
   checkBody();
 }
 
@@ -55,7 +78,7 @@ function checkBody() {
 }
 
 // ---------- 1. título ----------
-dump('TITLE');
+const bcount = (k) => { brCount[k] = (brCount[k] || 0) + 1; }; dump('TITLE');
 if (stats[0] !== 0) { console.error('FAIL: title state'); process.exit(1); }
 
 // ---------- 1b. menu do título (navegar, controles, voltar, iniciar) ----------
@@ -734,6 +757,55 @@ const thought = scenario('pensamentos: a voz muda com o medo; na volta, só fuga
     && msg() === 'SO A ESCADA EXISTE. O RESTO NAO SOU EU';
 });
 
+// helpers do NPC (fase 3) — moram antes do playthrough (o bot lê o array)
+// LOS entre dois tiles quaisquer (a vista dos SAQUEADORES: a mesma Bresenham
+// do grid.rs — paredes/pilares/portas fechadas engolem)
+function opaqueJS(x, y) {
+  if (x < 0 || y < 0 || x >= Wd || y >= Hd) return true;
+  const t = wmap[y * Wd + x];
+  if (t === 35 || t === 48) return true;
+  if (t === 0x2B) return true; // porta: o smoke trata fechada (BFS conta aberta)
+  return false;
+}
+function losJS(x0, y0, x1, y1) {
+  let x = x0, y = y0;
+  const dx = Math.abs(x1 - x), dy = Math.abs(y1 - y);
+  const sx = x1 >= x ? 1 : -1, sy = y1 >= y ? 1 : -1;
+  let err = dx - dy, guard = 0;
+  while (guard++ < 128) {
+    if (x === x1 && y === y1) return true;
+    const e2 = 2 * err;
+    if (e2 > -dy) { err -= dy; x += sx; }
+    if (e2 < dx) { err += dx; y += sy; }
+    if (x === x1 && y === y1) return true;
+    if (opaqueJS(x, y)) return false;
+  }
+  return false;
+}
+const STRIDE = 24; // NP_STRIDE: layout do NPC no ARCHITECTURE
+function npcView() { return new Uint8Array(w.memory.buffer, w.pfb_debug_npc_ptr(), 16 * STRIDE); }
+// o NPC que mora naquele tile (índice) ou -1
+const NC_MAX = 8, NC_STRIDE = 8; // corpos '¶' saqueáveis: [on,x,y,grupo,saqueável,...]
+function corpseAtJS(x, y) {
+  const cv = new Uint8Array(w.memory.buffer, w.pfb_debug_corpse_ptr(), NC_MAX * NC_STRIDE);
+  for (let i = 0; i < NC_MAX; i++) {
+    if (cv[i * NC_STRIDE] === 1 && cv[i * NC_STRIDE + 1] === x && cv[i * NC_STRIDE + 2] === y) return true;
+  }
+  return false;
+}
+function npcIndexAt(x, y) {
+  const nv = npcView();
+  for (let i = 0; i < 16; i++) {
+    if (nv[i * STRIDE] === 1 && nv[i * STRIDE + 2] === x && nv[i * STRIDE + 3] === y) return i;
+  }
+  return -1;
+}
+function npcGroupCount(g) {
+  const nv = npcView();
+  let n = 0;
+  for (let i = 0; i < 16; i++) if (nv[i * STRIDE] === 1 && nv[i * STRIDE + 1] === g) n++;
+  return n;
+}
 // ---------- 3. playthrough com bot v2 ----------
 // Bot "surdo" (pior caso: humano tem o coração/áudio como aviso prévio).
 // Estratégia: rota BFS que evita a zona de perigo (LOS ≤9 ou dist ≤3),
@@ -741,8 +813,23 @@ const thought = scenario('pensamentos: a voz muda com o medo; na volta, só fuga
 // desvio do tile quando já está parado sobre o alvo.
 const pass = (i) => {
   const t = wmap[i];
-  return t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2; // 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado) · 0xA2 = relíquia '¢' (pisável, o saque)
+  return (t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x21 || t === 0x5D || t === 0xAA) // 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado) · 0xA2 = relíquia '¢' (pisável, o saque) · 0x21/0x5D = drop '!'/']' (pisável, troca) · 0xAA = oferenda 'ª' (pisável — pisar é tocar a fé: o avoid desvia, o fallback aceita)
+    && !npcAt(i % Wd, (i / Wd) | 0); // a casa habitada: NENHUM corpo deixa passar (o bot não luta)
 };
+// o TERRENO só (o plano desesperado empurra o corpo — o NPC anda e o
+// engarrafamento se desfaz; parado esperando era stall de 9000 ticks)
+const passT = (i) => {
+  const t = wmap[i];
+  return t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x21 || t === 0x5D || t === 0xAA;
+};
+// o NPC naquele tile (fase 3: stride 24 — layout no ARCHITECTURE)
+var npcV = null;
+function npcAt(x, y) {
+  for (let i = 0; i < 16; i++) {
+    if (npcV[i * 24] === 1 && npcV[i * 24 + 2] === x && npcV[i * 24 + 3] === y) return true;
+  }
+  return false;
+}
 // portais (>, <, §) são INTERAÇÕES: só pisável se é o alvo do plano —
 // senão o bot atravessa um '<' sem querer e sobe de andar
 const isStair = (i) => { const t = wmap[i]; return t === 0x3E || t === 0x3C || t === 0xA7; };
@@ -750,34 +837,189 @@ function stepOk(i, target) { return !isStair(i) || i === target; }
 function findTile(t) { for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === t) return i; return -1; }
 
 let dangerMemo = null;
+// o alcance do OLHAR dela cresce com o habitat (o mesmo do consts.rs):
+// castelo/masmorra 4, cloaca 5, o acervo (caverna) 6
+const gazeR = () => { const d = stats[2]; return d <= 1 ? 4 : d <= 3 ? 4 : d <= 5 ? 5 : 6; };
+// o olhar VIVO no tile do bot: cheb gazeR + LOS — mata no invest, antes
+// da caçada. O CORREDOR (corr 1) cega o olho dela no RT — o "olhar vivo"
+// de mentira era o dance eterno do portador da coroa
+// o olhar VIVO = o EYES do RT (basilisk.rs): raspa cheb <=2 sempre vê;
+// escombro e corredor (corr 1) cegam; o resto é LOS + CONE dentro do
+// alcance — o meu losJS via olhar onde o RT não vê (o dance eterno do
+// portador da coroa era "olhar" de mentira)
+const gazeVivoAqui = () => {
+  const d = Math.max(Math.abs(stats[5] - stats[3]), Math.abs(stats[6] - stats[4]));
+  if (stats[12] === 1) return d <= 2; // no escombro: só a raspa
+  const corrV = new DataView(w.memory.buffer, w.pfb_debug_ai(), 36).getUint32(32, true);
+  if (corrV === 1) return false; // o corredor: o olho dela está morto
+  if (d <= 2) return true; // a raspa
+  const p = w.pfb_debug_probe(stats[3], stats[4]);
+  return d <= 8 && (p & 2) !== 0 && (p >> 8) !== 0; // LOS + cone
+};
 function danger(x, y) {
   const i = y * Wd + x;
   if (dangerMemo[i] === undefined) {
     const p = w.pfb_debug_probe(x, y);
-    dangerMemo[i] = ((p & 2) !== 0 && (p >> 2) <= 9) || (p >> 2) <= 3;
+    dangerMemo[i] = (p & 2) !== 0 && (p >> 2) <= gazeR();
   }
   return dangerMemo[i];
 }
-function bfsRoute(target, avoid) {
+// a guarda é hostil SEMPRE e o bot não luta: o OLHO DELA (LOS <= 6, a
+// mesma vista que prende) é zona de rota — atravessar a vista é caçada
+// que não se vence andando; cova caça carregado — o bot anda vazio;
+// devoto de fé; beira-rio de sacola: cruza
+var guardMemo = null;
+function guardaLOS(x, y) {
+  const i = y * Wd + x;
+  if (guardMemo[i] !== undefined) return guardMemo[i];
+  let hit = false;
+  if (npcV) for (let k = 0; k < 16; k++) {
+    if (npcV[k * STRIDE] !== 1 || npcV[k * STRIDE + 1] !== 1) continue;
+    const d = Math.max(Math.abs(npcV[k * STRIDE + 2] - x), Math.abs(npcV[k * STRIDE + 3] - y));
+    if (d > 6) continue;
+    if (losJS(npcV[k * STRIDE + 2], npcV[k * STRIDE + 3], x, y)) { hit = true; break; }
+  }
+  guardMemo[i] = hit;
+  return hit;
+}
+function guardaNear(x, y) {
+  for (let i = 0; i < 16; i++) {
+    if (npcV[i * 24] !== 1 || npcV[i * 24 + 1] !== 1) continue;
+    const d = Math.max(Math.abs(npcV[i * 24 + 2] - x), Math.abs(npcV[i * 24 + 3] - y));
+    if (d <= 2) return true;
+  }
+  return false;
+}
+// E qualquer corpo a cheb<=1: encostar em NPC é passo bloqueado (o bot
+// para na frente e vira alvo) — a rota segura não cole em ninguém
+function npcNear(x, y) {
+  if (!npcV || npcV.buffer !== w.memory.buffer) npcV = new Uint8Array(w.memory.buffer, w.pfb_debug_npc_ptr(), 16 * 24);
+  for (let i = 0; i < 16; i++) {
+    if (npcV[i * 24] !== 1) continue;
+    const d = Math.max(Math.abs(npcV[i * 24 + 2] - x), Math.abs(npcV[i * 24 + 3] - y));
+    if (d <= 1) return true;
+  }
+  return false;
+}
+// QUALQUER corpo do bot (neutro incluído): o engarrafamento do recuo —
+// o vaivém contra corpo acampado é barulho a cada 2 ticks e é ele que
+// chama ELA para cima do bot parado (t12)
+function npcCorpoPerto(raio) {
+  if (!npcV || npcV.buffer !== w.memory.buffer) npcV = new Uint8Array(w.memory.buffer, w.pfb_debug_npc_ptr(), 16 * 24);
+  for (let i = 0; i < 16; i++) {
+    if (npcV[i * STRIDE] !== 1) continue;
+    const d = Math.max(Math.abs(npcV[i * STRIDE + 2] - stats[3]), Math.abs(npcV[i * STRIDE + 3] - stats[4]));
+    if (d <= raio) return true;
+  }
+  return false;
+}
+// a GUARDA naquele tile exato (o plano desespero não empurra guarda)
+function guardaAt(x, y) {
+  if (!npcV) npcV = new Uint8Array(w.memory.buffer, w.pfb_debug_npc_ptr(), 16 * 24);
+  for (let i = 0; i < 16; i++) {
+    if (npcV[i * 24] === 1 && npcV[i * 24 + 1] === 1 && npcV[i * 24 + 2] === x && npcV[i * 24 + 3] === y) return true;
+  }
+  return false;
+}
+// a briga em curso (caçador st2 ou presa fugindo st3) perto do tile: a
+// caça deles atravessa o mapa — o bot não cruza o meio do fogo cruzado
+function brigaPerto(x, y) {
+  if (!npcV) return false;
+  for (let i = 0; i < 16; i++) {
+    if (npcV[i * STRIDE] !== 1) continue;
+    const st = npcV[i * STRIDE + 5];
+    if (st !== 2 && st !== 3) continue;
+    const d = Math.max(Math.abs(npcV[i * STRIDE + 2] - x), Math.abs(npcV[i * STRIDE + 3] - y));
+    if (d <= 2) return true;
+  }
+  return false;
+}
+function bfsRoute(target, avoid, strict, ignoreNpc) {
   const start = stats[3] + stats[4] * Wd;
-  if (!pass(target)) return null;
+  if (!passT(target)) { console.log(`  bfsN: alvo intransponível tgt${target} wmap${wmap[target].toString(16)}`); return null; }
+  // DIJKSTRA PONDERADO: as exclusões duras selavam o andar inteiro (o bot
+  // passava 85% da vida em rota nula, cego no dodge-espera). Agora a rota
+  // SEMPRE existe: o tile perigoso custa mais (o caminho prefere o desvio
+  // seguro) e o trecho arriscado se paga quando é o único — o passo-a-passo
+  // (stepDanger/dodge) protege a travessia
+  const dist = new Int32Array(Wd * Hd).fill(99999);
   const prev = new Int32Array(Wd * Hd).fill(-1);
-  const q = [start]; prev[start] = start;
+  const buckets = [];
+  dist[start] = 0; prev[start] = start;
+  (buckets[0] = buckets[0] || []).push(start);
+  const alvoX = target % Wd, alvoY = (target / Wd) | 0;
   let reached = false;
-  for (let qh = 0; qh < q.length && !reached; qh++) {
-    const c = q[qh];
-    if (c === target) { reached = true; break; }
-    const cx = c % Wd, cy = (c / Wd) | 0;
-    for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
-      if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
-      const ni = ny * Wd + nx;
-      if (prev[ni] !== -1 || !pass(ni)) continue;
-      if (!stepOk(ni, target)) continue; // não atravessar portais por acidente
-      if (avoid && danger(nx, ny)) continue;
-      prev[ni] = c; q.push(ni);
+  for (let c = 0; c < buckets.length && !reached; c++) {
+    const bucket = buckets[c];
+    if (!bucket) continue;
+    for (let bi = 0; bi < bucket.length; bi++) {
+      const cur = bucket[bi];
+      if (dist[cur] < c) continue; // re-empurrado com custo melhor depois
+      if (cur === target) { reached = true; break; }
+      const cx = cur % Wd, cy = (cur / Wd) | 0;
+      for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+        if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
+        const ni = ny * Wd + nx;
+        if (!passT(ni)) continue;
+        // a guarda NÃO é mais impassável: acampada no único corredor ela
+        // matava a rota (3819 nulls!). No plano ela custa brutal — o
+        // encontro real é do passo-a-passo (bump/recuo/dodge)
+        if (nx === stats[5] && ny === stats[6]) continue; // o corpo DELA é parede (bumpar é morte)
+        if (!stepOk(ni, target)) continue;
+        let custo = 1;
+        if (guardaAt(nx, ny)) custo += 200; // a guarda acampada: o plano desvia; cruzar só sem alternativa
+        if (avoid) {
+          // a guarda (e qualquer grupo NA CAÇA do bot) é parede no PLANO:
+          // bumpar guarda é o aço dela na cara (3 toques = morte). O plano
+          // desvia; sem caminho, a espera é honesta — a caça deles anda
+          if (npcV) for (let i = 0; i < 16; i++) {
+            if (npcV[i * STRIDE] !== 1) continue;
+            if (npcV[i * STRIDE + 2] !== nx || npcV[i * STRIDE + 3] !== ny) continue;
+            if (npcV[i * STRIDE + 1] === 1 || npcV[i * STRIDE + 5] === 2) { custo = 99999; break; }
+            custo += 80; // o corpo neutro também engarrafa: o plano prefere contornar
+          }
+        }
+        if (avoid) {
+          // a chegada ao alvo (cheb 4) não paga os sobrepreços: a coroa
+          // nasce no covil — a travessia final é o jogo da espera
+          const chegada = ni === target || (Math.abs(nx - alvoX) <= 4 && Math.abs(ny - alvoY) <= 4);
+          if (!chegada) {
+            // NO COVIL (d8) as penalidades são baratas: o desvio longo deixa
+            // RASTRO — o cheiro é o farol dela, tempo é o que mata; o
+            // assalto rápido atravessa e o passo-a-passo protege
+            const fator = stats[2] >= 8 ? 0.25 : 1;
+            const dEla = Math.max(Math.abs(stats[5] - nx), Math.abs(stats[6] - ny));
+            // a ela viva custa CARO: com o senhorio andando de verdade, o
+            // plano que atravessa o cone dela vira o dance eterno (t1: 1971
+            // dodges, 3 passos de rota) — o desvio longo é o barato
+            if (danger(nx, ny)) custo += 300 * fator;           // o cone do olhar dela
+            else if (dEla <= gazeR() + 1) custo += 40 * fator;  // a vizinhança do corpo dela
+            else if (dEla <= gazeR() + 3) custo += 12 * fator;  // a folga curta
+            // o ALVO DA FAREJADA dela (o RT): para onde ela VAI — o plano
+            // que atravessa a região que ela vai varrer dança na chegada
+            if (stats[7] === 1) {
+              const av = new DataView(w.memory.buffer, w.pfb_debug_ai(), 36);
+              const rtX = av.getUint32(4, true), rtY = av.getUint32(8, true);
+              if (rtX < Wd && rtY < Hd && (rtX !== 0 || rtY !== 0)) {
+                const dRt = Math.max(Math.abs(rtX - nx), Math.abs(rtY - ny));
+                if (dRt <= 3) custo += 300 * fator;
+                else if (dRt <= 5) custo += 80 * fator;
+              }
+            }
+            if (guardaLOS(nx, ny)) custo += 300 * fator;        // a vista da guarda (a caça que não se vence andando)
+            if (brigaPerto(nx, ny)) custo += 30 * fator;        // o meio do fogo cruzado
+          }
+        }
+        if (strict && (wmap[ni] === 0xAA || wmap[ni] === 0xA2)) custo += 15;
+        const nc2 = c + custo;
+        if (nc2 < dist[ni]) {
+          dist[ni] = nc2; prev[ni] = cur;
+          (buckets[nc2] = buckets[nc2] || []).push(ni);
+        }
+      }
     }
   }
-  if (!reached) return null;
+  if (!reached) { console.log(`  bfsN: sem alcance tgt${target} de${stats[3]},${stats[4]} d${stats[2]}`); return null; }
   const cells = [];
   let c = target;
   while (c !== start) { cells.push(c); c = prev[c]; }
@@ -792,40 +1034,162 @@ function dirBit(d) {
 }
 const dirTo = (from, to) => dirBit({ dx: (to % Wd) - (from % Wd), dy: ((to / Wd) | 0) - ((from / Wd) | 0) });
 
-// esquiva geométrica: foge no eixo de afastamento; eixo travado evita zigzag
-let fleeAxisWasX = null;
-function dodge(target) {
-  const bx = stats[5], by = stats[6], px = stats[3], py = stats[4];
-  const dxs = px - bx;
-  const dys = py - by;
-  const sx = dxs === 0 ? 0 : Math.sign(dxs);
-  const sy = dys === 0 ? 0 : Math.sign(dys);
-  const domX = Math.abs(dxs) >= Math.abs(dys);
-  const prefX = fleeAxisWasX === null ? domX : fleeAxisWasX;
+// esquiva geométrica: o passo que quebra a LOS dela (o olhar mata a cheb 4
+// COM LOS) e, entre os que quebram, maximiza a MENOR distância às ameaças
+// — com compromisso de direção (a esquiva que oscila ↑↓↑↓ é um alvo parado)
+let lastDodge = null;
+// flee=true: caçado, o ladrão CORRE — o compromisso é DURO (trocar de
+// direção a cada passo dança no lugar e o caçador fecha) e o raio de
+// guarda (cheb 2) não veta o passo de fuga; só não pisa em corpo
+function npcAt2(x, y) {
+  if (!npcV) return false;
+  for (let i = 0; i < 16; i++) {
+    if (npcV[i * STRIDE] !== 1) continue;
+    if (npcV[i * STRIDE + 2] === x && npcV[i * STRIDE + 3] === y) return true;
+  }
+  return false;
+}
+function dodgeFrom(target, threats, flee = false) {
+  const px = stats[3], py = stats[4];
   const walk = (dx, dy) => {
     const nx = px + dx, ny = py + dy;
     if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) return false;
     const ni = ny * Wd + nx;
-    return pass(ni) && stepOk(ni, target);
+    return pass(ni) && stepOk(ni, target) && !npcAt2(nx, ny) && (flee || !guardaNear(nx, ny));
   };
   const opts = [];
-  if (sx !== 0) opts.push([sx, 0]);
-  if (sy !== 0) opts.push([0, sy]);
-  if (sx === 0) { opts.push([1, 0]); opts.push([-1, 0]); } // mesma coluna: lateral
-  if (sy === 0) { opts.push([0, 1]); opts.push([0, -1]); } // mesma linha: lateral
-  if (prefX) opts.reverse();
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (walk(dx, dy)) opts.push([dx, dy]);
+  if (opts.length === 0) { lastDodge = null; return null; }
+  let best = null, bestScore = -Infinity;
+  let dodo = null, dodoScore = -Infinity;
   for (const [dx, dy] of opts) {
-    if (walk(dx, dy)) {
-      fleeAxisWasX = dy === 0;
-      return { dx, dy };
+    const nx = px + dx, ny = py + dy;
+    const p = w.pfb_debug_probe(nx, ny);
+    let score = (p & 2) !== 0 ? 0 : 1000; // quebrou a vista dela?
+    let dmin = Infinity;
+    for (const [tx, ty] of threats) dmin = Math.min(dmin, Math.max(Math.abs(nx - tx), Math.abs(ny - ty)));
+    score += dmin;
+    // o esconderijo chamando: o escombro FORA do olho dela, no ALCANCE do
+    // dash (2 tiles em linha — o dash pousa NELE; a 1 tile o dash salta a
+    // toca): imóvel nele ela quase não vê (sight 1)
+    const dashAlvo = (nx === px && Math.abs(ny - py) === 2) || (ny === py && Math.abs(nx - px) === 2);
+    if (dashAlvo && wmap[ny * Wd + nx] === 0x25 && (p & 2) === 0) score += 400;
+    if (lastDodge && dx === lastDodge.dx && dy === lastDodge.dy) {
+      dodo = { dx, dy };
+      dodoScore = score;
+      score += 2; // o compromisso de sempre: a esquiva que oscila ↑↓↑↓ é um alvo parado
     }
+    if (score > bestScore) { bestScore = score; best = { dx, dy }; }
   }
-  return null; // os dois eixos travados: imóvel
+  // em fuga o compromisso dura ENQUANTO a direção guardada não fica pior
+  // que a melhor por mais de 1 — o commit cego andou de frente para ela
+  if (flee && dodo && dodoScore >= bestScore - 1) { lastDodge = dodo; return dodo; }
+  lastDodge = best;
+  return best;
+}
+
+// fuga em linha: a direção que maximiza a DISTÂNCIA DE ROTA do corpo dela
+var desvio = false, desvioTarget = -1;
+// (BFS a partir dele — paredes importam, chebyshev mente em corredor).
+// O dodge que não quebra a vista dança no lugar e a fechada ganha: o
+// honesto é afastar de verdade e quebrar a vista na primeira dobra
+function escapeFrom(target, tx, ty) {
+  const D = bfsFill({ x: tx, y: ty });
+  const px = stats[3], py = stats[4];
+  const dcur = D[py * Wd + px];
+  let best = null, bestD = dcur;
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+    const nx = px + dx, ny = py + dy;
+    if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
+    const ni = ny * Wd + nx;
+    if (!pass(ni) || !stepOk(ni, target) || npcAt2(nx, ny)) continue;
+    if (D[ni] <= bestD) continue;
+    // o BECO mente: o fundo do beco é o tile mais longe do caçador e é
+    // onde a fuga morre — o onward (saídas do tile) pesa no score. E o
+    // CEGO dela pesa mais que tudo: fugir para dentro do olho dela
+    // renova a caça (o alvo estático só vale fora da vista)
+    let onward = 0;
+    for (const [ox, oy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const mx = nx + ox, my = ny + oy;
+      if (mx < 0 || my < 0 || mx >= Wd || my >= Hd) continue;
+      if (pass(my * Wd + mx) && !npcAt2(mx, my)) onward++;
+    }
+    const cego = (w.pfb_debug_probe(nx, ny) & 2) === 0 ? 100 : 0;
+    // o dash pousa a 2 tiles: o pouso não pode ser em corpo nem em parede
+    // (o dash engolido não abre nada — e bumpar guarda é o aço na cara)
+    let dashOK = true;
+    const lx = px + dx * 2, ly = py + dy * 2;
+    if (lx >= 0 && ly >= 0 && lx < Wd && ly < Hd)
+      dashOK = pass(ly * Wd + lx) && !npcAt2(lx, ly);
+    const nota = D[ni] + onward * 2 + cego;
+    if (nota <= bestD) continue;
+    bestD = nota; best = { dx, dy, dashOK };
+  }
+  if (!best) return null;
+  return best;
+}
+
+// o NPC hostil mais perto do bot: a guarda é periga SEMPRE (o aço na
+// adjacency), qualquer grupo CAÇANDO também — a espera do bot não vigia
+// nada disso (t3: ele esperou parado o corte triplo da guarda)
+function npcPerto(raio) {
+  if (!npcV) return null;
+  for (let i = 0; i < 16; i++) {
+    if (npcV[i * STRIDE] !== 1) continue;
+    const hostil = npcV[i * STRIDE + 1] === 1 || npcV[i * STRIDE + 5] === 2;
+    if (!hostil) continue;
+    const d = Math.max(Math.abs(npcV[i * STRIDE + 2] - stats[3]), Math.abs(npcV[i * STRIDE + 3] - stats[4]));
+    if (d <= raio) return i;
+  }
+  return null;
+}
+
+// a farejada DELE na minha área: o RT dela (AI_DBG[1]/[2]) a <= 4 do bot —
+// ela está INVESTindo para cá (o helper serve aos ramos sem rota, que
+// rodam antes do cálculo do fluxo principal)
+function farejadaAquiG() {
+  if (stats[7] !== 1) return false;
+  const av = new DataView(w.memory.buffer, w.pfb_debug_ai(), 36);
+  const rtX = av.getUint32(4, true), rtY = av.getUint32(8, true);
+  if (rtX >= Wd || rtY >= Hd || (rtX === 0 && rtY === 0)) return false;
+  return Math.max(Math.abs(rtX - stats[3]), Math.abs(rtY - stats[4])) <= 4;
+}
+
+// A FUGA EM LINHA (usada pelos ramos SEM ROTA, onde a escada não passa):
+// afasta de verdade na direção que maximiza a distância de ROTA do corpo
+// dela. O dash coleira ela no tile exato (r15) e por isso o burst tem
+// teto (gazeR+4); fora do alcance dela, rastejo — o alvo estático decai
+var fugaAtiva = false;
+var elaChebF = 99;
+var fugaPrevPos = -1;
+var elaChebL = 99; // o fechamento dela visto pela escada
+function tenteFuga(target) {
+  const basCheb = Math.max(Math.abs(stats[5] - stats[3]), Math.abs(stats[6] - stats[4]));
+  if (stats[0] !== 1 || stats[8] === 1 || stats[7] === 2) { fugaAtiva = false; return null; }
+  const fecha = basCheb < elaChebF;
+  elaChebF = basCheb;
+  if (basCheb > gazeR() + 4) { fugaAtiva = false; return null; }
+  // o dash engolido pela parede não abre nada: dois ticks de fuga parada
+  // no mesmo lugar, o ramo devolve o controle (o dodge tenta a dobra)
+  if (fugaAtiva && fugaPrevPos === stats[3] + stats[4] * Wd) { fugaAtiva = false; return null; }
+  fugaPrevPos = stats[3] + stats[4] * Wd;
+  const quero = basCheb <= gazeR() + 3 && (farejadaAquiG() || fecha);
+  if (!quero && !fugaAtiva) return null;
+  const es = escapeFrom(target, stats[5], stats[6]);
+  if (!es) { fugaAtiva = false; return null; }
+  fugaAtiva = true;
+  // FUGA É DASH: o r15 coleira ela no tile exato, mas o dash anda 2 tiles
+  // contra o passo e meio dela — a distância abre e o burst TERMINA
+  // (cheb > gazeR+4). O rastejo da fuga empata com ela e morre na dobra.
+  // Pouso em corpo/parede: o dash vira rastejo
+  return dirBit(es) | (es.dashOK && basCheb <= gazeR() + 4 ? 64 : 32);
 }
 
 wmap = new Uint8Array(w.memory.buffer, wmap.byteOffset, wmap.length); // re-sincroniza
 
 let playthroughOK = false, attempts = 0, deathReasons = {};
+var curBranco = '?'; // o ramo que decidiu o passo do tique (log t6/T8/C)
+const brCount = { plano: 0, dodge: 0, rota: 0, plFail: 0, espera: 0, recuo: 0, cong: 0, passagem: 0, toca: 0, fuga: 0, cacada: 0, olhar: 0, esquivar: 0 };
 // decoração por andar: masmorra (grades '|' e caveiras '¥', poças rasas no d3)
 // e BOCARRA (corpos '¶', caveiras '¥' e água '=' do acervo — contadas só a
 // partir do andar 6, pois a própria masmorra usa '¥' nas celas)
@@ -835,9 +1199,15 @@ while (attempts < 40 && !playthroughOK) {
   attempts++;
   w.pfb_new_game(1000 + attempts * 7919);
   let steps = 0; let won = false;
-  let route = null, rIdx = 0, lastTarget = -1, recalcAt = 0;
-  fleeAxisWasX = null;
-  while (steps < 9000 && stats[0] === 1) {
+  let route = null, rIdx = 0, lastTarget = -1, recalcAt = 0, espera = 0, planoFail = 0, lastMv = 0, semPasso = 0, recuoTick = -999, congelados = 0;
+  lastDodge = null;
+  let elaPrevD = 99;
+  let elaPreso = 0; // o prazo do dance: dodges consecutivos sem quebrar a vista
+  desvio = false; desvioTarget = -1;
+  let cacouAte = -99; // o fim da última caça: o cheiro dela ainda está fresco
+  let posCoroaPrev = -1; // o passo anterior do portador: o dash preso não repete
+  let recuoCount = 0; // os ciclos de recuo: o corpo acampado pede paciência
+  while (steps < 24000 && stats[0] === 1) {
     ensureViews(); // dims/views do andar atual (pode ter descido/subido no tick anterior)
     if (stats[2] !== lastDepth) {
       lastDepth = stats[2];
@@ -858,6 +1228,14 @@ while (attempts < 40 && !playthroughOK) {
     if (stats[8] === 1) target = findTile(0x3C);       // com coroa: sempre '<'
     else if (stats[2] < 8) target = findTile(0x3E);    // sem coroa: desce (8 andares)
     else target = findTile(0xA7);                      // andar 8: a coroa no acervo
+    // o DESVIO: o dance que não quebra a vista prendeu a tentativa — o
+    // objetivo vira o tile andável mais LONGE do corpo dela e volta a ser
+    // o de verdade quando o alcance esvazia (ou o desvio chega)
+    if (desvio && stats[8] !== 1 && desvioTarget >= 0) {
+      target = desvioTarget;
+      const dDes = Math.max(Math.abs(stats[5] - stats[3]), Math.abs(stats[6] - stats[4]));
+      if (dDes > gazeR() + 6 || stats[3] + stats[4] * Wd === desvioTarget) desvio = false;
+    }
     if (target < 0) break;
 
     const pos0 = stats[3] + stats[4] * Wd;
@@ -876,42 +1254,391 @@ while (attempts < 40 && !playthroughOK) {
       }
       if (!stepped) break;
       pump();
-      if (stats[0] !== 1) break;
+      if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
       if (stats[0] === 3) { won = true; break; }
       continue;
     }
 
     // (re)planeja periodicamente — o basilisco anda
-    if (target !== lastTarget || steps >= recalcAt || route === null) {
+    // COM A COROA a caça dela é homing (o farol): a rota da subida
+    // re-planeia A CADA PASSO (o plano de 6 envelhece 12 tiles do passo dela)
+    if (target !== lastTarget || steps >= recalcAt || route === null || stats[8] === 1) {
       dangerMemo = new Array(Wd * Hd);
-      route = bfsRoute(target, true) || bfsRoute(target, false);
+      guardMemo = new Array(Wd * Hd);
+      // dois planos seguros: strict (sem ¢/ª) e avoid (o perigo de sempre).
+      // SEM rota segura: espera a patrulha passar (ela anda — a boca não é
+      // atravessada) e só no prazo desesperado segue o plano cru
+      route = bfsRoute(target, true, true) || bfsRoute(target, true, false);
+      if (route === null) {
+        planoFail++;
+        bcount('plFail');
+        if (planoFail <= 8) {
+          elaPreso++; // a espera sem plano também prende
+          // ELA FECHANDO sem plano: a espera ativa é alvo parado — a fuga
+          // em linha fala antes do dance de espera
+          const fugaPF = tenteFuga(target);
+          if (fugaPF !== null) {
+            w.pfb_step(fugaPF); pump();
+            if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+            if (stats[0] === 3) { won = true; break; }
+            continue;
+          }
+          // espera ATIVA: em tile exposto, dá o passo que quebra a LOS
+          // primeiro; em engarrafamento de corpo, RECUA (o corpo solto
+          // wandera e o corredor abre); só fica parado em tile seguro
+          const p = w.pfb_debug_probe(stats[3], stats[4]);
+          // a guarda (ou caçador) no alcance do aço: a espera aqui é o
+          // boneco de treino (t3: o corte triplo chegou sobre a espera).
+          // Sai do lugar AGORA — o dodge com o corpo deles como ameaça
+          const gp = npcPerto(3);
+          if (gp !== null) {
+            const dg = dodgeFrom(target, [[npcV[gp * STRIDE + 2], npcV[gp * STRIDE + 3]]], true);
+            w.pfb_step(dg ? dirBit(dg) : 0); pump();
+            if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+            if (stats[0] === 3) { won = true; break; }
+            continue;
+          }
+          // a espera muda de dono: não é "estou exposto?" — é "ela está
+          // perto?" (gazeR + 2). Perto, afasta-se MESMO sem LOS (o passo
+          // dela abre a linha e mata no mesmo tick); longe, espera
+          const elaChegadaPerto = Math.max(Math.abs(stats[5] - stats[3]), Math.abs(stats[6] - stats[4])) <= gazeR() + 2;
+          if (elaChegadaPerto || ((p & 2) !== 0 && (p >> 2) <= 9) || (p >> 2) <= 3) {
+            const dg = dodgeFrom(target, [[stats[5], stats[6]]], elaChegadaPerto);
+            // o olhar vivo não se vence a 1 passo/tick: correr rompe o alcance
+            w.pfb_step(dg ? (dirBit(dg) | (gazeVivoAqui() ? 64 : 0)) : 0); pump();
+          } else if (espera > 0 && espera % 3 === 0 && lastMv !== 0) {
+            w.pfb_step(({ 1: 2, 2: 1, 4: 8, 8: 4 })[lastMv] || 0); pump(); // o passo de trás
+          } else {
+            w.pfb_step(0); pump();
+          }
+          if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+          if (stats[0] === 3) { won = true; break; }
+          continue;
+        }
+        planoFail = 0;
+        route = bfsRoute(target, false, false, true); // desespero: empurra o corpo
+      } else {
+        planoFail = 0;
+      }
       rIdx = 0;
       lastTarget = target;
       recalcAt = steps + 6;
     }
-    if (route === null || route.length === 0) break;
+    if (route === null || route.length === 0) {
+      // rota impossível AGORA: um corpo (NPC) acampa no caminho — espera o
+      // ofício andar (a patrulha deles é 1 tile a 2 ticks), re-planeja, e
+      // desiste só depois de um prazo honesto
+      espera++;
+      elaPreso++; // o engarrafamento também prende: o desvio conta o prazo
+      // ELA FECHANDO sem rota: a espera é alvo parado — a fuga em linha
+      // fala antes do dance (tenteFuga acende no fechamento dela)
+      const fugaNR = tenteFuga(target);
+      if (fugaNR !== null) {
+        w.pfb_step(fugaNR); pump();
+        if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+        if (stats[0] === 3) { won = true; break; }
+        continue;
+      }
+      // a guarda (ou caçador) chegando sobre a espera sem rota: sai do
+      // lugar — a espera deles não tem prazo (o aço não negocia)
+      const gpNR = npcPerto(3);
+      if (gpNR !== null) {
+        const dg = dodgeFrom(target, [[npcV[gpNR * STRIDE + 2], npcV[gpNR * STRIDE + 3]]], true);
+        w.pfb_step(dg ? dirBit(dg) : 0); pump();
+        if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+        if (stats[0] === 3) { won = true; break; }
+        continue;
+      }
+      // o prazo de espera: 20 ticks engoliam tentativas vivas — os corpos
+      // wandera e a rota abre; com a espera agora cega ao olhar dela (o
+      // dodge rompe), esperar é barato. O teto alto só guarda o travado
+      if (espera > 200) { console.log(`  DESISTE t${attempts} d${stats[2]} pl${stats[3]},${stats[4]}`); break; }
+      route = null; // re-planeja no próximo tick
+      if (gazeVivoAqui()) {
+        const dge = dodgeFrom(target, [[stats[5], stats[6]]]);
+        w.pfb_step(dge ? (dirBit(dge) | 64) : 0); pump();
+      } else {
+        w.pfb_step(0); pump();
+      }
+      if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+      if (stats[0] === 3) { won = true; break; }
+      continue;
+    }
     const pos = stats[3] + stats[4] * Wd;
     if (pos === route[rIdx]) rIdx++;
     if (rIdx >= route.length) break;
     const nxt = route[rIdx];
+    espera = 0; // andou: o prazo de espera recomeça
 
     const basDist = w.pfb_debug_probe(stats[3], stats[4]) >> 2;
+    const posTile = stats[3] + stats[4] * Wd;
+    // ---- O PORTÃO DAS COSTAS (a oportunidade natural): uma guarda ADJACENTE
+    // de costas para o bot é o golpe do estilete — morre de uma vez (ITENS §2).
+    // Sem abordagem e sem espera: o ciclo de caça do bot não se abre em duelo
+    if (npcV) {
+      for (let i = 0; i < 16; i++) {
+        if (npcV[i * STRIDE] !== 1 || npcV[i * STRIDE + 1] !== 1) continue;
+        const gx = npcV[i * STRIDE + 2], gy = npcV[i * STRIDE + 3];
+        if (Math.max(Math.abs(gx - stats[3]), Math.abs(gy - stats[4])) !== 1) continue;
+        if (npcV[i * STRIDE + 5] === 2) continue;
+        const gd = npcV[i * STRIDE + 6];
+        const fdx = gd === 2 ? -1 : gd === 3 ? 1 : 0;
+        const fdy = gd === 0 ? -1 : gd === 1 ? 1 : 0;
+        if (gx - stats[3] === fdx && gy - stats[4] === fdy) {
+          const swing = gd === 0 ? 1 : gd === 1 ? 2 : gd === 2 ? 4 : 8;
+          w.pfb_step(swing); pump(); // vira para o costas (o passo é bloqueado)
+          if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+          if (stats[0] === 3) { won = true; break; }
+          if (stats[3] + stats[4] * Wd === posTile) {
+            w.pfb_step(128); pump(); // o golpe nas costas
+            if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+            if (stats[0] === 3) { won = true; break; }
+          }
+          break;
+        }
+      }
+    }
     const hunted = stats[7] === 2;
-    const stepP = w.pfb_debug_probe(nxt % Wd, (nxt / Wd) | 0);
-    const stepDanger = (stepP & 2) !== 0 && (stepP >> 2) <= 8;
+    const basCheb = Math.max(Math.abs(stats[5] - stats[3]), Math.abs(stats[6] - stats[4]));
+    // o prazo do sequestro: 40 ticks sem andar de rota é a zona dela colada
+    // no caminho — o desvio fala (o objetivo vira o tile andável mais LONGE
+    // do corpo dela; o de verdade volta quando o alcance esvazia)
+    if (elaPreso > 40 && stats[8] !== 1) {
+      const Des = bfsFill({ x: stats[5], y: stats[6] });
+      let bestT = -1, bestD = -1;
+      for (let i = 0; i < Wd * Hd; i++) {
+        if (!passT(i)) continue;
+        if (Des[i] > bestD) { bestD = Des[i]; bestT = i; }
+      }
+      if (bestT >= 0) { desvio = true; desvioTarget = bestT; }
+      elaPreso = 0;
+    }
+    // COM A COROA o esconderijo muda de dono: o farol entrega o cheiro —
+    // MAS o RT esconde o portador IMÓVEL na sombra/escombro (o smell APAGA
+    // e ela perde o rastro: "esconder salva", basilisk.rs). No chão aberto
+    // ou no corredor o congelar entrega o corpo pelo cheiro
+    if (stats[8] === 1) {
+      const t8 = wmap[posTile];
+      if ((t8 === 0x25 || t8 === 0x2C) && basCheb > 3) {
+        congelados++;
+        // o teto do esconderijo: 90 ticks escondido — o cheiro apaga, mas a
+        // ronda dela volta ao lugar; escondido eterno é morte agendada
+        if (congelados <= 90) {
+          curBranco = 'cong'; bcount('cong');
+          w.pfb_step(0); pump();
+          if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+          if (stats[0] === 3) { won = true; break; }
+          continue;
+        }
+        congelados = 0; // o teto: o cheiro renasce, a corrida de novo
+      } else congelados = 0;
+    }
+    // a espera do POUSO: o tile À FRENTE no cone dela (a coroa que nasce ao
+    // lado do corpo, a escada vigiada) bloqueia o passo PARA SEMPRE (t11:
+    // 23k dodges a 1 passo da coroa) — o honesto é esperar o cone sair: a
+    // farejada expira (INV_T), a patrulha leva o olho embora. Um passo no
+    // cone é o olhar que não negocia. Na COROA o ramo dela assume
+    const alvoCego = (() => {
+      const p2 = w.pfb_debug_probe(nxt % Wd, (nxt / Wd) | 0);
+      return (p2 & 2) !== 0 && (p2 >> 8) !== 0 && (p2 >> 2) <= gazeR() + 1;
+    })();
+    if (alvoCego && stats[8] !== 1 && nxt === target) {
+      // o alvo de verdade vigiado: a paciência É a jogada (o desvio não
+      // fala — fugir da coroa e voltar é o pêndulo que nunca alinha)
+      congelados++;
+      if (congelados <= 1200) {
+        w.pfb_step(0); pump();
+        if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+        if (stats[0] === 3) { won = true; break; }
+        continue;
+      }
+      congelados = 0; // o teto: o pêndulo vale mais que a eternidade parada
+    }
+    // tile À FRENTE vigiado (rota): um passo lá é morte certa — espera o
+    // cone sair; o sequestro conta no elaPreso (o desvio desencalha)
+    if (alvoCego && stats[8] !== 1) {
+      elaPreso++;
+      w.pfb_step(0); pump();
+      if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+      if (stats[0] === 3) { won = true; break; }
+      continue;
+    }
 
+    // ---- A ESCADA (a política única: cada degrau é uma morte mais lenta) ----
+    // Tudo que não é dash é RASTEJO (bit 32): o passo cru é r5 — a coleira
+    // que re-acordava ela para cima do bot a cada andar em patrulha (t12).
+    // O rastejo é r1 (ninguém ouve) e anda 1 a cada 2 ticks: empata com a
+    // caça dela (1/2) e VENCE a investida (1/2-4) e a patrulha (1/2-6).
+    // Os alvos de caça são ESTÁTICOS (o tile onde a vista/som quebrou):
+    // sair da região com silêncio é o fim natural de toda caçada.
     let mvBit;
-    if ((hunted && basDist <= 9) || stepDanger) {
-      const dg = dodge(target);
-      mvBit = dg ? dirBit(dg) : dirTo(pos, nxt); // sem saída: segue o plano
+    const g3 = gazeVivoAqui();
+    const fechaL = basCheb < elaChebL; // ela fechou neste tick (o rastro da escada)
+    elaChebL = basCheb;
+    // o caçador da casa mais perto (estado de caça OU alvo no ladrão)
+    const cacador = (() => {
+      if (!npcV) return null;
+      let bx = -1, by = -1, bd = 99;
+      for (let i = 0; i < 16; i++) {
+        if (npcV[i * STRIDE] !== 1) continue;
+        if (npcV[i * STRIDE + 5] !== 2 && npcV[i * STRIDE + 8] !== 1) continue;
+        const d = Math.max(Math.abs(npcV[i * STRIDE + 2] - stats[3]), Math.abs(npcV[i * STRIDE + 3] - stats[4]));
+        if (d < bd) { bd = d; bx = npcV[i * STRIDE + 2]; by = npcV[i * STRIDE + 3]; }
+      }
+      return bd <= 12 ? { x: bx, y: by, d: bd } : null;
+    })();
+    // a vista DELE sobre mim: 6 na terra clara, 3 na sombra/escombro
+    const escuro = wmap[posTile] === 0x25 || wmap[posTile] === 0x2C;
+    const cacadorVe = cacador !== null && cacador.d <= (escuro ? 3 : 6)
+      && losJS(cacador.x, cacador.y, stats[3], stats[4]);
+    if (g3) {
+      // GRAU 3: o olhar não negocia — quebrar LOS+cone AGORA em dash
+      curBranco = 'olhar'; bcount('olhar'); elaPreso++;
+      const dg = dodgeFrom(target, [[stats[5], stats[6]]], true);
+      if (dg) mvBit = dirBit(dg) | 64;
+      else {
+        const es = escapeFrom(target, stats[5], stats[6]);
+        mvBit = es ? (dirBit(es) | (es.dashOK ? 64 : 32)) : (dirTo(pos, nxt) | 64);
+      }
+    } else if (stats[8] === 1) {
+      // A VOLTA DA COROA: a caça do farol não se dança (o dodge eterno era
+      // 23000 passos no lugar) — dash por segmento reto; a curva é passo
+      // (o dash salta o waypoint e o bot quica)
+      curBranco = 'coroa'; bcount('rota'); elaPreso = 0;
+      const retoC = (() => {
+        if (rIdx + 1 >= route.length) return false;
+        const a = route[rIdx], b = route[rIdx + 1];
+        const ax = a % Wd, ay = (a / Wd) | 0, bx = b % Wd, by = (b / Wd) | 0;
+        return (ax === bx && bx === (pos % Wd)) || (ay === by && by === ((pos / Wd) | 0));
+      })();
+      // o dash PRESO (o passo anterior foi dash na mesma direção e o bot
+      // não andou — a parede atrás do waypoint engole os 2 tiles): o passo
+      // simples pousa NO waypoint e a rota respira
+      const dirC = dirTo(pos, nxt);
+      const dashPreso = posCoroaPrev === pos && (lastMv & 64) !== 0 && (lastMv & 7) === dirC;
+      mvBit = dirC | ((retoC && !isStair(nxt) && !dashPreso) ? 64 : 32);
+      posCoroaPrev = pos;
+    } else if (cacador && (cacador.d <= 2 || cacadorVe)) {
+      // GRAU 2b: o aço da casa — sair do OLHO DELE em dash. Quebrou a
+      // vista: o alvo deles congela no tile onde quebrou e NPC_HUNT_T (24)
+      // expira sem renovação — a casa volta a patrulhar
+      curBranco = 'cacada'; bcount('cacada'); elaPreso++;
+      const esG = escapeFrom(target, cacador.x, cacador.y);
+      mvBit = esG ? (dirBit(esG) | (esG.dashOK ? 64 : 32)) : 0;
+    } else if (hunted) {
+      // GRAU 2: ELA caçando com a vista quebrada (g3 falso): o rastro dela
+      // é o tile onde ela te viu por último — estático. Rastejar para fora
+      // dele: chegando lá, fareja 10, expira, patrulha LONGE de você
+      curBranco = 'tocar'; bcount('tocar'); elaPreso++;
+      const es = escapeFrom(target, stats[5], stats[6]);
+      mvBit = es ? (dirBit(es) | 32) : 0;
+    } else if ((farejadaAquiG() || (stats[7] === 1 && fechaL)) && basCheb <= gazeR() + 3) {
+      // GRAU 1: farejada VINDO para a minha área (o alvo dela perto de mim
+      // OU ela fechando sobre mim) — sair da região ANTES: o alvo dela é a
+      // sala onde o som nasceu (estático). O rastejo não renova o alvo (r1)
+      // e vence a investida em velocidade
+      curBranco = 'esquivar'; bcount('esquivar'); elaPreso++;
+      const es = escapeFrom(target, stats[5], stats[6]);
+      mvBit = es ? (dirBit(es) | 32) : 0;
+    } else if (cacador) {
+      // a casa caçando sem vista: rastejo para fora do last-known deles —
+      // o prazo de 24 faz o resto
+      curBranco = 'esquivar'; bcount('esquivar'); elaPreso++;
+      const es = escapeFrom(target, cacador.x, cacador.y);
+      mvBit = es ? (dirBit(es) | 32) : 0;
     } else {
-      mvBit = dirTo(pos, nxt);
+      // GRAU 0: a rota em RASTEJO — o passo cru era a coleira inteira
+      curBranco = 'rota'; bcount('rota'); elaPreso = 0; recuoCount = 0;
+      mvBit = dirTo(pos, nxt) | 32;
+    }
+    if (attempts === 19 && stats[8] === 1) {
+      const gv = gazeVivoAqui() ? 1 : 0;
+      console.log(`  C t19 pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]} mv${mvBit} BST${stats[7]} gv${gv} s${steps} br${curBranco} d${stats[2]}`);
+    } else if ((attempts === 18 || attempts === 19) && stats[2] === 8 && route) {
+      const rp = route.slice(rIdx, rIdx + 4).map((t) => `${t % Wd},${(t / Wd) | 0}`).join('>');
+      console.log(`  T8 t${attempts} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]} BST${stats[7]} mv${mvBit} s${steps} br${curBranco} nx[${rp}] bag${stats[22]}`);
+    } else if ((attempts === 18 || attempts === 19) && stats[2] === 8) {
+      console.log(`  T8 t${attempts} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]} BST${stats[7]} mv${mvBit} s${steps} br${curBranco} rtN bag${stats[22]}`);
+    }
+    if (attempts === 6 && stats[2] === 1) {
+      const gv = gazeVivoAqui() ? 1 : 0;
+      let rp = 'N';
+      if (route) rp = route.slice(rIdx, rIdx + 3).map((t) => `${t % Wd},${(t / Wd) | 0}`).join('>');
+      console.log(`  t6 pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]} mv${mvBit} BST${stats[7]} gv${gv} s${steps} br${curBranco} nx[${rp}]`);
+    } else if (false && attempts === 6 && stats[2] === 1 && route) {
+      const rp = route.slice(rIdx, rIdx + 4).map((t) => `${t % Wd},${(t / Wd) | 0}`).join('>');
+      console.log(`  t6 pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]} mv${mvBit} BST${stats[7]} s${steps} br${curBranco} nx[${rp}]`);
+    } else if (attempts === 6 && stats[2] === 1) {
+      console.log(`  t6 pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]} mv${mvBit} BST${stats[7]} s${steps} br${curBranco} rtN`);
     }
     w.pfb_step(mvBit);
+    lastMv = mvBit;
     pump();
-    if (stats[0] === 2) { deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+    if (stats[3] + stats[4] * Wd === pos) {
+      // o tick mudo do RASTEJO (anda a cada 2) não é bloqueio — preso de
+      // verdade é quem não anda no ciclo inteiro do meio-passo
+      semPasso++;
+    } else semPasso = 0;
+    if (semPasso >= 3) {
+      semPasso = 0;
+        // o recuo volta 2 tiles (um só re-bloqueia o corpo no mesmo lugar):
+        // a folga é o que deixa o ofício wandera para fora do caminho
+        const oppo = ({ 1: 2, 2: 1, 4: 8, 8: 4 })[lastMv] || 0;
+        for (let k = 0; k < 2 && stats[0] === 1; k++) {
+          w.pfb_step(oppo | 32); pump();
+        }
+        route = null;
+        recuoTick = nowTick; // o corpo solto wandera: dar o tempo dele
+        if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+        if (stats[0] === 3) { won = true; break; }
+    }
+    if (nowTick - recuoTick < 12) {
+      // ELA chegando sobre o engarrafamento: o jam não é dono do bot — a
+      // escada assume (o recuo parado é o alvo da farejada dela)
+      if (farejadaAquiG() && Math.max(Math.abs(stats[5] - stats[3]), Math.abs(stats[6] - stats[4])) <= gazeR() + 3) recuoTick = -999;
+    }
+    if (nowTick - recuoTick < 12) {
+      bcount('recuo');
+      recuoCount++;
+      if (recuoCount === 30) console.log(`  JAM t${attempts} d${stats[2]} pl${stats[3]},${stats[4]} s${steps}`);
+      // recuo vivo: esperar o ofício desocupar o caminho — parado NO LUGAR
+      // do recuo (não é tile de espera exposto: é a rota de onde veio);
+      // DENTRO do olhar dela ninguém espera parado: o dodge rompe, em dash
+      const pme4 = w.pfb_debug_probe(stats[3], stats[4]);
+      const exposto4 = ((pme4 & 2) !== 0 && (pme4 >> 2) <= 9) || (pme4 >> 2) <= 3;
+      if (recuoCount > 500) { console.log(`  JAM-FIM t${attempts} d${stats[2]} pl${stats[3]},${stats[4]}`); break; } // o corpo engasgado não abre: a tentativa vira
+      const gpR = npcPerto(3);
+      if (gpR !== null) {
+        // a guarda (caçador) no alcance do aço: o recuo é o boneco de
+        // treino — sai do lugar em dash (o compromisso deles é o aço)
+        const dgR = dodgeFrom(target, [[npcV[gpR * STRIDE + 2], npcV[gpR * STRIDE + 3]]], true);
+        w.pfb_step(dgR ? (dirBit(dgR) | 64) : 0); pump();
+      } else if (npcCorpoPerto(2)) {
+        // o corpo NEUTRO engarrafou o caminho: QUIETO — o vaivém do recuo
+        // é barulho a cada 2 ticks e é ele que chama ELA para o bot parado
+        // (t12: o beira-rio acampou a boca e a farejada veio de 8 tiles).
+        // O corpo wandera sozinho; parado não há rastro novo
+        w.pfb_step(0); pump();
+      } else if (gazeVivoAqui()) {
+        const dg4 = dodgeFrom(target, [[stats[5], stats[6]]]);
+        w.pfb_step(dg4 ? (dirBit(dg4) | 64) : 0); pump();
+      } else if (exposto4) { w.pfb_step(0); pump(); }
+      else if (nowTick % 2 === 0) { w.pfb_step(lastMv | 32); pump(); } // dá o meio-passo ao corpo
+      else { w.pfb_step(0); pump(); }
+      if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
+      if (stats[0] === 3) { won = true; break; }
+      continue;
+    }
+    if (stats[0] === 2) {
+      console.log(`  MORDE t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`);
+      console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`);
+      deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1;
+      break;
+    }
     if (stats[0] === 3) { won = true; break; }
   }
+  console.log(`  fim t${attempts} state${stats[0]} d${stats[2]} bag${stats[22]} coroa${stats[8]} s${steps} hp${stats[24]} br${JSON.stringify(brCount)}`);
+  for (const k of Object.keys(brCount)) brCount[k] = 0;
   if (won) { playthroughOK = true; console.log(`PASS - playthrough (tentativa ${attempts}, ${steps} steps)`); }
 }
 if (!playthroughOK) console.log(`FAIL - playthrough: ${attempts} tentativas, mortes:`, deathReasons);
@@ -1029,7 +1756,7 @@ let deadUi = false;
   for (let attempt = 1; attempt <= 40 && !deadUi; attempt++) {
     w.pfb_new_game(7000 + attempt * 7919);
     let steps = 0, onSewer = false;
-    while (steps < 9000 && stats[0] === 1) {
+    while (steps < 24000 && stats[0] === 1) {
       ensureViews();
       steps++;
       dangerMemo = new Array(Wd * Hd).fill(); // memo de perigo expira por andar
@@ -1047,11 +1774,19 @@ let deadUi = false;
         const route = onSewer
           ? bfsRoute(target, false)
           : (bfsRoute(target, true) || bfsRoute(target, false));
-        if (!route || !route.length) break;
+        if (!route || !route.length) {
+          // ELA patrulha EM CIMA do tile-alvo (o corpo dela é parede no
+          // plano): o ladrão de verdade ESPERA a ronda sair de cima da
+          // escada — não desiste no primeiro null
+          w.pfb_step(0); pump();
+          if (stats[0] !== 1) break;
+          if (steps > 24000) { console.log(`  canais: rota nula t${attempt} d${stats[2]} s${steps} tgt${target}`); break; }
+          continue;
+        }
         mvBit = dirTo(pos, route[0]);
       }
       w.pfb_step(mvBit); pump();
-      if (stats[0] !== 1) break;
+      if (stats[0] !== 1) { console.log(`  M2 t${attempts} m${stats[1]} d${stats[2]} pl${stats[3]},${stats[4]} ela${stats[5]},${stats[6]}`); deathReasons[stats[1]] = (deathReasons[stats[1]] || 0) + 1; break; }
       if (onSewer && stats[2] !== 4) onSewer = false; // subiu de volta
     }
     if (onSewer && stats[0] === 2) {
@@ -1526,11 +2261,41 @@ console.log(deathNoExtract
   : 'FAIL - morte não extrai');
 
 // 3f-f. o bot extrator: pega o saque mais próximo e volta — o loop do
-// ladrão inteiro, do '¢' ao portão, provado ponta a ponta
+// ladrão inteiro, do '¢' ao portão, provado ponta a ponta. Re-planeja
+// quando um corpo (NPC) bloqueia o meio do caminho: andar não é pisar.
 const botExtract = (() => {
   w.pfb_new_game(777);
   ensureViews();
   const pos = () => stats[3] + stats[4] * Wd;
+  const walkTo = (target) => {
+    let route = null, rIdx = 0, last = -1, recalc = 0;
+    for (let n = 0; n < 4000 && stats[0] === 1; n++) {
+      ensureViews();
+      if (pos() === target) return true;
+      if (target !== last || n >= recalc || route === null) {
+        dangerMemo = new Array(Wd * Hd);
+        route = bfsRoute(target, true) || bfsRoute(target, false);
+        rIdx = 0; last = target; recalc = n + 6;
+      }
+      if (route === null || rIdx >= route.length) {
+        // rota impossível AGORA: espera o ofício andar e re-planeja
+        route = null;
+        w.pfb_step(0); pump();
+        if (stats[0] === 6) return true;
+        if (stats[0] !== 1) return false;
+        continue;
+      }
+      const c = route[rIdx];
+      if (pos() === c) { rIdx++; continue; }
+      keepAwayFrom(pos());
+      const p0 = pos();
+      w.pfb_step(dirTo(p0, c)); pump();
+      if (stats[0] === 6) return true; // o portão do térreo: extração é o desfecho do bot
+      if (stats[0] !== 1) return false;
+      if (pos() === p0) route = null; // bloqueado (corpo no meio): replaneja
+    }
+    return stats[0] === 1 && pos() === target;
+  };
   for (let n = 0; n < 2 && stats[0] === 1; n++) {
     let best = -1, bl = 1 / 0;
     for (let i = 0; i < Wd * Hd; i++) {
@@ -1539,32 +2304,15 @@ const botExtract = (() => {
       if (d < bl) { bl = d; best = i; }
     }
     if (best < 0) break;
-    dangerMemo = new Array(Wd * Hd);
-    const route = bfsRoute(best, true) || bfsRoute(best, false);
-    if (!route) break;
-    for (const c of route) {
-      if (pos() === c) continue;
-      keepAwayFrom(pos());
-      w.pfb_step(dirTo(pos(), c)); pump();
-      if (stats[0] !== 1) break;
-    }
+    if (!walkTo(best)) break;
   }
-  if (stats[0] !== 1 || stats[22] < 1) return false;
+  if (stats[0] !== 1 || stats[22] < 1) { console.log('FAIL - bot extrator (ida)'); return false; }
   const gate = findTile(0x3C);
-  if (gate < 0) return false;
-  dangerMemo = new Array(Wd * Hd);
-  const route = bfsRoute(gate, true) || bfsRoute(gate, false);
-  if (!route) return false;
-  for (const c of route) {
-    if (pos() === c) continue;
-    keepAwayFrom(pos());
-    w.pfb_step(dirTo(pos(), c)); pump();
-    if (stats[0] !== 1) break;
-  }
-  const ok = stats[0] === 6 && stats[22] >= 1;
+  if (gate < 0) { console.log('FAIL - bot extrator (sem portão)'); return false; }
+  const ok = walkTo(gate) && stats[0] === 6 && stats[22] >= 1;
   console.log(ok
     ? 'PASS - bot extrator: pega o saque mais proximo e volta (extração parcial ponta a ponta)'
-    : 'FAIL - bot extrator');
+    : 'FAIL - bot extrator (volta)');
   return ok;
 })();
 
@@ -1584,6 +2332,17 @@ const attackKill = (() => {
   outer: for (let y = 2; y < Hd - 2; y++)
     for (let x = 2; x < Wd - 2; x++) {
       if (wmap[y * Wd + x] !== 46 || !(w.pfb_debug_probe(x, y) & 1)) continue;
+      // o palco precisa de ar: corpo ambiente (o spawn raro dos
+      // saqueadores wandera) a cheb 3 estraga o teste do encontro
+      const ar = (cx2, cy2, r2) => {
+        for (let dy2 = -r2; dy2 <= r2; dy2++) for (let dx2 = -r2; dx2 <= r2; dx2++) {
+          const qx = cx2 + dx2, qy = cy2 + dy2;
+          if (qx < 0 || qy < 0 || qx >= Wd || qy >= Hd) continue;
+          if (npcIndexAt(qx, qy) >= 0) return false;
+        }
+        return true;
+      };
+      if (!ar(x, y, 3)) continue;
       for (const [dx, dy, dir] of [[1, 0, 8], [0, 1, 2]]) {
         const nx2 = x + dx, ny2 = y + dy;
         if (wmap[ny2 * Wd + nx2] === 46 && (w.pfb_debug_probe(nx2, ny2) & 1)) {
@@ -1701,6 +2460,452 @@ console.log(deathToTitle
   ? 'PASS - morte volta ao título: a sacola queima, a run renasce com vida cheia'
   : 'FAIL - morte -> título');
 
+// ---------- 5. fase 3: os saqueadores ----------
+// tile de SPAWN do dev tool a cheb 3..5 com LOS do jogador (os grupos veem
+// quem está na frente deles: a hostilidade é de olho, não de radar)
+function spawnSpotNear() {
+  for (let y = 2; y < Hd - 2; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      const p = w.pfb_debug_probe(x, y);
+      const d = Math.max(Math.abs(x - stats[3]), Math.abs(y - stats[4]));
+      if ((p & 1) && d >= 3 && d <= 5 && losJS(x, y, stats[3], stats[4])
+          && [46, 44].includes(wmap[y * Wd + x])) return { x, y };
+    }
+  return null;
+}
+
+// 5a. a COVA é neutra de mãos vazias e caça o CARREGADO (canon §2: a
+// sacola é o crime; o olhar define)
+const covaNeutra = scenario('cova: ignora de maos vazias, cacar o carregado (sacola e o crime)', () => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  const spot = spawnSpotNear();
+  if (!spot) return false;
+  keepAwayFrom(stats[3] + stats[4] * Wd); // ela longe do teclado do teste
+  w.pfb_debug_npc(0, spot.x, spot.y); // o jogador FICA onde está (a vista é dele)
+  const i = npcIndexAt(spot.x, spot.y);
+  if (i < 0) return false;
+  const nv = npcView();
+  const st = () => nv[i * STRIDE + 5];
+  // de mãos vazias: ela olha e volta ao buraco — 30 ticks sem caça
+  for (let k = 0; k < 30; k++) { w.pfb_step(0); pump(); if (st() === 2) return false; }
+  // carregado: a sacola é o crime — a cova CAÇA
+  w.pfb_debug_bag(3);
+  for (let k = 0; k < 40 && st() !== 2; k++) { w.pfb_step(0); pump(); }
+  return st() === 2;
+});
+
+// 5b. a GUARDA caça à vista em DUPLA (o par entra na caça do líder) e o
+// aço dela mata: morte própria de aço humano (motivo 3, tela própria)
+const guardaDupla = scenario('guarda: o par entra na caca do lider e o aco humano mata (motivo 3)', () => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  // trio vertical: jogador e a dupla abaixo (LOS de todos para todos)
+  let spot = null;
+  outer: for (let y = 2; y < Hd - 4; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      if (![46, 44].includes(wmap[y * Wd + x])) continue;
+      if (![46, 44].includes(wmap[(y + 1) * Wd + x])) continue;
+      if (![46, 44].includes(wmap[(y + 2) * Wd + x])) continue;
+      if (!(w.pfb_debug_probe(x, y) & 1) || !(w.pfb_debug_probe(x, y + 1) & 1) || !(w.pfb_debug_probe(x, y + 2) & 1)) continue;
+      spot = { x, y };
+      break outer;
+    }
+  if (!spot) return false;
+  keepAwayFrom(spot.y * Wd + spot.x);
+  place(spot.x, spot.y);
+  w.pfb_step(0); pump();
+  w.pfb_debug_npc(1, spot.x, spot.y + 1); // A
+  w.pfb_debug_npc(1, spot.x, spot.y + 2); // B encostado: nasce DUPLA de A
+  const nv = npcView();
+  const a = npcIndexAt(spot.x, spot.y + 1), b = npcIndexAt(spot.x, spot.y + 2);
+  if (a < 0 || b < 0) return false;
+  if (nv[a * STRIDE + 14] === 0 || nv[b * STRIDE + 14] === 0) return false; // o par ligado
+  // as duas caçam (a vista delas: cheb 1-2, LOS vertical)
+  let cacando = 0;
+  for (let k = 0; k < 40 && cacando < 2; k++) {
+    w.pfb_step(0); pump();
+    cacando = 0;
+    for (let j = 0; j < 16; j++) if (nv[j * STRIDE] === 1 && nv[j * STRIDE + 1] === 1 && nv[j * STRIDE + 5] === 2) cacando++;
+  }
+  if (cacando < 2) return false;
+  // a luta: o sabre (dano 2, roupas 0) — o aço humano matando
+  for (let k = 0; k < 120 && stats[0] === 1 && stats[24] > 0; k++) { w.pfb_step(0); pump(); }
+  return stats[0] === 2 && stats[1] === 3;
+});
+
+// 5c. a PROCISSÃO devota existe no acervo (6-8): 3 corpos em fila ligada,
+// a oferenda ao lado do vivo, eles CAMINHAM e não saqueiam o drop alheio
+const devotoProcissao = scenario('devotos: procissao caminha em fila com a oferenda e nao saqueia', () => {
+  w.pfb_new_game(777);
+  w.pfb_debug_floor(6);
+  ensureViews();
+  if (npcGroupCount(2) < 3) return false;
+  // a fila ligada: UMA cabeça (pair 0) e a fila atrás (pair != 0)
+  const nv = npcView();
+  let head = -1, followers = 0;
+  for (let i = 0; i < 16; i++) {
+    if (nv[i * STRIDE] !== 1 || nv[i * STRIDE + 1] !== 2) continue;
+    if (nv[i * STRIDE + 14] === 0) { if (head >= 0) return false; head = i; }
+    else followers++;
+  }
+  if (head < 0 || followers < 2) return false;
+  // a oferenda 'ª' no mapa: mora ao lado do devoto vivo
+  let offer = -1;
+  for (let i2 = 0; i2 < Wd * Hd; i2++) if (wmap[i2] === 0xAA) { offer = i2; break; }
+  if (offer < 0) return false;
+  // a procissão CAMINHA (a cabeça anda em algum momento de 200 ticks)
+  const hx0 = nv[head * STRIDE + 2], hy0 = nv[head * STRIDE + 3];
+  let andou = false;
+  for (let k = 0; k < 200 && !andou; k++) { w.pfb_step(0); pump(); if (nv[head * STRIDE + 2] !== hx0 || nv[head * STRIDE + 3] !== hy0) andou = true; }
+  if (!andou) return false;
+  // não saqueia: um drop alheio perto da procissão continua no tile
+  let drop = -1;
+  for (let i2 = 0; i2 < Wd * Hd && drop < 0; i2++) if (wmap[i2] === 0x21) { drop = i2; break; }
+  if (drop >= 0) {
+    const t0 = wmap[drop];
+    for (let k = 0; k < 60; k++) { w.pfb_step(0); pump(); if (wmap[drop] !== t0) return false; }
+  }
+  return true;
+});
+
+// 5d. a FÉ: a mão na oferenda acorda a procissão INTEIRA como corpo — e
+// quebra o disfarce da túnica para sempre NA RUN (stats[29] cai e não volta)
+const feTocada = scenario('fe tocada: mao na oferenda e a procissao inteira responde como corpo', () => {
+  w.pfb_new_game(777);
+  w.pfb_debug_floor(6);
+  ensureViews();
+  let offer = -1;
+  for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0xAA) { offer = i; break; }
+  if (offer < 0) return false;
+  keepAwayFrom(offer);
+  const ox = offer % Wd, oy = (offer / Wd) | 0;
+  // jogador num vizinho andável; o passo nela toca a fé
+  let from = null;
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+    const nx = ox + dx, ny = oy + dy;
+    if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
+    const p = w.pfb_debug_probe(nx, ny);
+    if ((p & 1) && [46, 44].includes(wmap[ny * Wd + nx])) { from = { x: nx, y: ny }; break; }
+  }
+  if (!from) return false;
+  place(from.x, from.y);
+  w.pfb_step(0); pump();
+  if (stats[29] !== 1) return false; // disfarce intacto até a fé
+  const dir = ox > from.x ? 8 : ox < from.x ? 4 : oy > from.y ? 2 : 1;
+  w.pfb_step(dir); pump();
+  if (stats[3] + stats[4] * Wd !== offer) return false; // o passo nela
+  if (stats[29] !== 0) return false; // o disfarce quebrou PARA SEMPRE
+  // a procissão inteira caça (st 2), disfarce ou não
+  const nv = npcView();
+  let cacando = 0, total = 0;
+  for (let i = 0; i < 16; i++) {
+    if (nv[i * STRIDE] !== 1 || nv[i * STRIDE + 1] !== 2) continue;
+    total++;
+    if (nv[i * STRIDE + 5] === 2) cacando++;
+  }
+  if (!(total >= 3 && cacando === total)) return false;
+  // a fé quebrada VIAJA com a run: o piso novo NÃO re-veste o disfarce
+  // (run-scoped: a procissão de outro andar é a mesma ordem)
+  w.pfb_debug_floor(7);
+  ensureViews();
+  return stats[29] === 0;
+});
+
+// 5e. o BEIRA-RIO: colega de mãos vazias, caçador da sacola cheia, fugido
+// ferido GRITA (o r15 do pânico) — e ELA ouve o grito
+const beiraRio = scenario('beira-rio: colega vazio, cacador carregado, fuga ferida grita r15', () => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  place(findCell((p) => (p & 1) && ((p >> 2) >= 14)).x, findCell((p) => (p & 1) && ((p >> 2) >= 14)).y);
+  const spot = spawnSpotNear();
+  if (!spot) { console.log('  br: sem spot'); return false; }
+  keepAwayFrom(stats[3] + stats[4] * Wd);
+  w.pfb_debug_npc(3, spot.x, spot.y);
+  const i = npcIndexAt(spot.x, spot.y);
+  if (i < 0) { console.log('  br: spawn falhou'); return false; }
+  const nv = npcView();
+  const st = () => npcView()[i * STRIDE + 5];
+  // colega: sacola vazia, nem o olhar dele caça
+  for (let k = 0; k < 30; k++) { w.pfb_step(0); pump(); if (st() === 2) { console.log(`  br: colega caca no passo ${k}`); return false; } }
+  // caçador: 3+ slots em cima do ladrão
+  w.pfb_debug_bag(3);
+  for (let k = 0; k < 40 && st() !== 2; k++) { w.pfb_step(0); pump(); }
+  if (st() !== 2) { console.log(`  br: carregado nao caca st=${st()}`); return false; }
+  // ferido: foge GRITANDO (evento 37) — e o grito NÃO acorda ELA: na fase
+  // 3 o dono da casa só é convocado pelo LADRÃO (o 'ela caça NPC por ruído'
+  // é o gate da fase 4; o grito aqui é o ecossistema deles + o áudio)
+  const s0 = evSeen[37] || 0, a0 = evSeen[10] || 0;
+  w.pfb_debug_npc_hp(i, 1);
+  let gritou = false, acordou = false;
+  for (let k = 0; k < 12 && !gritou; k++) {
+    w.pfb_step(0); pump();
+    if ((evSeen[37] || 0) > s0) gritou = true;
+    if ((evSeen[10] || 0) > a0) acordou = true;
+  }
+  if (!gritou) console.log('  br: ferido nao gritou');
+  if (acordou) console.log('  br: o grito acordou ELA (fora de escopo na fase 3)');
+  if (st() !== 3) console.log(`  br: ferido nao foge st=${st()}`);
+  return gritou && !acordou && st() === 3;
+});
+
+// 5f. o DROP: o cova morto vira '¶' com a arma ao lado; pisar na '!' troca
+// a arma (a anterior cai no tile) — e o frontal NÃO mata de uma vez
+const dropPickup = scenario('drop: arma cai ao lado do morto e pisar troca (a anterior cai no tile)', () => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  // o campo LIMPO: o teste é do mecanismo do drop — o ambiente vivo (a
+  // casa habitada caça o ruído dos golpes do teste) entra no meio e o
+  // aço dele não é do quadro; limpa e monta o próprio encontro
+  for (let j = 0; j < 16; j++) w.pfb_debug_npc_hp(j, 0);
+  // par encostado (o golpe frontal no cova de manto: dmg 1 — nada morre de uma vez)
+  let spot = null;
+  outer: for (let y = 2; y < Hd - 2; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      if (wmap[y * Wd + x] !== 46 || !(w.pfb_debug_probe(x, y) & 1)) continue;
+      for (const [dx, dy, dir] of [[1, 0, 8], [0, 1, 2]]) {
+        const nx2 = x + dx, ny2 = y + dy;
+        if (wmap[ny2 * Wd + nx2] === 46 && (w.pfb_debug_probe(nx2, ny2) & 1)) {
+          spot = { x, y, nx: nx2, ny: ny2, dir };
+          break outer;
+        }
+      }
+    }
+  if (!spot) return false;
+  keepAwayFrom(spot.y * Wd + spot.x);
+  place(spot.x, spot.y);
+  // o ambiente wandera para dentro do palco entre a escolha e o spawn:
+  // o spawn falhando, procura palco FRESCO (a casa é viva)
+  let i0 = -1;
+  for (let tent = 0; tent < 4 && i0 < 0; tent++) {
+    w.pfb_debug_npc(0, spot.nx, spot.ny);
+    i0 = npcIndexAt(spot.nx, spot.ny);
+    if (i0 >= 0) break;
+    spot = null;
+    outer2: for (let y = 2; y < Hd - 2; y++)
+      for (let x = 2; x < Wd - 2; x++) {
+        if (wmap[y * Wd + x] !== 46 || !(w.pfb_debug_probe(x, y) & 1)) continue;
+        const ar2 = (cx2, cy2, r2) => {
+          for (let dy2 = -r2; dy2 <= r2; dy2++) for (let dx2 = -r2; dx2 <= r2; dx2++) {
+            const qx = cx2 + dx2, qy = cy2 + dy2;
+            if (qx < 0 || qy < 0 || qx >= Wd || qy >= Hd) continue;
+            if (npcIndexAt(qx, qy) >= 0) return false;
+          }
+          return true;
+        };
+        if (!ar2(x, y, 3)) continue;
+        for (const [dx, dy, dir] of [[1, 0, 8], [0, 1, 2]]) {
+          const nx2 = x + dx, ny2 = y + dy;
+          if (wmap[ny2 * Wd + nx2] === 46 && (w.pfb_debug_probe(nx2, ny2) & 1)) { spot = { x, y, nx: nx2, ny: ny2, dir }; break outer2; }
+        }
+      }
+    if (!spot) return false;
+    keepAwayFrom(spot.y * Wd + spot.x);
+    place(spot.x, spot.y);
+  }
+  if (i0 < 0) { console.log('  dr: spawn do cova falhou'); return false; }
+  w.pfb_step(spot.dir); pump(); // vira para o cova (o passo nele não anda)
+  // o cova vivo AGIU na virada (o alarme dele caça): re-pin no posto
+  if (npcIndexAt(spot.nx, spot.ny) < 0) {
+    for (let k = 0; k < 16; k++) { const nvk = npcView(); if (nvk[k * STRIDE] === 1 && nvk[k * STRIDE + 1] === 0) { w.pfb_debug_npc_hp(k, 0); break; } }
+    w.pfb_debug_npc(0, spot.nx, spot.ny);
+    i0 = npcIndexAt(spot.nx, spot.ny);
+    if (i0 < 0) { console.log('  dr: repin do cova falhou'); return false; }
+  }
+  // O GOLPE NAS COSTAS mata de uma vez e barulha COMO UM PASSO (ITENS §2):
+  // o teste inteiro fica silencioso — o frontal r6 chamava ELA ao meio
+  w.pfb_debug_npc_dir(i0, spot.dir === 8 ? 3 : 1); // olhando NA DIREÇÃO do golpe
+  w.pfb_step(ATK); pump();
+  // o golpe fechou quando NENHUM cova vive (hp > 0) — o corpo e o drop
+  // têm checagem própria abaixo
+  {
+    const v = npcView();
+    for (let j = 0; j < 16; j++) {
+      if (v[j * STRIDE] === 1 && v[j * STRIDE + 1] === 0 && v[j * STRIDE + 4] > 0) {
+        console.log(`  dr: cova vive hp=${v[j * STRIDE + 4]} @${v[j * STRIDE + 2]},${v[j * STRIDE + 3]}`);
+        return false;
+      }
+    }
+  }
+    if (!corpseAtJS(spot.nx, spot.ny)) { console.log('  dr: sem corpo'); return false; }
+  // a arma '!' ao lado do corpo
+  let wpn = -1;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = spot.nx + dx, ny = spot.ny + dy;
+    if (nx >= 0 && ny >= 0 && nx < Wd && ny < Hd && wmap[ny * Wd + nx] === 0x21) { wpn = ny * Wd + nx; break; }
+  }
+  if (wpn < 0) {
+    let dg = '';
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = spot.nx + dx, ny = spot.ny + dy;
+      if (nx >= 0 && ny >= 0 && nx < Wd && ny < Hd) dg += ` ${nx},${ny}=${wmap[ny * Wd + nx].toString(16)}`;
+    }
+    console.log(`  dr: sem '!' ao lado do corpo (${dg} )`);
+    return false;
+  }
+  // PISAR na pá: troca — a pá entra na mão (o estilete cai no tile)
+  const wx = wpn % Wd, wy = (wpn / Wd) | 0;
+  let from = null;
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+    const nx = wx + dx, ny = wy + dy;
+    if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
+    if ([46, 44].includes(wmap[ny * Wd + nx]) && (w.pfb_debug_probe(nx, ny) & 1)) { from = { x: nx, y: ny }; break; }
+  }
+  if (!from) return false;
+  place(from.x, from.y);
+  const dir = wx > from.x ? 8 : wx < from.x ? 4 : wy > from.y ? 2 : 1;
+  const hpAntes = stats[24];
+  w.pfb_step(dir); pump();
+  if (stats[3] + stats[4] * Wd !== wpn) { console.log(`  dr: nao pisou no drop pl${stats[3]},${stats[4]} wpn${wx},${wy}`); return false; }
+  const ok = stats[25] === 2 && stats[24] === hpAntes;
+  if (!ok) console.log(`  dr: troca errada w=${stats[25]} hp=${stats[24]} antes=${hpAntes}`);
+  return ok; // a pá na mão, a troca não custa
+});
+
+// 5g. o GOLPE NAS COSTAS do estilete: o aço entra na direção que o alvo
+// OLHA e mata de UMA vez, com o ruído de um passo (a régua do plano)
+const backstab = scenario('estilete de costas: mata de uma vez (o frontal fere e custa os 3 HP)', () => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  // par encostado com o beira-rio (arm 0: o frontal fere 1, sem armadura)
+  let spot = null;
+  outer: for (let y = 2; y < Hd - 2; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      if (wmap[y * Wd + x] !== 46 || !(w.pfb_debug_probe(x, y) & 1)) continue;
+      for (const [dx, dy, dir] of [[1, 0, 8], [0, 1, 2]]) {
+        const nx2 = x + dx, ny2 = y + dy;
+        if (wmap[ny2 * Wd + nx2] === 46 && (w.pfb_debug_probe(nx2, ny2) & 1)) {
+          spot = { x, y, nx: nx2, ny: ny2, dir };
+          break outer;
+        }
+      }
+    }
+  if (!spot) { console.log('  bs: sem par'); return false; }
+  keepAwayFrom(spot.y * Wd + spot.x);
+  place(spot.x, spot.y);
+  w.pfb_debug_npc(3, spot.nx, spot.ny);
+  let i = npcIndexAt(spot.nx, spot.ny);
+  if (i < 0) { console.log('  bs: spawn falhou'); return false; }
+  // o FRONTAL: ele olhando PARA o jogador — o golpe fere, não mata
+  w.pfb_debug_npc_dir(i, spot.dir === 8 ? 2 : 8);
+  w.pfb_step(spot.dir); pump(); // vira (o passo nele não anda)
+  i = npcIndexAt(spot.nx, spot.ny);
+  if (i < 0) {
+    // o NPC vivo AGIU na virada (o escape honesto dele andou pro lado):
+    // repina — mata o slot e nasce outro no posto
+    for (let k = 0; k < 16; k++) { const nvk = npcView(); if (nvk[k * STRIDE] === 1 && nvk[k * STRIDE + 1] === 3) { w.pfb_debug_npc_hp(k, 0); break; } }
+    w.pfb_debug_npc(3, spot.nx, spot.ny);
+    i = npcIndexAt(spot.nx, spot.ny);
+    if (i < 0) { console.log('  bs: repin frontal falhou'); return false; }
+  }
+  const hp0 = npcView()[i * STRIDE + 4];
+  const idx0 = i;
+  w.pfb_step(ATK); pump();
+  // o frontal FERE (hp0-1) e não mata — o ferido pode ter FUGIDO (o
+  // beira-rio ferido foge; o personagem anda, o cenário lê o mundo)
+  const v0 = npcView();
+  const feridoVivo = v0[idx0 * STRIDE] === 1 && v0[idx0 * STRIDE + 4] === hp0 - 1;
+  if (npcIndexAt(spot.nx, spot.ny) < 0 && !feridoVivo) {
+    const v0b = npcView();
+    let dump = '';
+    for (let i = 0; i < 16; i++) if (v0b[i*STRIDE] === 1) dump += ` ${v0b[i*STRIDE+1]}@${v0b[i*STRIDE+2]},${v0b[i*STRIDE+3]}hp${v0b[i*STRIDE+4]}`;
+    console.log(`  bs: frontal matou? hp0=${hp0} spot=${spot.nx},${spot.ny} npcs[${dump} ]`);
+    return false;
+  }
+  if (v0[idx0 * STRIDE] === 1 && v0[idx0 * STRIDE + 4] !== hp0 - 1) { console.log('  bs: frontal nao feriu hp0=' + hp0 + ' hp=' + v0[idx0 * STRIDE + 4]); return false; }
+  // o COSTAS: corpo novo, olhando NA DIREÇÃO do golpe — o primeiro mata.
+  // O NPC vivo AGIU nos pumps (viu o ladrão a cheb 1, caçou e saiu): o
+  // cenário repina o corpo no posto DEPOIS da virada, no passo do golpe
+  w.pfb_debug_npc_hp(i, 0); // mata o slot (o ferido deixa o posto)
+  w.pfb_debug_npc(3, spot.nx, spot.ny);
+  i = npcIndexAt(spot.nx, spot.ny);
+  if (i < 0) { console.log('  bs: respawn falhou'); return false; }
+  w.pfb_step(spot.dir); pump(); // o jogador vira (o passo nele não anda)
+  i = npcIndexAt(spot.nx, spot.ny);
+  if (i < 0) {
+    // fugiu na virada: repina (mata o slot e nasce outro, já de costas)
+    for (let k = 0; k < 16; k++) {
+      const nvk = npcView();
+      if (nvk[k * STRIDE] === 1 && nvk[k * STRIDE + 1] === 3) { w.pfb_debug_npc_hp(k, 0); break; }
+    }
+    w.pfb_debug_npc(3, spot.nx, spot.ny);
+    i = npcIndexAt(spot.nx, spot.ny);
+    if (i < 0) { console.log('  bs: repin falhou'); return false; }
+  }
+  for (let k = 0; k < 2; k++) { w.pfb_step(0); pump(); } // o cooldown do frontal corre
+  i = npcIndexAt(spot.nx, spot.ny);
+  if (i < 0) {
+    // o corpo wandera nos pumps: repina (mata o slot e nasce outro)
+    for (let k = 0; k < 16; k++) {
+      const nvk = npcView();
+      if (nvk[k * STRIDE] === 1 && nvk[k * STRIDE + 1] === 3) { w.pfb_debug_npc_hp(k, 0); break; }
+    }
+    w.pfb_debug_npc(3, spot.nx, spot.ny);
+    i = npcIndexAt(spot.nx, spot.ny);
+    if (i < 0) { console.log('  bs: repin 2 falhou'); return false; }
+  }
+  w.pfb_debug_npc_dir(i, spot.dir === 8 ? 3 : spot.dir === 2 ? 1 : spot.dir === 4 ? 2 : 0); // NA DIREÇÃO do golpe: costas (convenção 0↑1↓2←3→)
+  const d0 = evSeen[30] || 0;
+  w.pfb_step(ATK); pump();
+  const vivo = npcIndexAt(spot.nx, spot.ny) >= 0;
+  if (vivo) {
+    const v = npcView();
+    console.log('  bs: costas nao matou hp=' + v[i * STRIDE + 4] + ' npcdir=' + v[i * STRIDE + 6] + ' spotdir=' + spot.dir);
+    return false;
+  }
+  if (!corpseAtJS(spot.nx, spot.ny)) {
+    const cv2 = new Uint8Array(w.memory.buffer, w.pfb_debug_corpse_ptr(), NC_MAX * NC_STRIDE);
+    let dump = '';
+    for (let i = 0; i < NC_MAX; i++) dump += ` [${cv2[i*NC_STRIDE]},${cv2[i*NC_STRIDE+1]},${cv2[i*NC_STRIDE+2]},${cv2[i*NC_STRIDE+3]},${cv2[i*NC_STRIDE+4]}]`;
+    console.log(`  bs: sem corpo no chao spot=${spot.nx},${spot.ny} corpses${dump}`);
+    return false;
+  }
+  if (!((evSeen[30] || 0) > d0)) { console.log('  bs: sem evento 30 d0=' + d0); return false; }
+  return true;
+});
+
+// 5h. a ARMADURA CEDE (evento 29): a couraça amortece a clava — o golpe
+// chega e a armadura engole a metade (o dano mínimo é a pele)
+const armaduraCede = scenario('couraça cede: a clava amortece (evento 29, dano mínimo da pele)', () => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  place(findCell((p) => (p & 1) && ((p >> 2) >= 14)).x, findCell((p) => (p & 1) && ((p >> 2) >= 14)).y);
+  const spot = spawnSpotNear();
+  if (!spot) return false;
+  keepAwayFrom(stats[3] + stats[4] * Wd);
+  w.pfb_debug_wear(3); // couraça afogada (abs 2)
+  w.pfb_debug_npc(3, spot.x, spot.y); // a clava dos beira-rio (dano 2)
+  const i = npcIndexAt(spot.x, spot.y);
+  if (i < 0) return false;
+  const a0 = evSeen[29] || 0;
+  w.pfb_debug_bag(3); // carregado: o beira-rio CAÇA e chega no golpe
+  let cedeu = false;
+  for (let k = 0; k < 120 && !cedeu; k++) {
+    w.pfb_step(0); pump();
+    if ((evSeen[29] || 0) > a0) cedeu = true;
+  }
+  // o golpe chegou (a clava) e a couraça engoliu: 2 - 2 = a pele (1)
+  return cedeu && stats[24] === 2;
+});
+
+// 5i. a CHEGADA na voz da cabeça: a primeira vista de cada grupo na run —
+// a observação, nunca o nome (o nome vive no códice, fase 6)
+const primeiraVista = scenario('primeira vista: a voz da cabeça observa o grupo (glifo, som e frase)', () => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  const spot = spawnSpotNear();
+  if (!spot) return false;
+  keepAwayFrom(stats[3] + stats[4] * Wd);
+  const ui = new Uint8Array(w.memory.buffer, w.pfb_ui_ptr(), 56 * 2);
+  const bar = () => { let s = ''; for (let k = 0; k < 56; k++) { if (ui[k * 2] === 0) continue; s += String.fromCharCode(ui[k * 2]); } return s; };
+  w.pfb_debug_npc(0, spot.x, spot.y); // a cova NA VISTA (LOS 3..5)
+  console.log('pv spot', spot.x, spot.y, 'pl', stats[3], stats[4], 'bar', JSON.stringify(bar()));
+  let viu = false;
+  for (let k = 0; k < 10 && !viu; k++) { w.pfb_step(0); pump(); if (bar().includes('COVEIROS')) viu = true; }
+  console.log('pv viu', viu);
+  return viu;
+});
+
 // ---------- 4. fuzz bruto anti-trap ----------
 let traps = 0;
 try {
@@ -1718,6 +2923,6 @@ console.log(bodyProof
   : 'FAIL - corpo nunca ficou visível em tela');
 
 console.log('\neventos vistos:', evSeen);
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

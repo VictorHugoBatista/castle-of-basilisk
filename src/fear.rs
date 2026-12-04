@@ -338,7 +338,7 @@ pub(crate) fn fear_update() {
         let whip = FEAR_WHELP_AT[lvl as usize];
         if whip > 0 && TICK % whip == 0 {
             push_event(EV_WHELP);
-            noise(PX, PY, 2, false);
+            noise(PX, PY, 2, false, NPC_MAX); // o corpo trai: ruído SEU, dono zero
             NOISEL = 1;
         }
         // ---- pânico: vislumbre que não corresponde a nada (glitch + arrasto) ----

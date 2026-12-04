@@ -52,6 +52,37 @@ pub(crate) static mut DUMMY_X: usize = 0;
 pub(crate) static mut DUMMY_Y: usize = 0;
 pub(crate) static mut DUMMY_HP: i32 = HP_MAX;
 pub(crate) static mut DUMMY_DBG: [usize; 4] = [0; 4]; // espelho [on, x, y, hp] (pfb_debug_dummy_ptr)
+
+// ---- fase 3: os saqueadores (PLANO.md; canon SAQUEADORES.md) ----
+// NPC em byte puro (stride NP_STRIDE): layout documentado no ARCHITECTURE
+// [0]on [1]g [2]x [3]y [4]hp [5]st [6]dir [7]cd [8]tg [9]ti [10]tx [11]ty
+// [12]wpn [13]arm [14]pair [15]ph [16]ft [17]stun [18]pvx [19]pvy
+// [20]off_lo [21]off_hi [22..23] folga — o off é o índice do tile da
+// oferenda ligada (0xFFFF = sem; morre com o devoto)
+pub(crate) static mut NPCS: [u8; NPC_MAX * NP_STRIDE] = [0; NPC_MAX * NP_STRIDE];
+// drops '!'/'']' no chão: [on, x, y, kind (0 arma · 1 armadura), grupo, folga] —
+// o glifo/carro é o tile do MAP, o REGISTRO é a identidade (a cor do grupo É
+// a arma/armadura: C+2/C+1)
+pub(crate) static mut DROPS: [u8; D_MAX * DR_STRIDE] = [0; D_MAX * DR_STRIDE];
+// corpos saqueáveis UMA vez: [on, x, y, grupo, saqueável, folga] — o ¶ do
+// acervo que ELA traz não mora aqui: nunca é saqueável
+pub(crate) static mut CORPSES: [u8; NC_MAX * NC_STRIDE] = [0; NC_MAX * NC_STRIDE];
+// alarme por grupo: 1 = o grupo INTEIRO caça o ladrão (a família dos Cova
+// responde ao primeiro golpe; a fé dos Devotos responde ao toque — canon §2)
+pub(crate) static mut ALARM: [u8; 4] = [0; 4];
+// o DISFARCE da túnica: vestindo-a, os Devotos leem o ladrão como irmão —
+// até a fé ser tocada (golpe num devoto ou mão na oferenda): quebra PARA
+// SEMPRE na run (run-scoped; a procissão de outro andar é a mesma ordem)
+pub(crate) static mut DISF: bool = true;
+// stream PRÓPRIA do spawn dos grupos: nenhuma rolagem aqui desanda o rng do
+// mundo (mesma disciplina do saque/achado — gen.rs)
+pub(crate) static mut R_NPC: u32 = 1;
+// atordoamento do LADRÃO (a clava dos beira-rio: o alvo para dois passos)
+pub(crate) static mut P_STUN: i32 = 0;
+// primeira vista de cada grupo NA RUN (a voz da cabeça observa uma vez —
+// SAQUEADORES.md §4; o nome de grupo nenhum é dito, o ofício é)
+pub(crate) static mut SEEN_G: [bool; 4] = [false; 4];
+
 pub(crate) static mut SHARD_FLOOR: u8 = 0; // o achado é ÚNICO no castelo: a semente guarda O
                                            // ANDAR que o brotou (0 = nenhum ainda). Nem
                                            // visto, nem pego: nenhum outro andar da run
@@ -88,6 +119,11 @@ pub(crate) static mut LY: usize = 0;
 pub(crate) static mut NX: usize = 0; // alvo de investigação (ruído)
 pub(crate) static mut NY: usize = 0;
 pub(crate) static mut LOITER: i32 = 0;
+pub(crate) static mut INV_T: i32 = 0;    // o prazo da farejada (ticks): uma investida
+                                         // que nunca CHEGA (o BFS do ladrão
+                                         // atravessa escombro, o dela não —
+                                         // região atrás de beco era caça fantasma
+                                         // eterna) expira na régua do plano
 pub(crate) static mut MOVED: bool = false;
 pub(crate) static mut LD: usize = 0; // última direção de patrulha
 pub(crate) static mut CFREEZE: i32 = 0; // atordoamento do basilisco ao pegar a coroa

@@ -89,6 +89,10 @@ pub(crate) fn enter_floor(depth: u8, ev: u32, by_exit: bool) {
                           // golpe acertando coisa que ninguém vê)
         if by_exit { place_player_at_exit(); } else { place_player_at_up(); }
         place_basilisk();
+        // ---- OS SAQUEADORES: a casa habitada nasce com o andar (2-4 corpos,
+        // grupos conforme a profundidade — SAQUEADORES.md §2). A stream de
+        // spawn é PRÓPRIA: nenhuma rolagem aqui desanda o rng do mundo
+        spawn_groups(depth);
         // ---- A BOCARRA CRACA O MEDO NO TETO: pisar no acervo (6-8) é o
         // momento em que o corpo inteiro entende o lugar — o medidor nasce
         // em 100 (COLAPSO, as MESMAS regras: não mata) e não decai lá embaixo
@@ -157,13 +161,20 @@ pub(crate) fn extract() {
     }
 }
 
-pub(crate) fn game_step(input: u32) {
+pub(crate) fn game_step(mut input: u32) {
     unsafe {
         if STATE != ST_PLAY { return; }
         TICK += 1;
         if GRACE > 0 { GRACE -= 1; }
         MOVED = false;
         NOISEL = 0;
+
+        // A CLAVA DO BEIRA-RIO atordoa (ITENS.md §2): o alvo para dois
+        // passos — o tick se consome parado, sem passo e sem golpe
+        if P_STUN > 0 {
+            P_STUN -= 1;
+            input = 0;
+        }
 
         // ---- passada: silencioso (Shift) vs corrida (X/K) vs vàdé normal ----
         let wants_run = input & IN_RUN != 0;
@@ -215,14 +226,21 @@ pub(crate) fn game_step(input: u32) {
                 let ni = idx(nx, ny);
                 let t = MAP[ni];
                 if t == T_WALL || t == T_PILLAR || t == T_BARS { break; }
-                // o boneco (e, na fase 3, qualquer corpo) não deixa passar:
-                // encostar nele não é pisar — é o golpe que o resolve
+                // nenhum corpo deixa passar: o boneco do dev tool e, na fase
+                // 3, os SAQUEADORES — encostar neles não é pisar; é o golpe
+                // (ou a pá que empurra o osso) que resolve
                 if DUMMY_ON && nx == DUMMY_X && ny == DUMMY_Y { break; }
+                if npc_at(nx, ny) { break; }
+                // A PÁ EMPURRA o osso do caminho (ITENS.md §2): o ¥/¶ anda um
+                // tile no rumo do passo e o passo SE CONSOME no empurrão
+                if (t == T_SKULL || t == T_CORPSE) && WPN == 2 && k == 0 {
+                    if push_bone(PX, PY, dx, dy) { break; }
+                }
                 if t == T_DOOR && !door_open(DEPTH as usize, ni) {
                     // a porta consome o passo — e o eco dela denuncia
                     set_door(DEPTH as usize, ni);
                     push_event(EV_DOOR);
-                    noise(PX, PY, DOOR_NOISE, true); // porta range: coordenada exata
+                    noise(PX, PY, DOOR_NOISE, true, NPC_MAX); // porta range: coordenada exata
                     NOISEL = 3;
                     break;
                 }
@@ -254,7 +272,7 @@ pub(crate) fn game_step(input: u32) {
                 // na carne (mush molhado) grita MAIS que a bota — coordenada
                 // exata. Andar é só cenário; CORRER é prova dela
                 if can_run && (t == T_SKULL || t == T_CORPSE) {
-                    noise(PX, PY, if t == T_SKULL { BONE_CRACK_NOISE } else { CORPSE_MUSH_NOISE }, true);
+                    noise(PX, PY, if t == T_SKULL { BONE_CRACK_NOISE } else { CORPSE_MUSH_NOISE }, true, NPC_MAX);
                     NOISEL = 3;
                 }
                 if k == 0 { push_event(EV_STEP); }
@@ -296,6 +314,36 @@ pub(crate) fn game_step(input: u32) {
                             push_event(EV_BAG_FULL);
                         }
                     }
+                    // ---- fase 3: drops '!'/'']' e corpos '¶' (ITENS.md §7) ----
+                    // PISAR TROCA: a nova entra na mão, a anterior cai no tile
+                    // (o pegar é o passo do pé, como o '¢'; a identidade do
+                    // item mora no registro DROPS — a cor do grupo É o item)
+                    T_WEAPON => {
+                        if let Some((_, g)) = drop_take(nx, ny) {
+                            let old = WPN;
+                            WPN = drop_wpn(g);
+                            if old != WPN { drop_plant(nx, ny, 0, wpn_group(old)); }
+                        }
+                    }
+                    T_ARMOR => {
+                        if let Some((_, g)) = drop_take(nx, ny) {
+                            let old = ARM;
+                            ARM = drop_arm(g);
+                            if old != ARM { drop_plant(nx, ny, 1, arm_group(old)); }
+                        }
+                    }
+                    T_CORPSE => {
+                        // saquear o corpo UMA vez: a armadura que vestia cai
+                        // ao lado; depois é decoração do acervo (nunca mais)
+                        corpse_loot(nx, ny);
+                    }
+                    T_OFFER => {
+                        // a OFERENDA: mão nela é tocar a fé — a procissão
+                        // inteira responde como corpo e o disfarce da túnica
+                        // quebra para sempre (o que ela vale para a estante
+                        // é da fase 5; aqui ela fica onde está)
+                        faith_touch();
+                    }
                     _ => {}
                 }
                 if portaled { break; } // dash não atravessa o teleporte
@@ -308,17 +356,20 @@ pub(crate) fn game_step(input: u32) {
         // O JINGLE DAS MOEDAS: cada 2 relíquias na sacola = passo +1 de raio,
         // teto +2 (a régua do PLANO.md) — você não anda calado carregado,
         // não importa a cadência. Correr com a sacola é o dobro do convite.
+        // A COURAÇA AFOGADA pesa o passo igual (ITENS.md §3): passos +1 de
+        // raio, SEMPRE — a única armadura que cobra no ouvido
         let jingle = ((BAG as i32) / 2).min(JINGLE_MAX);
+        let coat = if ARM == 3 { 1 } else { 0 }; // couraça afogada: o peso
         if MOVED && !portaled {
             if can_run {
                 STAM = (STAM - RUN_COST).max(0);
-                noise(PX, PY, RUN_NOISE + jingle, true); // o eco do castelo vazio
+                noise(PX, PY, RUN_NOISE + jingle + coat, true, NPC_MAX); // o eco do castelo vazio
                 NOISEL = 3;
             } else if CSNEAK {
-                noise(PX, PY, SNEAK_NOISE + jingle, false);
+                noise(PX, PY, SNEAK_NOISE + jingle + coat, false, NPC_MAX);
                 NOISEL = 1;
             } else {
-                noise(PX, PY, WALK_NOISE + jingle, false);
+                noise(PX, PY, WALK_NOISE + jingle + coat, false, NPC_MAX);
                 NOISEL = 2;
             }
         }
@@ -328,13 +379,14 @@ pub(crate) fn game_step(input: u32) {
         // esgotado tentando correr: ofego involuntário alto
         if wants_run && !can_run && TICK % 5 == 0 {
             push_event(EV_PANT);
-            noise(PX, PY, PANT_NOISE, false);
+            noise(PX, PY, PANT_NOISE, false, NPC_MAX);
             NOISEL = 2;
         }
 
         if STATE == ST_PLAY {
             note_player_room();
             basilisk_turn();
+            if STATE == ST_PLAY { groups_turn(); } // a casa habitada: os saqueadores
             if STATE == ST_PLAY { sibilo_tick(); } // a fala dela: o olhar dela pode ter matado no passo acima
             if STATE == ST_PLAY { heart_tick(); }  // o SEU pulso: só com fragmento/coroa no peito
         }

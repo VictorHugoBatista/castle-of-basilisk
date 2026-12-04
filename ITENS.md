@@ -112,13 +112,13 @@ mesma régua de ferro velo — o jogo nunca diz; quem vê juntar sozinho
 | Arma no chão | `!` | cor do grupo de origem | pisar troca a arma (a anterior cai no tile) |
 | Armadura no chão | `]` | cor do grupo de origem | idem — trocar é dropar |
 | Saqueador morto | `¶` | attr do grupo | saqueável UMA vez (o drop nasce ao lado); depois vira decoração do acervo |
-| Oferenda devoto | `ª` (glifo provisório — o definitivo entra no commit da fase 3, com README/ARCHITECTURE no mesmo commit; `o` está tomado pelo fantasma) | pálido | nasce ao lado do devoto vivo e morre com ele; saqueá-la com túnica quebra o disfarce |
+| Oferenda devoto | `ª` (glifo definitivo desde a fase 3; `o` está tomado pelo fantasma e não pode) | pálido | nasce ao lado do devoto vivo e morre com ele; saqueá-la com túnica quebra o disfarce |
 
 Corpo morto por ELA: drop comum apenas (`!`/`]` na cor do grupo) —
 relíquia rara em corpo de NPC mataria a decisão de lutar, que já é a
 pior decisão possível.
 
-## 8. eventos reservados (ring buffer, ids 25+; hoje vão até 24)
+## 8. eventos reservados (ring buffer, ids 25+; hoje vão até 37)
 
 | id | evento | fase |
 |---|---|---|
@@ -126,11 +126,15 @@ pior decisão possível.
 | 26 | sacola cheia (o pegar falha — o item fica) | 1 |
 | 27 | golpe acerta | 2 |
 | 28 | golpe erra | 2 |
-| 29 | armadura cede (absorveu e quebrou) | 3 (adiado do 2: nesta fase nenhum golpe humano chega no ladrão — o consumidor nasce com os ataques dos grupos) |
+| 29 | armadura cede (absorveu e quebrou) | 3 |
 | 30 | morte de NPC (qualquer causa; o assentamento do devoto tem id próprio) | 3 |
 | 31 | o assentamento (o devoto morre em silêncio — o oposto do stinger) | 4 |
 | 32 | exame abre (a lore pálida começa) | 6 |
 | 33 | página virada | 6 |
+| 34 | a pá na terra (os Cova cavam onde andam) | 3 |
+| 35 | passada de couraça (a Guarda anda em dupla) | 3 |
+| 36 | o sino da procissão (os Devotos caminham) | 3 |
+| 37 | o grito de fuga (os Beira-rio correm r15) | 3 |
 
 Payload simples: o id é `u32`; dados extras (qual arma, qual página)
 passam por STATS — a janela aditiva é o contrato, não o buffer de
@@ -143,7 +147,4 @@ eventos.
 - **a oferenda devoto** — attr e o que ela vale para a fé
   (SAQUEADORES.md §6: o que ela faz com a oferenda é lacuna 15);
 - **se o códice guarda o texto inteiro** ou nome + primeira página
-  (decisão de UI da fase 6);
-- **o glifo final da oferenda** (`ª` é provisório; `o` é o fantasma e
-  não pode) — resolvido no commit da fase 3, com README/ARCHITECTURE
-  no mesmo commit.
+  (decisão de UI da fase 6).
