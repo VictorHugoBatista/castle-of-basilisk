@@ -96,10 +96,13 @@ Exports (contrato publico — nao quebrar):
 | export          | assinatura                   | papel |
 |-----------------|------------------------------|-------|
 - `pfb_init`      | `() ()`                      | desenha tela de titulo |
-| `pfb_new_game`  | `(seed: u32)`                | novo jogo deterministico |
-| `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN) |
-| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema) |
-| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar |
+| `pfb_new_game`  | `(seed: u32)`                | novo jogo deterministico — o CAMINHO DIRETO (dev tools, smoke, bench): nasce já em jogo com o loadout fixo de sempre (estilete + roupas de ladrão, sacola vazia). O JOGADOR nasce pela `pfb_loadout_open` |
+| `pfb_loadout_open` | `(seed: u32)`             | reset completo de run pendente + a TELA DE LOADOUT (estado 7): a estante arma o ladrão, o confirmar semeia a run com a semente guardada |
+| `pfb_shelf_set` | `(wmask: u32, amask: u32, rels: u32)` | a ESTANTE (fase 5): o JS publica o que o localStorage guardou — bit id = peça que ela fornece (armas 2..5 · armaduras 1..3) e 8 nibbles de relíquias por andar de origem (nibble k = andar k+1, teto 15) |
+| `pfb_shelf_ptr` | `() u32`                     | espelho da estante (u8[16]: [0..3] máscara LE das armas · [4..7] das armaduras · [8..15] relíquias por andar) para o JS persistir |
+| `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN, **128 ATACAR — o golpe consome o tick quando dispara; o cooldown conta no RT**) |
+| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**) |
+| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa), 7 loadout (a tela da estante) |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
 | `pfb_ui_ptr`    | `() u32`                     | barra de UI fabricada (W0 celulas x [char,attr]): dica contextual / nome do andar / pensamentos (attr 16) |
@@ -107,7 +110,7 @@ Exports (contrato publico — nao quebrar):
 | `pfb_pop_event` | `() u32`                     | consome fila de audio (0 = vazia) |
 | `pfb_diff_ptr`  | `() u32`                     | diff de render (bit0 = repinte integral, [1] camX, [2] camY, [3..227] bitmap de celulas de TELA mudadas) |
 | `pfb_diff_ack`  | `()`                         | confirmacao do consumo: zera flags + bitmap |
-| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/fear/fear_ptr/floor | somente para testes headless |
+| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/**dummy**/**npc**/npc_ptr/fear/fear_ptr/floor | somente para testes headless (`pfb_debug_dummy(x,y)` põe o boneco de treino HP 3 no tile — o alvo do golpe nos cenários pré-fase 3; `pfb_debug_dummy_ptr` espelha `[on, x, y, hp]`; `pfb_debug_npc(g,x,y)` nasce um saqueador do grupo dado num tile pisável e livre — o smoke é dono da geometria, porque a hostilidade de cada grupo depende de ONDE cada um está; guarda de dev tool encostada em guarda nasce em DUPLA e devoto ganha a oferenda ao lado; `pfb_debug_npc_ptr` devolve o endereço do array `NPCS`) |
 
 Layout de memoria:
 - **Grid**: buffer maximo `W_MAX x H_MAX` (88x48) celulas x `[char: u8, attr: u8]`,
@@ -116,11 +119,13 @@ Layout de memoria:
   (acervo dela) 88x48). Char da tabela ASCII; coroa = byte `0xA7` ('§'
   latin-1), agua = `'='` (0x3D), caveira = `0xA5` ('¥'), corpo do acervo =
   `0xB6` ('¶'), fundura = `0xF7` ('÷'), fragmento sombrio = `0xA4` ('¤',
-  pega-se ao pisar). Attr = indice da
-  paleta (0..16) OU `0x80 | indice` quando o tile e "lembrado" (fog of war) e
+  pega-se ao pisar), relíquia comum do saque = `0xA2` ('¢', um tipo por
+  tema — ITENS.md §4; pega-se ao pisar para a sacola). Attr = indice da
+  paleta (0..17) OU `0x80 | indice` quando o tile e "lembrado" (fog of war) e
   escurece no render. O 16 (`A_THOUGHT`) e aditivo e mora SO na UIROW — o
-  pensamento nunca desenha no grid.
-- **Stats** (u8[32]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
+  pensamento nunca desenha no grid. O 17 (`A_RELIC`) e aditivo no GRID
+  (âmbar do tema: uma entrada 17 em cada uma das 4 paletas JS).
+- **Stats** (u8[48]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
   o medo nunca mata)`,
   `[2] profundidade`, `[3] px`, `[4] py`, `[5] bx`, `[6] by`,
   `[7] estado da IA (0 patrol, 1 invest, 2 hunt)`, `[8] coroa`,
@@ -135,7 +140,29 @@ Layout de memoria:
   chia: o fragmento sombrio OU a coroa, a mesma matéria; espelho da cerca
   do heart_tick, evento 24)`,
   `[21] tema do andar (índice de paleta JS 0..3 — espelho de theme() de
-  consts.rs: os limites de andar são decisão do RT; o glue não re-deriva)`.
+  consts.rs: os limites de andar são decisão do RT; o glue não re-deriva)`,
+  `[22] sacola (0..16: relíquias comuns '¢' carregadas — CADA TIPO de moeda
+  tem contador próprio no HUD e o pegar só falha no teto físico de 16
+  (BAG_TOTAL, baque surdo evento 26); cada 2 = passo +1 de raio, teto +2,
+  o jingle das moedas; morte queima, extração entrega)`,
+  `[23] MAX_DEPTH da run (1..8: o andar mais fundo alcançado; queima na
+  morte como todo o resto, sobe na extração — a estante lista o saque por
+  andar de origem)`,
+  `[24] HP do ladrão (0..3; 3 = cheia — rege SÓ o combate entre humanos: o
+  toque e o olhar dela não leem HP, morte num toque é identidade)`,
+  `[25] arma na mão (0 mãos, 1 estilete — o loadout fixo da fase 2; os drops
+  nomeiam os próprios ids no commit da fase 3, ITENS.md §2)`,
+  `[26] armadura vestida (0 roupas de ladrão — ITENS.md §3)`,
+  `[27] cooldown do golpe restante (ticks; o golpe dispara com 0)`,
+  `[28] corpos da casa habitada em pé no andar (0..8: o playthrough do bot
+  e o HUD leem a casa sem abrir o array de NPC)`,
+  `[29] o disfarce da túnica (1 intacto — a fé tocada quebra PARA SEMPRE na
+  run; o JS toca o sino da procissão, o RT responde a fé)`,
+  `[30..45] o ANDAR DE ORIGEM de cada relíquia da sacola (1..8; 0 = slot
+  vazio; 16 slots, BAG_O — o HUD agrega o contador POR TEMA de origem
+  (moeda/insignia/cunha/osso, um quadro por tipo) e a estante absorve por
+  origem: a moeda do térreo e o botão da Bocarra não são o mesmo troféu;
+  a cravação é no pegar, a entrega é no absorve da extração/vitória)`.
   **REGRA DE OURO**: qualquer funcao que mude estado (morte/vitoria/eventos)
   DEVE chamar `sync_stats()`. (Dois bugs ja nasceram de stats obsoletos —
   o terceiro: `return` cedo apos descer de andar deixava o bot do smoke
@@ -152,7 +179,25 @@ Layout de memoria:
   `heart_tick` em fear.rs pela distancia chebyshev ate ela, piso ~0.6 s
   (4 ticks), teto contínuo ~1.7 s (12 ticks), stream propria `rheart`,
   gate = fragmento OU coroa; o
-  lub-dub, volume e pan sao do JS, case 24).
+  lub-dub, volume e pan sao do JS, case 24). `25` EV_RELIC (o '¢' entra
+  na sacola: o jingle pequeno do metal de ladrão, case 25) · `26`
+  EV_BAG_FULL (sacola cheia: o pegar FALHA, o '¢' fica no tile, case 26).
+  `27` EV_HIT (o golpe ACERTA um alvo humano — saqueador ou boneco do dev
+  tool) · `28` EV_MISS (o golpe erra: só
+  o eco — o ruído por arma é igual nos dois, porque nasce no braço, não
+  no alvo). `29` EV_ARM (a armadura do ladrão cedeu: absorveu e quebrou —
+  o primeiro golpe humano que chega nele a desperta) · `30` EV_NPDIE
+  (morte de NPC por qualquer causa; na fase 4 o ruído do dono É LIDO por
+  ela — e o assentamento do devoto, morto POR ELA, tem id próprio e
+  silêncio) · `31` EV_ASSENT (o assentamento: o devoto ajoelhado morre sem
+  um som — um fôlego longo e um tom baixo que resolve, case 31, o OPOSTO
+  do stinger). `34` EV_DIG (a pá
+  na terra: os Cova cavam onde andam) · `35` EV_PLATE (a passada de
+  couraça: a Guarda anda em dupla) · `36` EV_BELL (o sino da procissão:
+  os Devotos caminham — o devoto no PAR não toca, o par é silêncio) ·
+  `37` EV_SHRIEK (o grito de fuga: o Beira-rio ferido corre r15). Os sons
+  da casa são os olhos do ladrão: cada grupo anuncia o que é pelo barulho
+  que faz ao andar.
 
 - **Diff de render** (DIFF 227 bytes via `pfb_diff_ptr`): a comparacao
   byte-a-byte `[ch,attr]` do viewport 56x32 nasce no Rust (ui.rs `diff_pass`,
@@ -163,6 +208,107 @@ Layout de memoria:
 RNG: xorshift32 com seed POR ANDAR (`SEEDS[FLOORS]`, FLOORS=8), definida em
 `pfb_new_game`. Subir e descer NAO regenera o mapa: o mesmo seed reproduz o
 mesmo andar.
+
+A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
+(nada de alloc — AGENTS §3):
+- **`NPCS: u8[NPC_MAX * 24]`** (NPC_MAX 16, stride 24): `[0]on [1]grupo
+  (0 Cova · 1 Guarda · 2 Devoto · 3 Beira-rio) [2]x [3]y [4]hp [5]estado
+  (0 patrulha · 1 investigação · 2 caça · 3 fuga beira-rio · 4 escondida ·
+  5 formada · 6 ajoelhada — os três últimos são as REAÇÕES da fase 4) [6]direção própria [7]cooldown de
+  golpe [8]alvo (0 nada · 1 ladrão · 2 outro NPC · 3 drop) [9]índice do
+  alvo [10]tx [11]ty [12]arma [13]armadura [14]par (índice+1; 0 = só)
+  [15]fase do par [16]fôlego do estado [17]atordoado [18]pvx [19]pvy
+  [20]off_lo [21]off_hi [22..23] folga — o off é o índice do tile da
+  oferenda ligada (0xFFFF = sem; morre com o devoto). O par da Guarda é o
+  mesmo byte nos dois (a caça de um é a caça do outro).
+- **`DROPS: u8[D_MAX * 6]`**: `[on, x, y, kind (0 arma · 1 armadura),
+  grupo, folga]` — o glifo no MAP é o chão, o REGISTRO é a identidade (a
+  cor do grupo É a arma/armadura).
+- **`CORPSES: u8[NC_MAX * 8]`**: `[on, x, y, grupo, saqueável, folga]` —
+  o `¶` do acervo que ELA traz nunca mora aqui (não é saqueável).
+- **`ALARM: u8[4]`**: o alarme POR GRUPO — a família dos Cova responde ao
+  primeiro golpe, a fé dos Devotos ao toque da oferenda (canon §2). Run-scoped.
+- **`DISF`**: o disfarce da túnica — vestindo-a, os Devotos leem o ladrão
+  como irmão, até a fé ser tocada; quebra PARA SEMPRE na run (a procissão
+  de outro andar é a mesma ordem).
+- **`R_NPC`**: stream de rng PRÓPRIA do spawn e do wander dos grupos —
+  nenhuma rolagem aqui desanda o rng do mundo (a disciplina do saque:
+  o spawn da casa não muda o mapa nem o basilisco de quem carrega a seed).
+- **`P_STUN`**: o atordoamento do ladrão (a clava do Beira-rio: o alvo
+  para dois passos).
+- **`SEEN_G: [bool; 4]`**: a primeira vista de cada grupo NA RUN observa
+  UMA vez (a voz da cabeça nomeia o ofício, nunca o nome do grupo).
+
+### 3.1.1. O ecossistema dela (fase 4)
+
+A caça da besta lê o DONO do ruído (canon SAQUEADORES §3): o som mais alto
+do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
+
+- **`HB/HI/HN/NH_T`** (state.rs): o dono da caça (0 = o ladrão, a caça pelo
+  olho de sempre; 1 = um saqueador, índice em `HI`), o raio do ruído que
+  fundou a caça (a histerese: trocar de dono exige um ruído claramente
+  maior — `BAS_HYST` +3) e o prazo da caça de NPC (`BAS_NPC_HUNT_T` 60
+  ticks sem som do dono e ela desiste). O olho dela funda a caça do LADRÃO
+  com `HN 0`: qualquer briga da casa mais alta que um passo rouba a caça —
+  é a janela real de passagem. Reset por andar (`place_basilisk`).
+- **`noise()` lê o dono** (basilisk.rs): som forte de NPC (`loud || eff>=10`)
+  que chega até ela funda/renova a caça apontada para quem o fez; o MESMO
+  dono renova rastro e prazo; ruído de dono MORTO (o baque) rende só a
+  farejada do lugar — e não distrai uma caça em curso (cadáver não se caça;
+  quem ela caça é o brigão vivo). O passo do ofício nunca chega aqui: o
+  fundo sonoro da casa é cenário (evento no ring, ninguém acorda).
+- **O toque dela mata NPC num toque** (HP nenhum negocia — princípio 1),
+  em caça e farejada; na PATRULHA não: a casa sobrevive à ronda (quem vive
+  no mesmo castelo conhece os passos de sempre). O alvo da caça primeiro;
+  quem mais encostar, também não é poupado.
+- **As reações** (`npc_react`, BAS_REACT_R 4, só com ela em caça/farejada;
+  reação VIVA — ela longe, o ofício volta): a **Cova esconde** (`N_HIDE`:
+  pisa na sombra vizinha, imóvel), a **Guarda forma** (`N_FORM`: para,
+  encara, sabre alto — o golpe fútil é o som da própria morte, EV_MISS +
+  ruído do sabre), o **Beira-rio foge GRITANDO** (`N_FLEE` dela: a fuga é
+  o som mais alto do castelo e o grito — r15, dono NPC — o entrega), o
+  **Devoto ajoelha** (`N_KNEEL`: o sino cala ao parar de andar).
+- **O assentamento** (`bas_kill_npc`): devoto morto POR ELA é a cena mais
+  silenciosa do jogo — nenhum grito, nenhum baque: **evento 31**
+  (`EV_ASSENT`, fôlego longo + tom baixo que resolve no JS, case 31 — o
+  OPOSTO do stinger), o `¶` em postura de entrega e A OFERENDA FICA ao
+  lado (não morre com ele). Os outros morrem com o baque de sempre
+  (EV_NPDIE + ruído).
+- **Telemetria**: `pfb_debug_ai()` agora entrega 12 u32 — `[9]` HB (o dono
+  da caça), `[10]` HI, `[11]` NH_T; o `fear_bench` mede "caça dela apontada
+  para NPC" com isso (o gate do PLANO.md: os ticks têm de subir).
+
+### 3.1.2. A estante e o loadout (fase 5)
+
+O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
+
+- **A estante mora no RT como bytes** (`SHELF: u8[16]`, layout no comentário
+  de state.rs e no ABI: máscaras LE de armas/armaduras + relíquias por andar
+  de origem, teto 15 por andar — zero alocação). O JS publica o que o
+  `localStorage` (`cob_estante`) guardou no boot (`pfb_shelf_set`) e
+  persiste o espelho (`pfb_shelf_ptr`) a cada mudança dele: o RT é a
+  verdade da SESSÃO, o navegador é a memória entre sessões.
+- **O ciclo**: o confirmar da tela de loadout tira da estante a CARGA
+  escolhida (do andar mais RASO primeiro, determinístico) e crava a origem
+  de cada relíquia em `BAG_O`; a extração e a vitória DEVOLVEM o que estava
+  na sacola (com a origem de cada uma) e a peça de DROP vestida ao sair
+  (`shelf_absorb`) — as relíquias voltam, o desfecho de morte não passa por
+  lá: a carga queimou e a estante amanhece menor. As peças PRÓPRIAS do
+  ladrão (mãos, estilete, roupas de ladrão) nunca moram na estante: ele
+  sempre as tem — por isso a estante de primeira viagem ainda arma.
+- **A tela de loadout** (`ST_LOADOUT` 7, `render_loadout`): três campos com
+  cursor igual ao da escolha de andar (ARMA · PELE · CARGA), os ciclos
+  girando ENTRE as peças disponíveis (o próprio sempre; o que a estante
+  fornece quando fornece), uma linha de lore por peça (ITENS.md §2/§3) e a
+  LISTA da estante em duas linhas (por tema com nome e por andar de origem
+  — a pedido do dono, a estante fala SÓ nesta tela: o título ficou limpo).
+  A sacola não carrega mais que a estante
+  forneceu — sair pesado é sair barulhento (a régua do PLANO: o jingle das
+  moedas nasce no primeiro passo).
+- **`pfb_new_game` continua o caminho direto** (smoke/bench/dev tools) com
+  o loadout fixo de sempre: a bench e os cenários de gate de antes não
+  mudam um byte de comportamento (a ORDEM das rolagens é a mesma —
+  `reset_run_state` + `start_run` reproduzem o prologue de sempre).
 
 ### 3.2. Front-end web
 
@@ -460,7 +606,8 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   da sala mais proxima ao som (minimo do DMAP no interior dela; andar sem
   salas cai no tile exato, como antes). O corredor escondido nao vira GPS
   por um passo manso. Ruido alto acorda ela sempre; ruido curto
-  respeita o EAR_COOL.
+  respeita o EAR_COOL. **Fase 4**: o som forte de NPC aponta o DONO —
+  a caça dela vira dele, com histerese +3 e prazo ~60 ticks (seção 3.1.1).
 - **Escombro** (`'%'`, T_RUBBLE / attr 12 cor `#54421c`): becos-sem-saida de
   2-4 tiles escavados em parede de corredor (`dig_pockets`, 1-3 por andar;
   regra de construcao one-way: vizinhanca lateral de parede, nunca encurta
@@ -478,13 +625,23 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   bota (andar/sneak em osso/carne e SO CENARIO: som no playEvent 1, sem
   noise() nenhum — o bot, que nunca corre, nao muda de jogo).
 - **HUD**: no CANTO INFERIOR ESQUERDO, encostado na barra de UI, largura
-  DINÂMICA (sem item abraça os medidores; com item abre pra coluna de
-  quadros — o vão entre colunas só existe quando há item): medidor de
+  DINÂMICA (sem item abraça rótulos+réguas; com a coluna de contadores
+  abre pra caber os quadros à direita, como sempre foi): cada régua leva
+  o RÓTULO dela À ESQUERDA, em 8px âmbar VIVO alinhado à direita (a
+  indicação que faltava — SOM / FOLEGO / MEDO / VIDA; sem saber o que a
+  barra mede, ela é só decoração), medidor de
   SOM (3 casas grossas em placa escura com moldura, stats[10] — calar
   discreto/andar ambar/correr laranja PISCANDO no nivel maximo), barra de
-  folego (stats[11]), barra de medo (stats[18], treme em nivel alto) e a
-  coluna de quadros individuais dos itens PEGOS (§ coroa / ¤ fragmento,
-  STATS[8]/[20]; um abaixo do outro, caixa nenhuma quando não carrega
+  folego (stats[11]), barra de medo (stats[18], treme em nivel alto),
+  régua da VIDA (stats[24], 0..3 — a do combate ENTRE HUMANOS; cheia é o
+  vermelho do sangue e a 1 pulsa; ela nunca a lê: o toque e o olhar dela
+  não negociam) e a
+  COLUNA DE CONTADORES (a mudança do dono: CADA MOEDA com o próprio
+  contador — um quadro por TIPO de moeda carregada, o glifo é o mesmo ¢
+  e a COR É a origem: âmbar do tema/pálido/chumbo/osso, o contador no
+  canto; § coroa ou ¤ fragmento com os seus quadros, STATS[8]/[20];
+  a coluna CENTRALIZA na altura da placa e a placa CRESCE quando os
+  quadros não cabem nas 57 de sempre; quadro nenhum quando não carrega
   nada) —
   desenhados no canvas (fundo do jogo, `drawHUD`), 100% dentro do canvas com
   margem própria. A dica contextual (uirow) mora no ESPAÇO QUE SOBRA da
@@ -899,6 +1056,38 @@ Ultima atualizacao: 2026-11-23
   decisão de fala dela (basilisk.rs; a voz é toda do JS) e `DIFF`
   (`pfb_diff_ptr`) é o bitmap de render diff que o Rust produz e o JS pinta
   (sticky até `pfb_diff_ack`).
+- **O golpe e o HP (fase 2, `src/combat.rs`)**: o HP (3) e a armadura regem
+  SÓ o combate ENTRE HUMANOS — o toque e o olhar dela não leem HP nem
+  absorção (morte num toque é identidade, smoke prova com HP cheio). O
+  golpe (bit 128) consome o tick quando dispara e é RUÍDO por arma
+  (`WPN_NOISE`): errar acorda igual, porque o eco nasce no braço — lutar
+  continua sendo a pior decisão possível. A direção OLHADA (`PD`) vira
+  grátis em qualquer tentativa de passo; o golpe sai nela. O boneco de
+  treino (`DUMMY_*`, `pfb_debug_dummy`) é a costura do smoke: a mesma
+  mecânica de HP/dano que os saqueadores usam na fase 3.
+- **O golpe nas costas (fase 3, `src/combat.rs`)**: o NPC carrega direção
+  própria desde a patrulha — golpeado na direção que ELE olha
+  (`PD == npc_dir`: o ladrão atrás dele, os dois olhando para o mesmo
+  lado), o estilete mata de UMA vez (`npc_die`) e barulha COMO UM PASSO
+  (`WALK_NOISE`) — o assassinato silencioso é a régua do plano (ITENS §2).
+  De frente é dano 1 com ruído de arma e o aço devolve: o duelo não é
+  jogável de propósito. A armadura do LADRÃO (`ARM_ABS`) absorve o
+  primeiro golpe humano que chega nele (evento 29) e quebra.
+- **A casa habitada (fase 3, `src/groups.rs`)**: os quatro grupos (canon
+  SAQUEADORES.md §2) vivem num array fixo `[NPC; NPC_MAX]` sem alloc. IA:
+  os mesmos 3 estados do basilisco (patrulha/invest/caça) com alvo próprio
+  (`NT_*` no byte [8]). A HOSTILIDADE é a decisão do jogo: a Cova caça
+  carregado (BAG > 0) ou com a família no alarme; a Guarda corta na vista
+  (6 na terra clara, 3 na sombra); o Devoto só vira aço com a fé tocada;
+  o Beira-rio leia a SACOLA (0 = colega, 3+ = caçador). ELA SÓ LÊ O
+  LADRÃO: o ruído de NPC carrega dono (`noise(..., src)`) e `npc_hear_all`
+  distribui aos ouvidos da casa DENTRO do mesmo BFS — o dono do som mais
+  alto do andar ser alvo dela é o gate da FASE 4 (o ecossistema), não
+  desta. A farejada DELE ganhou prazo (`INV_T` 60): a investida que nunca
+  CHEGA (região atrás de escombro — o BFS dela não atravessa) expira para
+  patrulha; sem o prazo ela caçava fantasma pelo andar inteiro (e o jogo
+  inteiro da fase 2 vivia de um basilisco congelado — o conserto devolveu
+  a ela o ofício de senhorio, e o smoke o prova).
 - **tick**: ciclo de jogo de 140 ms. O basilisco move a cada N ticks por
   tema (`speed_patrol/invest/hunt`): castelo 6/4/3, masmorra 4/3/2, esgoto
   3/2/2, BOCARRA 2/2/2 — e 1/1 NA AGUA do esgoto e da caverna (`speed_now`).

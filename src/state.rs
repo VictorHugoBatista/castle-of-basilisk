@@ -11,10 +11,14 @@ pub(crate) static mut DIMW: usize = W0;
 pub(crate) static mut DIMH: usize = H0;
 
 pub(crate) static mut GRID: [u8; N_MAX * 2] = [0; N_MAX * 2];
-// STATS: 32 bytes — [18] medo (0..100), [19] nível do medo (0..4), [21] tema
-// (índice de paleta JS 0..3). Mudança ADITIVA: os índices [0..17] seguem
-// idênticos; o JS só re-dimensiona a view.
-pub(crate) static mut STATS: [u8; 32] = [0; 32];
+// STATS: 48 bytes — [18] medo (0..100), [19] nível do medo (0..4), [21] tema
+// (índice de paleta JS 0..3), [22] sacola (0..16), [23] MAX_DEPTH da run,
+// [24] HP, [25] arma, [26] armadura, [27] cooldown do golpe.
+// Mudança ADITIVA: os índices [0..21] seguem idênticos; o JS só re-dimensiona
+// a view (a janela [22..23] é o contrato da extração — PLANO.md fase 1; a
+// [24..27] é o da vida e do golpe — PLANO.md fase 2; a [30..45] é o da
+// ESTANTE — PLANO.md fase 5).
+pub(crate) static mut STATS: [u8; 48] = [0; 48];
 pub(crate) static mut AUD: [u32; 16] = [0; 16];
 pub(crate) static mut AUD_H: usize = 0;
 pub(crate) static mut AUD_T: usize = 0;
@@ -26,6 +30,108 @@ pub(crate) static mut DEPTH: u8 = 1;
 pub(crate) static mut CROWN: bool = false;
 pub(crate) static mut SHARD: bool = false; // o Fragmento Sombrio: carrega-o e o SEU peito
                                            // pulsa com a distância dela (a coroa também liga)
+pub(crate) static mut BAG: u8 = 0;         // a SACOLA: relíquias comuns carregadas (0..BAG_MAX;
+                                           // cada 2 = passo +1 de raio — o jingle das moedas).
+                                           // Morte queima; extração em STATS[22]
+pub(crate) static mut MAX_DEPTH: u8 = 1;   // andar mais FUNDO alcançado na run (em STATS[23]):
+                                           // o rastro da descida, queimado na morte como todo
+                                           // o resto — sobe na extração (o título da fase 5
+                                           // lista o saque por andar de origem)
+pub(crate) static mut BAG_O: [u8; BAG_TOTAL] = [0; BAG_TOTAL]; // o andar de ORIGEM de cada
+                                               // relíquia da sacola (1..8; 0 = slot
+                                               // vazio; STATS[30..45]) — cada tipo
+                                               // de moeda tem contador próprio no HUD
+                                               // (o contador é POR TEMA de origem:
+                                               // moeda/insignia/cunha/osso) e a
+                                               // estante lista o saque por origem:
+                                               // a moeda do térreo e o botão da
+                                               // Bocarra não são o mesmo troféu
+
+// ---- fase 5: a ESTANTE (o que sobrevive entre runs; PLANO.md) ----
+// O RT guarda a estante da sessão como bytes puros (zero alocação); o JS
+// publica o que veio do localStorage no boot e espelha de volta ao sair.
+// Layout de SHELF (16 bytes, contrato ABI — mudou layout, muda doc):
+//   [0..3]  máscara LE das ARMAS que a estante fornece (bit id = arma
+//           extraída de drop e trazida viva; ids 2..5 — mãos e estilete são
+//           o próprio ladrão e não moram aqui)
+//   [4..7]  máscara LE das ARMADURAS (bit id; ids 1..3 — as roupas de
+//           ladrão são o próprio ladrão)
+//   [8..15] relíquias guardadas POR ANDAR DE ORIGEM (índice k = andar k+1;
+//           teto 15 por andar)
+pub(crate) static mut SHELF: [u8; 16] = [0; 16];
+// acessores byte-a-byte da estante (o layout acima é contrato): máscaras LE
+// e a contagem de relíquias do andar f (1..8)
+#[inline] pub(crate) fn shelf_wmask() -> u32 { unsafe { u32::from_le_bytes([SHELF[0], SHELF[1], SHELF[2], SHELF[3]]) } }
+#[inline] pub(crate) fn shelf_wmask_set(v: u32) { unsafe { SHELF[0..4].copy_from_slice(&v.to_le_bytes()); } }
+#[inline] pub(crate) fn shelf_amask() -> u32 { unsafe { u32::from_le_bytes([SHELF[4], SHELF[5], SHELF[6], SHELF[7]]) } }
+#[inline] pub(crate) fn shelf_amask_set(v: u32) { unsafe { SHELF[4..8].copy_from_slice(&v.to_le_bytes()); } }
+#[inline] pub(crate) fn shelf_r(floor: usize) -> u8 { unsafe { SHELF[7 + floor] } } // índice k = andar k+1
+#[inline] pub(crate) fn shelf_r_set(floor: usize, v: u8) { unsafe { SHELF[7 + floor] = v; } }
+// estado da tela de loadout (ST_LOADOUT): campo do cursor (0 arma ·
+// 1 armadura · 2 carga), a arma/armadura selecionada (ids) e a carga de
+// relíquias que a sacola vai tirar da estante
+pub(crate) static mut LO_SEL: u8 = 0;
+pub(crate) static mut LO_WPN: u8 = W_STILETTO;
+pub(crate) static mut LO_ARM: u8 = AR_THIEF;
+pub(crate) static mut LO_BAG: u8 = 0;
+
+// ---- fase 2: vida e golpe melee (PLANO.md) ----
+pub(crate) static mut HP: i32 = HP_MAX;     // a vida do ladrão (HP_MAX = cheia): rege só
+                                            // o combate entre humanos — ela não lê HP
+pub(crate) static mut ATK_CD: i32 = 0;      // cooldown do golpe (ticks restantes)
+pub(crate) static mut PD: u8 = 0;           // a direção OLHADA (0↑ 1↓ 2← 3→): virar é
+                                            // grátis, o golpe sai nela
+pub(crate) static mut WPN: u8 = W_STILETTO; // arma na mão (loadout fixo da fase 2: estilete)
+pub(crate) static mut ARM: u8 = AR_THIEF;   // armadura vestida (idem: roupas de ladrão)
+// o boneco de treino (dev tool do smoke): o alvo do golpe até a fase 3
+// trazer os saqueadores — a mesma mecânica de HP/dano que eles usarão
+pub(crate) static mut DUMMY_ON: bool = false;
+pub(crate) static mut DUMMY_X: usize = 0;
+pub(crate) static mut DUMMY_Y: usize = 0;
+pub(crate) static mut DUMMY_HP: i32 = HP_MAX;
+pub(crate) static mut DUMMY_DBG: [usize; 4] = [0; 4]; // espelho [on, x, y, hp] (pfb_debug_dummy_ptr)
+
+// ---- fase 3: os saqueadores (PLANO.md; canon SAQUEADORES.md) ----
+// NPC em byte puro (stride NP_STRIDE): layout documentado no ARCHITECTURE
+// [0]on [1]g [2]x [3]y [4]hp [5]st [6]dir [7]cd [8]tg [9]ti [10]tx [11]ty
+// [12]wpn [13]arm [14]pair [15]ph [16]ft [17]stun [18]pvx [19]pvy
+// [20]off_lo [21]off_hi [22..23] folga — o off é o índice do tile da
+// oferenda ligada (0xFFFF = sem; morre com o devoto)
+pub(crate) static mut NPCS: [u8; NPC_MAX * NP_STRIDE] = [0; NPC_MAX * NP_STRIDE];
+// drops '!'/'']' no chão: [on, x, y, kind (0 arma · 1 armadura), grupo, folga] —
+// o glifo/carro é o tile do MAP, o REGISTRO é a identidade (a cor do grupo É
+// a arma/armadura: C+2/C+1)
+pub(crate) static mut DROPS: [u8; D_MAX * DR_STRIDE] = [0; D_MAX * DR_STRIDE];
+// corpos saqueáveis UMA vez: [on, x, y, grupo, saqueável, folga] — o ¶ do
+// acervo que ELA traz não mora aqui: nunca é saqueável
+pub(crate) static mut CORPSES: [u8; NC_MAX * NC_STRIDE] = [0; NC_MAX * NC_STRIDE];
+// alarme por grupo: 1 = o grupo INTEIRO caça o ladrão (a família dos Cova
+// responde ao primeiro golpe; a fé dos Devotos responde ao toque — canon §2)
+pub(crate) static mut ALARM: [u8; 4] = [0; 4];
+// o DISFARCE da túnica: vestindo-a, os Devotos leem o ladrão como irmão —
+// até a fé ser tocada (golpe num devoto ou mão na oferenda): quebra PARA
+// SEMPRE na run (run-scoped; a procissão de outro andar é a mesma ordem)
+pub(crate) static mut DISF: bool = true;
+// stream PRÓPRIA do spawn dos grupos: nenhuma rolagem aqui desanda o rng do
+// mundo (mesma disciplina do saque/achado — gen.rs)
+pub(crate) static mut R_NPC: u32 = 1;
+// atordoamento do LADRÃO (a clava dos beira-rio: o alvo para dois passos)
+pub(crate) static mut P_STUN: i32 = 0;
+// primeira vista de cada grupo NA RUN (a voz da cabeça observa uma vez —
+// SAQUEADORES.md §4; o nome de grupo nenhum é dito, o ofício é)
+pub(crate) static mut SEEN_G: [bool; 4] = [false; 4];
+
+// ---- fase 4: o ecossistema dela (PLANO.md; canon SAQUEADORES.md §3) ----
+// A caça dela lê o DONO do ruído: o som mais alto do andar, seja quem for
+pub(crate) static mut HB: u8 = 0;    // o dono da caça: 0 = o ladrão (a caça de
+                                     // sempre, pelo olho) · 1 = um saqueador
+pub(crate) static mut HI: usize = 0; // o NPC caçado (válido quando HB == 1)
+pub(crate) static mut HN: i32 = 0;   // o raio do ruído que fundou a caça atual:
+                                     // trocar de dono exige um ruído claramente
+                                     // maior (histerese BAS_HYST)
+pub(crate) static mut NH_T: i32 = 0; // o prazo da caça de NPC: ticks sem som do
+                                     // dono; zerou, a farejada fica no lugar
+
 pub(crate) static mut SHARD_FLOOR: u8 = 0; // o achado é ÚNICO no castelo: a semente guarda O
                                            // ANDAR que o brotou (0 = nenhum ainda). Nem
                                            // visto, nem pego: nenhum outro andar da run
@@ -62,6 +168,11 @@ pub(crate) static mut LY: usize = 0;
 pub(crate) static mut NX: usize = 0; // alvo de investigação (ruído)
 pub(crate) static mut NY: usize = 0;
 pub(crate) static mut LOITER: i32 = 0;
+pub(crate) static mut INV_T: i32 = 0;    // o prazo da farejada (ticks): uma investida
+                                         // que nunca CHEGA (o BFS do ladrão
+                                         // atravessa escombro, o dela não —
+                                         // região atrás de beco era caça fantasma
+                                         // eterna) expira na régua do plano
 pub(crate) static mut MOVED: bool = false;
 pub(crate) static mut LD: usize = 0; // última direção de patrulha
 pub(crate) static mut CFREEZE: i32 = 0; // atordoamento do basilisco ao pegar a coroa
@@ -170,7 +281,9 @@ pub(crate) static mut DIFF_DP: u8 = 0xFF;
 
 // [DEBUG] espelho do estado da IA, atualizado a cada tick (leitura pelo smoke)
 // — [8] = CORR (esconderijo de corredor: 0 fora · 1 entrada sem testemunha · 2 entrada vista)
-pub(crate) static mut AI_DBG: [usize; 9] = [0; 9];
+// — [9] = HB (o dono da caça dela: 0 ladrão · 1 saqueador, o índice em [10]),
+//   [11] = NH_T (o prazo restante da caça de NPC) — fase 4
+pub(crate) static mut AI_DBG: [usize; 12] = [0; 12];
 pub(crate) static mut AI_DBG_FEAR: [usize; 5] = [0; 5]; // [FEAR, nível, n fantasmas, fake B, coroa falsa]
 
 pub(crate) static mut ROOMS: [i32; 64] = [0; 64]; // x0,y0,x1,y1 × 16

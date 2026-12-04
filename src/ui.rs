@@ -235,6 +235,12 @@ pub(crate) fn attr_of(t: u8) -> u8 {
         T_WATER => A_WATER, // T_SHALLOW tem o MESMO valor do T_WATER (b'='): o braço único já cobre os dois
         T_BARS => A_WALL,
         T_SKULL | T_CORPSE => A_RUBBLE, // '¥'/'¶': osso e carne do acervo, cor de osso
+        T_RELIC => A_RELIC, // '¢': o saque comum — âmbar do tema (paleta 17), material de ladrão
+        T_WEAPON | T_ARMOR => A_RELIC, // '!'/']': a cor do GRUPO é o item (o
+                                       // passe de drops re-veste com o attr do
+                                       // grupo; o âmbar aqui é o material de
+                                       // ladrão — o estilete caído, as roupas)
+        T_OFFER => A_OFFER, // 'ª': a oferenda — pálido lavado (a fé não é pensamento)
         _ => A_FLOOR,
     }
 }
@@ -285,6 +291,60 @@ pub(crate) fn render() {
                 let d = cheb(BX, BY, PX, PY);
                 if d <= 14 { put(BX, BY, b'B', A_BAS); }
             }
+
+            // ---- fase 3: os SAQUEADORES (a casa habitada entra em tela) ----
+            // só o que você VÊ: grupo em movimento não deixa memória (o tile
+            // embaixo volta no dif — e a lembrança é só do chão)
+            for i in 0..NPC_MAX {
+                if !npc_on(i) { continue; }
+                let (nx, ny) = (npc_x(i), npc_y(i));
+                let ni = idx(nx, ny);
+                if VIS[ni] == 1 {
+                    let attr = match npc_g(i) {
+                        G_COVA => A_COVA,
+                        G_GUARDA => A_GUARDA,
+                        G_DEVOTO => A_DEVOTO,
+                        _ => A_BEIRA,
+                    };
+                    let glyph = match npc_g(i) {
+                        G_COVA => b'c',
+                        G_GUARDA => b'g',
+                        G_DEVOTO => b'd',
+                        _ => b'r',
+                    };
+                    put(nx, ny, glyph, attr);
+                    // a chegada na voz da cabeça: primeira vista de cada
+                    // grupo na run (SAQUEADORES.md §4 — glifo, som, e A
+                    // OBSERVAÇÃO; o nome de grupo nenhum é dito, o ofício é)
+                    if !SEEN_G[npc_g(i) as usize] {
+                        SEEN_G[npc_g(i) as usize] = true;
+                        TH_KIND = K_PRIMEIRA; // a voz da cabeça observa (thoughts.rs)
+                        TH_P = npc_g(i) as usize;
+                        TH_I = 0;
+                        TH_CHG = TICK;
+                    }
+                }
+            }
+            // drops '!'/'']' e corpos '¶' saqueáveis: a COR DO GRUPO é a
+            // identidade do item — re-vestida sobre o tile lembrado (o ¶ do
+            // acervo que ELA traz não mora no registro: fica cor de osso)
+            for i in 0..D_MAX {
+                if DROPS[i * DR_STRIDE] != 1 { continue; }
+                let (dx, dy) = (DROPS[i * DR_STRIDE + 1] as usize, DROPS[i * DR_STRIDE + 2] as usize);
+                let di = idx(dx, dy);
+                if SEEN[(DEPTH as usize - 1) * N_MAX + di] != 1 { continue; }
+                let g = DROPS[i * DR_STRIDE + 4];
+                let a = if g == 0xFF { A_RELIC } else { A_COVA + g };
+                put(dx, dy, DROPS[i * DR_STRIDE + 3], if VIS[di] == 1 { a } else { a | DIM });
+            }
+            for i in 0..NC_MAX {
+                if CORPSES[i * NC_STRIDE] != 1 || CORPSES[i * NC_STRIDE + 4] != 1 { continue; }
+                let (cx, cy) = (CORPSES[i * NC_STRIDE + 1] as usize, CORPSES[i * NC_STRIDE + 2] as usize);
+                let ci = idx(cx, cy);
+                if SEEN[(DEPTH as usize - 1) * N_MAX + ci] != 1 { continue; }
+                let a = A_COVA + CORPSES[i * NC_STRIDE + 3];
+                put(cx, cy, T_CORPSE, if VIS[ci] == 1 { a } else { a | DIM });
+            }
             put(PX, PY, b'@', A_PLAYER);
 
             // ---- medo: as mentiras do RT (nunca no MAP/SEEN: só no render) ----
@@ -325,8 +385,12 @@ pub(crate) fn render() {
             render_controls();
         } else if st == ST_SELECT {
             render_select();
+        } else if st == ST_LOADOUT {
+            render_loadout();
         } else if st == ST_DEAD {
             render_dead();
+        } else if st == ST_EXTRACT {
+            render_extract();
         } else {
             render_win();
         }
@@ -418,6 +482,8 @@ pub(crate) fn render_title() {
     // o menu respira no espaço que sobrou: a boca ocupa o topo, o menu
     // centraliza no vão livre abaixo dela (sem tagline competindo).
     // SEM alocacao: format! cresceria a memoria do wasm e desanexava as views do JS.
+    // A ESTANTE NÃO FALA AQUI (a pedido do dono: a lista dela mora SÓ na
+    // tela própria, render_loadout).
     unsafe {
         let items = [("INICIAR", 22), ("CONTROLES", 24)];
         for (k, (label, y)) in items.iter().enumerate() {
@@ -434,6 +500,108 @@ pub(crate) fn render_title() {
     }
 
     write_center(27, "W/S ou setas escolhem · ENTER confirma", A_UI);
+}
+
+// número de 1-2 dígitos na célula (a estante e a carga não formatam strings:
+// sem alocar). Devolve a coluna seguinte.
+pub(crate) fn put_num(x: usize, y: usize, n: u32, a: u8) -> usize {
+    let mut x = x;
+    if n >= 10 { put(x, y, b'0' + (n / 10) as u8, a); x += 1; }
+    put(x, y, b'0' + (n % 10) as u8, a);
+    x + 1
+}
+
+// A TELA DE LOADOUT (fase 5): o ladrão arma-se com o que a ESTANTE guarda.
+// Três campos (arma, armadura, carga), cursor igual ao da escolha de andar;
+// uma linha de lore por peça (ITENS.md — a voz da cabeça confirma imagem e
+// nunca mecanismo). ENTER entra no castelo; ESC volta ao título.
+pub(crate) fn render_loadout() {
+    // moldura (igual ao título, em âmbar)
+    for x in 0..W() {
+        put(x, 0, b'-', A_TITLE);
+        put(x, H() - 2, b'-', A_TITLE);
+    }
+    for y in 0..H() {
+        put(0, y, b'|', A_TITLE);
+        put(W() - 1, y, b'|', A_TITLE);
+    }
+    put(0, 0, b'+', A_TITLE);
+    put(W() - 1, 0, b'+', A_TITLE);
+    put(0, H() - 2, b'+', A_TITLE);
+    put(W() - 1, H() - 2, b'+', A_TITLE);
+
+    write_big_center(2, "A ESTANTE", A_TITLE);
+    write_center(8, "o que voce extraiu, o castelo devolve:", A_UI);
+
+    unsafe {
+        let mut total = 0usize;
+        for f in 1..=8usize { total += shelf_r(f) as usize; }
+        // ---- campo ARMA ----
+        let mut y = 10usize;
+        let selw = LO_SEL == 0;
+        if selw { write_str(8, y, ">", A_TITLE); }
+        write_str(11, y, "ARMA:", if selw { A_TITLE } else { A_UI });
+        write_str(18, y, WPN_NAMES[LO_WPN as usize], if selw { A_TITLE } else { A_UI });
+        write_center(11, WPN_LORE[LO_WPN as usize], A_THOUGHT);
+
+        // ---- campo ARMADURA ----
+        y = 13;
+        let sela = LO_SEL == 1;
+        if sela { write_str(8, y, ">", A_TITLE); }
+        write_str(11, y, "PELE:", if sela { A_TITLE } else { A_UI });
+        write_str(18, y, ARM_NAMES[LO_ARM as usize], if sela { A_TITLE } else { A_UI });
+        write_center(14, ARM_LORE[LO_ARM as usize], A_THOUGHT);
+
+        // ---- campo CARGA (a sacola sai pesada da estante) ----
+        y = 16;
+        let selc = LO_SEL == 2;
+        if selc { write_str(8, y, ">", A_TITLE); }
+        write_str(11, y, "CARGA:", if selc { A_TITLE } else { A_UI });
+        put(18, y, if LO_BAG > 0 { b'0' + LO_BAG } else { b'-' }, if selc { A_TITLE } else { A_RELIC });
+        write_str(20, y, "reliquia(s) na sacola", if selc { A_TITLE } else { A_UI });
+        // o que a estante guarda: contagem POR TEMA (a linha do título tem
+        // o andar; aqui o ladrão quer saber quanto pesa o próprio saque)
+        let mut kinds = [0usize; 4];
+        for f in 1..=8usize { kinds[rel_kind(f as u8)] += shelf_r(f) as usize; }
+        write_str(2, 18, "a estante tem:", A_UI);
+        let mut kx = 17usize;
+        for k in 0..4usize {
+            if kinds[k] == 0 { continue; }
+            if kx > 17 {
+                put(kx, 18, 0xB7, A_RELIC); kx += 2;
+            }
+            let s = REL_NAME[k];
+            write_str(kx, 18, s, A_RELIC); kx += s.chars().count() + 1;
+            kx = put_num(kx, 18, kinds[k] as u32, A_UI) + 1; // o respiro antes do ·
+        }
+        if total == 0 { write_str(17, 18, "nada", A_UI); }
+
+        // o saque POR ANDAR DE ORIGEM (a mesma lista compacta que um dia
+        // morou no título — o dono a mandou para dentro do menu próprio);
+        // estante vazia, o rótulo nem nasce
+        if total > 0 {
+            write_str(2, 19, "por origem:", A_UI);
+            let mut x = 14usize;
+            for f in 1..=8usize {
+                let v = shelf_r(f);
+                if v == 0 { continue; }
+                if x > 14 {
+                    put(x, 19, 0xB7, A_RELIC); x += 2; // o separador ·
+                }
+                put(x, 19, b'0' + f as u8, A_UI); x += 1;
+                put(x, 19, b'x', A_UI); x += 1;
+                x = put_num(x, 19, v as u32, A_UI) + 1;
+            }
+        }
+
+        // a lembrança do custo: relíquia carregada é ouvido carregado
+        if LO_BAG > 0 {
+            write_center(21, "sair pesado e sair barulhento: o jingle das moedas te denuncia.", A_UI);
+        }
+    }
+
+    write_center(26, "W/S escolhe o campo · A/D muda · ENTER entra", A_UI);
+    write_center(27, "ESC - voltar", A_UI);
 }
 
 pub(crate) fn render_controls() {
@@ -474,7 +642,8 @@ pub(crate) fn render_controls() {
         cmd_row(16, "esperar", "ESPACO");
         cmd_row(17, "calar-se", "SHIFT");
         cmd_row(18, "correr", "X      /      K");
-        cmd_row(19, "portais < e >", "andar sobre eles");
+        cmd_row(19, "golpe", "J");
+        cmd_row(20, "portais < e >", "andar sobre eles");
         if wasd_on {
             write_str(31, 15, "WASD", A_TITLE);
             write_str(31, 18, "X", A_TITLE);
@@ -584,11 +753,18 @@ pub(crate) fn render_dead() {
         ];
         write_block_center(4, &skull, A_BAS);
 
-        let msg = if DEATH_R == 1 { "O OLHAR TE ENCONTROU." } else { "AS ESCAMAS TE TOCARAM." };
+        let msg = if DEATH_R == 1 { "O OLHAR TE ENCONTROU." }
+            else if DEATH_R == 3 { "O ACO DE OUTRO TE PEGOU." }
+            else { "AS ESCAMAS TE TOCARAM." };
         write_center(14, msg, A_ALERT);
-        write_center(16, "seus ossos guardam o castelo agora.", A_UI);
-        write_center(17, "o basilisco volta a rondar, paciente.", A_UI);
-        write_center(29, "ENTER - TENTAR DE NOVO", A_ALERT);
+        if DEATH_R == 3 {
+            write_center(16, "a casa habitada cobra o saque agora.", A_UI);
+            write_center(17, "o castelo nao estava vazio.", A_UI);
+        } else {
+            write_center(16, "seus ossos guardam o castelo agora.", A_UI);
+            write_center(17, "o basilisco volta a rondar, paciente.", A_UI);
+        }
+        write_center(29, "ENTER - O TITULO", A_ALERT);
     }
 }
 
@@ -598,6 +774,29 @@ pub(crate) fn render_win() {
     write_center(14, "o castelo fica orfao de reis.", A_UI);
     write_center(16, "a besta continua, paciente, no escuro.", A_UI);
     write_center(30, "ENTER - OUTRO DESTINO", A_ALERT);
+}
+
+// EXTRAÇÃO PARCIAL: o desfecho do ladrão. Sem coroa, sem fanfarra — a
+// casa ficou para trás e você não. A vitória continua sendo SÓ a coroa
+// (render_win intacto): esta tela é a fuga que valeu alguma coisa.
+pub(crate) fn render_extract() {
+    unsafe {
+        write_center(10, "VOCE SAIU VIVO.", A_TITLE);
+        write_center(12, "o portao fechou. o castelo ficou.", A_UI);
+        if BAG > 0 {
+            write_center(15, "o saque segue seu:", A_RELIC);
+            match BAG {
+                1 => { write_center(16, "uma reliquia que o castelo nao recupera.", A_UI); }
+                2 => { write_center(16, "duas reliquias que o castelo nao recupera.", A_UI); }
+                3 => { write_center(16, "tres reliquias que o castelo nao recupera.", A_UI); }
+                _ => { write_center(16, "a sacola inteira. o castelo perdeu.", A_UI); }
+            }
+        } else {
+            write_center(15, "as maos voltaram vazias.", A_UI);
+        }
+        write_center(19, "a coroa continua la dentro.", A_UI);
+        write_center(30, "ENTER - OUTRO DESTINO", A_ALERT);
+    }
 }
 
 // ================= diff de render (produtor Rust) =================
@@ -675,6 +874,28 @@ pub(crate) fn sync_stats() {
         // esgoto/Bocarra) — espelho de theme() (consts.rs): os limites de
         // andar são decisão do RT; o glue lê, nunca re-deriva
         STATS[21] = theme(DEPTH) - 1;
+        // ---- o loop de extração (janela aditiva [22..23], PLANO.md fase 1) ----
+        STATS[22] = BAG;       // a sacola: relíquias comuns carregadas (0..4)
+        STATS[23] = MAX_DEPTH; // o andar mais fundo alcançado na run (1..8)
+        // ---- fase 2: vida e golpe (janela aditiva [24..27], PLANO.md) ----
+        STATS[24] = HP.clamp(0, HP_MAX) as u8; // a vida do ladrão (3 = cheia)
+        STATS[25] = WPN;                       // arma na mão (0 mãos, 1 estilete — ITENS.md §2)
+        STATS[26] = ARM;                       // armadura vestida (0 roupas de ladrão — ITENS.md §3)
+        STATS[27] = ATK_CD.max(0) as u8;       // cooldown do golpe restante (ticks)
+        // ---- fase 3: os saqueadores (janela aditiva [28..29], PLANO.md) ----
+        STATS[28] = npc_count().min(255) as u8; // corpos em pé no andar (a casa habitada)
+        STATS[29] = DISF as u8;                 // o disfarce da túnica (1 intacto —
+                                                // a fé tocada quebra para sempre)
+        // ---- fase 5: a estante (janela aditiva [30..45], PLANO.md) ----
+        // [30..45]: o andar de origem de cada relíquia da sacola (16 slots;
+        // 0 = vazio) — cada tipo de moeda tem contador próprio no HUD (por
+        // tema de origem) e a estante absorve por origem
+        let mut k = 30;
+        for o in BAG_O { STATS[k] = o; k += 1; }
+        DUMMY_DBG[0] = DUMMY_ON as usize;
+        DUMMY_DBG[1] = DUMMY_X;
+        DUMMY_DBG[2] = DUMMY_Y;
+        DUMMY_DBG[3] = DUMMY_HP.max(0) as usize;
         AI_DBG[0] = ROOMT;
         AI_DBG[1] = RTX;
         AI_DBG[2] = RTY;
@@ -684,5 +905,8 @@ pub(crate) fn sync_stats() {
         AI_DBG[6] = RH.max(0) as usize;
         AI_DBG[7] = EAR_CD.max(0) as usize;
         AI_DBG[8] = CORR as usize; // esconderijo de corredor (0 fora · 1 sem testemunha · 2 entrada vista)
+        AI_DBG[9] = HB as usize;   // fase 4: o dono da caça (0 ladrão · 1 saqueador)
+        AI_DBG[10] = HI;           // o NPC caçado
+        AI_DBG[11] = NH_T.max(0) as usize; // o prazo restante da caça de NPC
     }
 }

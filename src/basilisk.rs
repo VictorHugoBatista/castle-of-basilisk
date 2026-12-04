@@ -152,6 +152,9 @@ pub(crate) fn basilisk_turn() {
         BTICK += 1;
         if RH > 0 { RH -= 1; }
         if EAR_CD > 0 { EAR_CD -= 1; }
+        // o prazo da caça de NPC (fase 4): o relógio é do TICK, não do passo
+        // dela (a régua do plano: ~60 ticks sem som do dono e ela desiste)
+        if BST == B_HUNT && HB == 1 && NH_T > 0 { NH_T -= 1; }
 
         // preso dentro do escombro com a prova escoando? sai pela boca (não
         // pode seguir BFS: a própria rota dela agora bloqueia escombro)
@@ -194,6 +197,10 @@ pub(crate) fn basilisk_turn() {
                 CALM = 0;
             }
             BST = B_HUNT;
+            HB = 0; // o olho funda a caça do LADRÃO (o dono de sempre) — e o
+                    // HN 0 abre a histerese: qualquer briga da casa mais alta
+                    // que um passo rouba a caça (a janela real de passagem)
+            HN = 0;
             LX = PX;
             LY = PY;
         }
@@ -212,25 +219,54 @@ pub(crate) fn basilisk_turn() {
         if BTICK % speed == 0 {
             match BST {
                 B_HUNT => {
-                    let at_lk = BX == LX && BY == LY;
-                    // perde a caça: chegou na última posição conhecida e não sente nada
-                    let lost_track = if CROWN {
-                        at_lk && hidden
+                    if HB == 1 {
+                        // ---- fase 4: caça de NPC ----
+                        // dono morto (o toque dela), prazo estourado ou rastro
+                        // alcançado sem eco novo: a farejada fica no lugar e
+                        // depois ela volta ao ofício
+                        let j = HI;
+                        let vivo = j < NPC_MAX && NPCS[np(j)] == 1;
+                        let at_lk = BX == LX && BY == LY;
+                        if !vivo || NH_T <= 0 || at_lk {
+                            BST = B_INVEST;
+                            NX = LX;
+                            NY = LY;
+                            LOITER = 10;
+                            HB = 0;
+                            push_event(EV_LOST);
+                        } else {
+                            bas_step_to(LX, LY);
+                        }
                     } else {
-                        at_lk && !sees
-                    };
-                    if lost_track {
-                        BST = B_INVEST;
-                        NX = LX;
-                        NY = LY;
-                        LOITER = if CROWN { 14 } else { 10 };
-                        push_event(EV_LOST);
-                    } else {
-                        bas_step_to(LX, LY);
+                        let at_lk = BX == LX && BY == LY;
+                        // perde a caça: chegou na última posição conhecida e não sente nada
+                        let lost_track = if CROWN {
+                            at_lk && hidden
+                        } else {
+                            at_lk && !sees
+                        };
+                        if lost_track {
+                            BST = B_INVEST;
+                            NX = LX;
+                            NY = LY;
+                            LOITER = if CROWN { 14 } else { 10 };
+                            push_event(EV_LOST);
+                        } else {
+                            bas_step_to(LX, LY);
+                        }
                     }
                 }
                 B_INVEST => {
-                    if BX == NX && BY == NY {
+                    if INV_T > 0 { INV_T -= 1; }
+                    if INV_T <= 0 {
+                        // o prazo: a farejada que não CHEGA (região atrás de
+                        // escombro — o BFS dela não atravessa) vira patrulha;
+                        // sem isso ela caça fantasma pelo andar inteiro
+                        BST = B_PATROL;
+                        PLOITER = 0;
+                        EAR_CD = ear_cool();
+                        pick_next_room();
+                    } else if BX == NX && BY == NY {
                         LOITER -= 1;
                         if LOITER <= 0 {
                             // acabou a farejada: vira as costas para uma sala
@@ -301,6 +337,29 @@ pub(crate) fn basilisk_turn() {
             // invisível (sombra parada a 3-4; corredor entrado sem testemunha).
             death(1);
         }
+
+        // ---- fase 4: o toque dela na casa (canon SAQUEADORES §3) ----
+        // Ela mata NPC NUM TOQUE (HP nenhum negocia com ela — princípio 1),
+        // em caça e farejada: o passo do OFÍCIO na patrulha é cenário de gente
+        // que vive no mesmo castelo há um século (a casa sobrevive à ronda).
+        // O alvo da caça primeiro; encostou em outro, o outro também não é
+        // poupado. O devoto ajoelhado morre em assentamento (groups.rs)
+        if STATE == ST_PLAY && BST != B_PATROL {
+            let mut vitima: Option<usize> = None;
+            if HB == 1 && HI < NPC_MAX && NPCS[np(HI)] == 1
+                && cheb(BX, BY, npc_x(HI), npc_y(HI)) <= 1 {
+                vitima = Some(HI);
+            }
+            if vitima.is_none() {
+                for j in 0..NPC_MAX {
+                    if NPCS[np(j)] == 1 && cheb(BX, BY, npc_x(j), npc_y(j)) <= 1 {
+                        vitima = Some(j);
+                        break;
+                    }
+                }
+            }
+            if let Some(j) = vitima { bas_kill_npc(j); }
+        }
     }
 }
 
@@ -324,18 +383,73 @@ pub(crate) fn step_out_of_rubble() {
 }
 
 
-// o som nasce em (x,y) com alcance r. Sobrevive a portas fechadas (penalidade
+// o som nasce em (x,y) com alcance r e um DONO (src: NPC_MAX = o ladrão;
+// senão o índice do NPC que o fez). Sobrevive a portas fechadas (penalidade
 // por porta) e ao escombro; ruído CURTO entrega só a REGIÃO (centro da sala
-// mais próxima) — nunca mais um GPS tile-a-tile. Ruído ALTO é coordenada exata.
-pub(crate) fn noise(x: usize, y: usize, r: i32, loud: bool) {
+// mais próxima) — nunca mais um GPS tile-a-tile. Ruído ALTO é coordenada
+// exata. A casa habitada ouve TODA fonte (npc_hear_all, dentro do MESMO
+// campo de BFS); a FASE 4 fecha o gate: ela lê o DONO do som mais alto do
+// andar, seja ele quem for (o bloco do dono abaixo — histerese +3, prazo ~60)
+pub(crate) fn noise(x: usize, y: usize, r: i32, loud: bool, src: usize) {
     unsafe {
-        if BST == B_HUNT { return; }
-        // distância de rota (não chebyshev): paredes importam
+        // distância de rota (não chebyshev): paredes importam. Uma BFS só
+        // serve os ouvidos dela e os de todo o andar
         bfs_impl(x, y, true);
         let dist = DMAP[idx(BX, BY)] as i32;
+        // o custo do LADRÃO é o dela: as portas ENTRE ELA E A FONTE descontam
+        // o raio DELE; cada ouvinte desconta o próprio trecho (a casa habitada
+        // não herda o silêncio das portas que escondem ELA). O raio que sai
+        // para a casa é o da FONTE: o escombro da fonte abafa, portas do
+        // ouvinte descontam com ele
+        let mufa = if tile_at(x, y) == T_RUBBLE { RUB_PENALTY } else { 0 };
+        let eff = r - DOOR_PENALTY * doors_on_line(BX, BY, x, y) - mufa;
+        // a casa habitada ouve SEMPRE (ela caçando ou não)
+        npc_hear_all(x, y, r - mufa, loud, src);
+        // ---- fase 4: ELA LÊ O DONO DO RUÍDO (canon SAQUEADORES §3) ----
+        // O passo do ofício é cenário (nenhum noise() de patrulha chega aqui);
+        // a BRIGA é convite: som forte aponta o dono — briga, grito, baque —
+        // e a caça vira DELE, o dono do som mais alto do andar, seja quem for.
+        // Trocar de dono exige um ruído claramente maior (histerese +3); o
+        // MESMO dono renova o rastro e o prazo. Ruído de dono morto (o baque
+        // do corpo caído) rende só a farejada do lugar: cadáver não se caça
+        if src != NPC_MAX {
+            let strong = loud || eff >= 10;
+            if dist < 0x7FFF && eff > 0 && dist <= eff && strong {
+                let vivo = NPCS[np(src)] == 1;
+                if BST == B_HUNT && HB == 1 && HI == src {
+                    // o mesmo dono: o rastro segue o som dele e o prazo renova
+                    LX = x;
+                    LY = y;
+                    NH_T = BAS_NPC_HUNT_T;
+                    if r > HN { HN = r; }
+                } else if vivo && (BST != B_HUNT || r > HN + BAS_HYST) {
+                    // o dono do maior ruído: a caça dele (nova, ou claramente
+                    // mais alta que a atual — a régua do plano)
+                    if BST != B_HUNT { push_event(EV_ALERT); }
+                    BST = B_HUNT;
+                    HB = 1;
+                    HI = src;
+                    LX = x;
+                    LY = y;
+                    HN = r;
+                    NH_T = BAS_NPC_HUNT_T;
+                } else if !vivo && BST != B_HUNT {
+                    // o baque: farejada do lugar (ela chega, fareja, volta).
+                    // Cadáver não se caça — e uma caça EM CURSO não se
+                    // distrai com o corpo: quem ela caça é o brigão vivo
+                    push_event(EV_ALERT);
+                    BST = B_INVEST;
+                    NX = x;
+                    NY = y;
+                    LOITER = 12;
+                    INV_T = 60;
+                    HB = 0;
+                }
+            }
+            return; // ruído de NPC nunca despacha a caça DO LADRÃO (o bloco de cima decide)
+        }
+        if BST == B_HUNT { return; }
         if dist >= 0x7FFF { return; } // inalcançável: não se ouve
-        let eff = r - DOOR_PENALTY * doors_on_line(BX, BY, x, y)
-            - if tile_at(x, y) == T_RUBBLE { RUB_PENALTY } else { 0 };
         if eff <= 0 || dist > eff { return; } // não chegou até ela
         let strong = loud || eff >= 10;
         // ela está se recompondo de uma farejada recente: passa por cima de
@@ -352,9 +466,35 @@ pub(crate) fn noise(x: usize, y: usize, r: i32, loud: bool) {
             // passo manso: ela investiga a entrada, não o seu tile exato.
             let pr = room_of(x as i32, y as i32);
             if pr >= 0 {
+                // o centro da sala pode ser PILAR (a colunata do palácio):
+                // farejada de tile inalcançável NUNCA expira (ela para no
+                // vizinho e nunca "chega" — a caça fantasma prende o andar).
+                // A região é um tile ANDÁVEL: o mais perto de ela na sala
                 let (cx, cy) = rcenter(pr as usize);
-                NX = cx as usize;
-                NY = cy as usize;
+                if walkable(cx, cy) && DMAP[idx(cx as usize, cy as usize)] != 0xFFFF {
+                    NX = cx as usize;
+                    NY = cy as usize;
+                } else {
+                    let (mut bdm, mut bx, mut by) = (0xFFFFu16, x as i32, y as i32);
+                    let (x0, x1) = (rget(pr as usize, 0), rget(pr as usize, 2));
+                    let mut yy = rget(pr as usize, 1);
+                    let y1 = rget(pr as usize, 3);
+                    while yy <= y1 {
+                        let mut xx = x0;
+                        while xx <= x1 {
+                            let di = idx(xx as usize, yy as usize);
+                            if walkable(xx, yy) && DMAP[di] < bdm {
+                                bdm = DMAP[di];
+                                bx = xx;
+                                by = yy;
+                            }
+                            xx += 1;
+                        }
+                        yy += 1;
+                    }
+                    NX = bx as usize;
+                    NY = by as usize;
+                }
             } else {
                 let (mut bd, mut br) = (i32::MAX, -1i32);
                 for r in 0..RN {
@@ -391,6 +531,7 @@ pub(crate) fn noise(x: usize, y: usize, r: i32, loud: bool) {
         if BST != B_INVEST { push_event(EV_ALERT); }
         BST = B_INVEST;
         LOITER = if strong { 12 } else { 8 };
+        INV_T = 60; // a régua do plano: a farejada expira sem chegar
     }
 }
 

@@ -991,6 +991,11 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
     // dizia 11 — becodo atalho na frente)
     bfs(ex as usize, ey as usize);
     spawn_shard(depth, seed);
+    // ---- o SAQUE COMUM — depois do achado: o '¤' é raro e escolhe
+    // primeiro (rota >= 10, piso limpo); o '¢' engole o resto do chão em
+    // T_FLOOR, MAIS FUNDO MAIS SAQUE (a régua: o valor cresce com a
+    // profundidade — na fase 1, o PUNHADO cresce: 3..7 por andar)
+    spawn_relic(depth, seed);
 }
 
 pub(crate) fn set_room_t(x: i32, y: i32, t: u8) {
@@ -1159,6 +1164,46 @@ pub(crate) fn spawn_shard(depth: u8, seed: u32) {
     }
 }
 
+// ================= o saque comum =================
+
+// xorshift32 da stream PRÓPRIA do saque — a mesma disciplina do achado
+// (mesma seção do rsib/rheart/shard_roll): nenhuma rolagem aqui desanda
+// o rng do mundo (o place_basilisk consome a stream global logo após o
+// gen_floor; o sorteio do '¢' não mexe na patrulha de ninguém)
+#[inline]
+fn relic_roll(state: &mut u32) -> u32 {
+    *state ^= *state << 13;
+    *state ^= *state >> 17;
+    *state ^= *state << 5;
+    *state
+}
+
+// O SAQUE COMUM: um tipo por TEMA (o glifo é um só, '¢' — moeda velha /
+// insígnia de cela / cunha de chumbo / botão de osso; a lore deles é da
+// fase 6 e entra como objeto de tela sem texto). Nasce em piso comum
+// (T_FLOOR: nunca em cima de escada, porta, água ou outro especial — o
+// pegar ao pisar já é mecânica provada do '§'/'¤').
+pub(crate) fn spawn_relic(depth: u8, seed: u32) {
+    let count = 3 + (depth as usize) / 2; // 3..7 conforme o andar (1..8)
+    // stream própria + WARM-UP: os 3 primeiros draws descartados (a
+    // linearidade do GF(2) casava o 1º roll com os bits do seed)
+    let mut sr = (seed ^ 0x52A2C2A2) | 1;
+    for _ in 0..3 { relic_roll(&mut sr); }
+    unsafe {
+        let mut placed = 0usize;
+        let mut tries = 0usize;
+        // rejeição simples: sorteia índice, só aceita T_FLOOR livre —
+        // sem alocar nada (o teto de tries garante fim em andar apertado)
+        while placed < count && tries < count * 40 {
+            tries += 1;
+            let i = (relic_roll(&mut sr) as usize) % N_MAX;
+            if MAP[i] != T_FLOOR { continue; }
+            MAP[i] = T_RELIC;
+            placed += 1;
+        }
+    }
+}
+
 // ================= becos de escombro =================
 
 // algo especial (<, >, §, ¤, outro escombro) perto demais do ponto (px,py)?
@@ -1168,7 +1213,7 @@ pub(crate) fn near_tile(px: i32, py: i32, lim: i32) -> bool {
     unsafe {
         for i in 0..N_MAX {
             let t = MAP[i];
-            if t == T_UP || t == T_DOWN || t == T_CROWN || t == T_RUBBLE || t == T_SHARD {
+            if t == T_UP || t == T_DOWN || t == T_CROWN || t == T_RUBBLE || t == T_SHARD || t == T_RELIC {
                 let (ix, iy) = ((i % W()) as i32, (i / W()) as i32);
                 if (ix - px).abs() + (iy - py).abs() <= lim { return true; }
             }

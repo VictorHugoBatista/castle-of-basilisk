@@ -42,8 +42,12 @@
 - **Armaduras**: absorção 0/1/2 — a couraça (2) paga passos +1 de raio;
   a túnica é armadura SOCIAL (os Devotos te lerem como irmão; ela mata
   com ela vestida igual).
-- **Sacola**: 4 slots; relíquia comum 1 slot, rara 2; cada 2 relíquias
-  carregadas = passo +1 de raio (teto +2) — o jingle das moedas.
+- **Sacola**: cada **tipo de relíquia comum tem contador próprio** (o pegar
+  de um tipo nunca trava o outro — mudança do dono na fase 5: o poço único
+  de 4 travava o pegar depois da primeira); o teto físico é **16** — o
+  pegar falha no teto, baque surdo. Cada 2 relíquias carregadas = passo
+  +1 de raio (teto +2) — o jingle das moedas. A carga da estante segue
+  limitada a 4.
 - **Beira-rio**: 0 slots de saque = colega; 3+ slots em cima do jogador
   = caçadores.
 - **Caça por NPC**: histerese de +3 de raio para trocar de alvo;
@@ -106,6 +110,11 @@ a fuga parcial vira desfecho.
   dinâmica pela sacola).
 - IA: os 3 estados existentes (patrulha/invest/caça) com alvo novo
   (jogador, basilisco, outro grupo, drop).
+- O golpe nas costas do estilete (ITENS §2, régua de números): o NPC carrega
+  direção própria desde a patrulha (o mesmo `PD` do ladrão, na struct) —
+  golpeado de COSTAS, morre de uma vez, com ruído de passo. "Dormindo"
+  aguarda um estado de descanso que nenhum grupo tem ainda; a regra de
+  costas já é testável contra o alvo vivo.
 - Hostilidade: matriz por grupo + regra dinâmica dos Beira-rio
   (0 slots = colega; 3+ = caçador).
 - Drops: NPC morto vira `¶` com attr do grupo + arma/armadura ao lado
@@ -116,7 +125,8 @@ a fuga parcial vira desfecho.
   estado dos grupos em tela (view JS redimensiona — mudança aditiva).
 - **Gate**: smoke — Cova ignora de mãos vazias e caça carregado; Guarda
   forma e luta; procissão de Devotos caminha e não saqueia; Beira-rio
-  grita ao fugir; drop + pickup de arma/armadura.
+  grita ao fugir; drop + pickup de arma/armadura; estilete de costas
+  mata de uma vez (e de frente custa os 3 HP).
 
 ## fase 4 — o ecossistema dela
 
@@ -132,16 +142,39 @@ o faça (canon: SAQUEADORES.md §3).
   que resolve — o oposto do stinger); `¶` devoto em postura de entrega;
   procissão inteira morta sem um grito.
 - Ela mata NPCs num toque; o drop fica ao lado.
+- **ABI/STATS**: sem byte novo em STATS — o estado da caça dela mora em
+  `HB/HI/HN/NH_T` (state.rs) com o espelho no fim de `pfb_debug_ai()`
+  (12 u32: [9] dono da caça, [10] NPC caçado, [11] prazo); 1 evento novo
+  (31, o assentamento).
+- Notas do que foi implementado: o toque dela mata NPC em caça E
+  farejada — na PATRULHA não: o passo do ofício é cenário de gente que
+  vive no mesmo castelo há um século (a casa sobrevive à ronda, e o
+  gate da fase 3 da procissão não quebra). O baque de dono MORTO rende
+  só a farejada do lugar e não distrai caça em curso (cadáver não se
+  caça; quem ela caça é o brigão vivo). A reação é VIVA: ela longe de
+  novo, o ofício volta (a procissão ajoelha na chegada e retoma o
+  peregrinar quando ela vai embora).
 - **Gate**: smoke — ela caça NPC por ruído, mata, dropa e volta à
   patrulha; briga de NPCs abre janela real de passagem (bench: ticks de
   caça dela apontados para NPC deve subir de forma provável); procissão
-  morta em silêncio.
+  morta em silêncio. **Rodou**: smoke +4 cenários (a caçada do brigão com a
+  Guarda formando; o assentamento sem grito nenhum — ev31 == mortos, grito
+  0, a oferenda fica; a HISTERESE da régua — o grito r15 rouba do sabre r10
+  e o r10 igual não rouba de volta; o PRAZO correndo — o NH_T desce sem som
+  novo); bench 40 jogos: normal inalterado (0/40, mortes 28
+  {12 olhar, 9 toque, 7 aço}, 12 travados, nv2+ 14-15/40 — baseline 0/40,
+  28 mortes, 12 travados, nv2+ 15/40) e extrator levemente a favor
+  (21/40 extrações, 12 mortes — baseline 20/40, 15 mortes); a caçada
+  dela apontada para NPC subiu de 0 para ~2.8% da caçada (32/1162 ticks
+  no modo normal, 24/86 = 27.9% no extrator — a casa brigando entre si
+  é rara por desenho: os saqueadores são raros).
 
 ## fase 5 — loadout e estante
 
 **Objetivo**: o que você leva é decisão, e o que extraiu vira memória.
 
-- Tela de seleção no início (estado 6 em `pfb_state()`, cursor igual ao
+- Tela de seleção no início (estado novo — o PLANO falava "estado 6", mas o
+  6 já nasceu do ST_EXTRACT da fase 1: o 7 é o `ST_LOADOUT`; cursor igual ao
   da escolha de andar do KONAMI): arma + armadura da estante, uma linha
   de lore por peça.
 - Estante: o extraído persiste em `localStorage` no JS; o título lista
@@ -151,6 +184,31 @@ o faça (canon: SAQUEADORES.md §3).
 - **Gate**: smoke — menu completo (cursor, confirmação, ESC), run nasce
   com o loadout escolhido, morte queima o que estava nele, estante
   sobrevive à morte.
+- Notas do que foi implementado: a estante mora no RT como `SHELF` (16
+  bytes: máscaras de arma/armadura + relíquias POR ANDAR DE ORIGEM) e o
+  JS espelha com `localStorage` (`pfb_shelf_set` no boot,
+  `pfb_shelf_ptr` na saída) — o RT é a verdade da sessão, o navegador
+  guarda. A ORIGEM de cada relíquia crava no pegar (`BAG_O`,
+  STATS[30..33]) e volta no absorve (`shelf_absorb`: extração e vitória
+  devolvem a sacola e a peça de drop vestida ao sair; a morte não passa
+  por lá — a carga queima e a estante amanhece menor). As peças PRÓPRIAS
+  do ladrão (mãos, estilete, roupas) nunca moram na estante: ele sempre
+  as tem. O `pfb_new_game` segue o caminho direto (loadout fixo) para o
+  smoke/bench/dev tools: a ordem das rolagens é a mesma de sempre. A
+  CARGA (sair da estante já carregado) sobe do andar mais RASO primeiro.
+  A LISTA da estante mora SÓ na tela própria (a pedido do dono: o título
+  ficou limpo e o menu do título voltou às rows 22/24 — a tela de loadout
+  lista por tema e por andar de origem). E CADA MOEDA ganhou o contador
+  próprio (a segunda mudança do dono, do bug "já pegou uma, não pega
+  mais"): o teto único de 4 virou TETO FÍSICO de 16 (BAG_TOTAL; BAG_O
+  dimensiona 16 origens — STATS 36→48 com [30..45]) e o HUD mostra um
+  quadro por tipo de moeda com o contador dele (a cor É a origem); o
+  jingle da régua segue sobre o total carregado.
+  **Rodou**: smoke +3 cenários (o menu completo — campos, ciclos
+  pulando o que não há, ESC e confirmar; a run nascendo com o loadout da
+  estante e a carga com origem cravada e a estante menor; o ciclo —
+  extração enche a estante com origem e peça de drop, morte queima a
+  carga e ela sobrevive a ela).
 
 ## fase 6 — relíquias raras e lore
 

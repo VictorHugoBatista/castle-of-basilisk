@@ -37,74 +37,68 @@ pub extern "C" fn pfb_state() -> u32 { unsafe { STATE as u32 } }
 
 #[no_mangle]
 pub extern "C" fn pfb_new_game(seed: u32) {
+    // o CAMINHO DIRETO para o jogo (dev tools, smoke e bench): nasce já em
+    // ST_PLAY com o loadout fixo de sempre (estilete + roupas de ladrão,
+    // sacola vazia). O JOGADOR nasce pela pfb_loadout_open — a tela de
+    // seleção da fase 5, onde a estante arma o ladrão.
     unsafe {
-        STATE = ST_PLAY;
-        CROWN = false;
-        SHARD = false;
-        SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
-        DEPTH = 1;
-        TICK = 0;
-        ARRIV = 0;
-        DEATH_R = 0;
-        START_REQ = 0;
-        MENU_SEL = 0;
-        KONAMI_I = 0;
-        KONSEL = 0;
-        DOORS = [0; N_MAX * FLOORS / 64];
-        SEEN = [0; N_MAX * FLOORS];
-        SEEDS = [0; FLOORS];
-        AUD_H = 0;
-        AUD_T = 0;
-        EV_CD = 0;
-        R32 = seed | 1;
-        CSNEAK = false;
-        SNEAKP = 0;
-        STAM = STAM_MAX;
-        NOISEL = 0;
-        ROOMT = 0;
-        RTX = 0;
-        RTY = 0;
-        clear_player_trail();
-        EAR_CD = 0;
-        RH = 0;
-        CORR = 0; // jogo novo: a prova de entrada recomeça
-        SEEN_LAST = false;
-        PLOITER = 0;
-        LOITER = 0;
-        FEAR = 0;
-        FEAR_PK = 0;
-        AMBF = 0;
-        AMBT = 0;
-        CALM = 0;
-        DECAYT = 0;
-        clear_phantoms();
-        SIB_T = -(SIB_MAX_MS / TICK_MS);
-        R_SIB = ((seed | 1) ^ 0xA5A5A5A5) | 1; // stream própria do sibilo, derivada da seed
-        HEART_T = 0;
-        R_HEART = ((seed | 1) ^ 0xB347B347) | 1; // stream própria do pulso, também derivada da seed
-        TH_KIND = 0; // a cabeça recomeça vazia: o jogo novo não herda pensamento
-        TH_I = 0;
-        TH_P = 0;
-        TH_CHG = 0;
-        TH_BEIR = 0;
-        TH_MI = 0;
-        R_THINK = ((seed | 1) ^ 0x5EED5EED) | 1; // stream própria dos pensamentos, derivada da seed
-        DIFF = [0; 227];
-        DIFF_PREV = [0; W0 * H0 * 2];
-        DIFF_ST = 0xFF;
-        DIFF_DP = 0xFF;
-        let s = rnd();
-        SEEDS[0] = s | 1;
-        gen_floor(1, SEEDS[0]);
-        place_player_at_up();
-        place_basilisk();
-        GRACE = 14;
-        compute_fov();
-        body_pass();
+        reset_run_state(seed);
+        WPN = W_STILETTO;
+        ARM = AR_THIEF;
+        start_run();
+    }
+}
+
+/// A tela de LOADOUT (fase 5): reset completo de run pendente (a semente é
+/// guardada para o CONFIRMAR semeá-la) e para na tela de seleção, onde a
+/// ESTANTE arma o ladrão. O JS chama no "INICIAR" do título e no ENTER das
+/// telas de desfecho ("OUTRO DESTINO").
+#[no_mangle]
+pub extern "C" fn pfb_loadout_open(seed: u32) {
+    unsafe {
+        reset_run_state(seed);
+        // o padrão da tela: o próprio do ladrão (estilete + roupas) e carga
+        // zero — quem só confirmar sai igual ao caminho direto
+        LO_SEL = 0;
+        LO_WPN = W_STILETTO;
+        LO_ARM = AR_THIEF;
+        LO_BAG = 0;
+        STATE = ST_LOADOUT;
         render();
         sync_stats();
     }
 }
+
+/// A ESTANTE (fase 5): o JS publica o que o localStorage guardou (boot e
+/// depois de cada desfecho sobrevivido). `wmask`/`amask`: bit id = peça que
+/// a estante fornece (armas 2..5 · armaduras 1..3); `rels`: 8 nibbles com a
+/// contagem de relíquias POR ANDAR DE ORIGEM (nibble k = andar k+1, teto 15).
+#[no_mangle]
+pub extern "C" fn pfb_shelf_set(wmask: u32, amask: u32, rels: u32) {
+    unsafe {
+        shelf_wmask_set(wmask & 0b111111);
+        shelf_amask_set(amask & 0b1111);
+        for k in 0..8usize {
+            let v = ((rels >> (k * 4)) & 0xF) as u8;
+            SHELF[8 + k] = v;
+        }
+        // a tela de loadout re-enxerga a estante: as escolhas pendentes
+        // voltam ao padrão (o ladrão ainda não saiu daqui)
+        LO_SEL = 0;
+        LO_WPN = W_STILETTO;
+        LO_ARM = AR_THIEF;
+        LO_BAG = 0;
+        if STATE == ST_LOADOUT { render(); }
+        sync_stats();
+    }
+}
+
+/// Espelho da estante para o JS persistir (localStorage): 16 bytes —
+/// [0..3] máscara LE das armas · [4..7] das armaduras · [8..15] relíquias
+/// por andar de origem (k = andar k+1). O RT é a verdade da sessão; o
+/// espelho é o que ele deixa o navegador guardar.
+#[no_mangle]
+pub extern "C" fn pfb_shelf_ptr() -> u32 { unsafe { SHELF.as_ptr() as u32 } }
 
 #[no_mangle]
 pub extern "C" fn pfb_step(input: u32) {
@@ -195,6 +189,35 @@ pub extern "C" fn pfb_menu(input: u32) {
                 IN_MENU_BACK => { STATE = ST_CONTROLS; render(); }
                 _ => {}
             }
+        } else if STATE == ST_LOADOUT {
+            // A ESTANTE arma o ladrão (fase 5): W/S navegam os campos, A/D
+            // (ou setas) mudam a escolha, ENTER entra no castelo com o
+            // loadout escolhido, ESC volta ao título
+            match input {
+                IN_UP => { if LO_SEL > 0 { LO_SEL -= 1; } render(); }
+                IN_DOWN => { if LO_SEL < 2 { LO_SEL += 1; } render(); }
+                IN_LEFT | IN_MENU_A => { loadout_cycle(-1); render(); }
+                IN_RIGHT => { loadout_cycle(1); render(); }
+                IN_CONFIRM => {
+                    // o loadout vai para a mão ANTES do térreo nascer: a run
+                    // inteira (o jingle da carga inclusive) obedece o que
+                    // você decidiu aqui
+                    WPN = LO_WPN;
+                    ARM = LO_ARM;
+                    loadout_take_cargo();
+                    start_run();
+                }
+                IN_MENU_BACK => { STATE = ST_TITLE; render(); }
+                _ => {}
+            }
+        } else if STATE == ST_DEAD {
+            // a morte da fase 2 não reinicia mais: ENTER volta ao TÍTULO —
+            // o loadout e a sacola queimaram; o extraído persiste (a estante
+            // da fase 5 o guarda). O JS roteia o ENTER da tela de morte para cá.
+            if input & IN_CONFIRM != 0 {
+                STATE = ST_TITLE;
+                render();
+            }
         }
         sync_stats();
     }
@@ -260,9 +283,10 @@ pub extern "C" fn pfb_debug_dmap_ptr() -> u32 { unsafe { DMAP.as_ptr() as u32 } 
 pub extern "C" fn pfb_debug_body_ptr() -> u32 { unsafe { BODYBUF.as_ptr() as u32 } }
 
 /// [DEBUG] ponteiro para o estado da IA: [ROOMT, RTX, RTY, BST, PLOITER,
-/// LOITER, RH, EAR_CD, CORR] — usado pelo smoke/trace para depurar a mente
-/// da besta. CORR: 0 fora de corredor · 1 entrada sem testemunha (esconderijo)
-/// · 2 entrada vista.
+/// LOITER, RH, EAR_CD, CORR, HB, HI, NH_T] — usado pelo smoke/trace para
+/// depurar a mente da besta. CORR: 0 fora de corredor · 1 entrada sem
+/// testemunha (esconderijo) · 2 entrada vista. HB/HI/NH_T (fase 4): o dono
+/// da caça (0 ladrão · 1 saqueador), o NPC caçado e o prazo restante.
 #[no_mangle]
 pub extern "C" fn pfb_debug_ai() -> u32 { unsafe { AI_DBG.as_ptr() as u32 } }
 
@@ -308,6 +332,164 @@ pub extern "C" fn pfb_debug_give_shard() {
         push_event(EV_SHARD);
         HEART_T = 0; // o pulso nasce na mão: bate já
         sync_stats();
+    }
+}
+
+/// [DEBUG] enche a sacola direto (clamp em BAG_MAX) — os cenários do smoke
+/// provam o jingle e a sacola cheia sem atravessar o andar inteiro a pé.
+#[no_mangle]
+pub extern "C" fn pfb_debug_bag(n: u32) {
+    unsafe {
+        BAG = (n as usize).min(BAG_TOTAL) as u8;
+        sync_stats();
+    }
+}
+
+/// [DEBUG] o boneco de treino: HP cheio no tile dado — o alvo do golpe do
+/// smoke até a fase 3 trazer os saqueadores (mesma mecânica de HP/dano).
+/// Só aceita tile PISÁVEL e sem item/portal: o boneco é alvo, não parede —
+/// num tile sólido ninguém o alcança; em porta/escada/relicário ele trancaria
+/// o lugar (o ray do golpe para antes dele, e o pegar/portão nunca acontecem).
+#[no_mangle]
+pub extern "C" fn pfb_debug_dummy(px: u32, py: u32) {
+    unsafe {
+        let (x, y) = (px as usize, py as usize);
+        if x >= W() || y >= H() { return; }
+        match MAP[idx(x, y)] {
+            T_FLOOR | T_SHADOW | T_RUBBLE | T_WATER | T_SKULL | T_CORPSE => {
+                DUMMY_ON = true;
+                DUMMY_X = x;
+                DUMMY_Y = y;
+                DUMMY_HP = HP_MAX;
+                sync_stats();
+            }
+            _ => {} // tile inválido: ignora (o smoke procura o próprio piso)
+        }
+    }
+}
+
+/// [DEBUG] espelho do boneco: [on, x, y, hp] — inspeção do smoke.
+#[no_mangle]
+pub extern "C" fn pfb_debug_dummy_ptr() -> u32 { unsafe { DUMMY_DBG.as_ptr() as u32 } }
+
+// ================= fase 3: os saqueadores (dev tools do smoke) =================
+
+/// [DEBUG] nasce um saqueador do grupo dado (0 cova · 1 guarda · 2 devoto ·
+/// 3 beira-rio) num tile pisável e livre — os cenários do smoke precisam ser
+/// donos da geometria (a hostilidade depende de onde cada um está, não de
+/// onde o sorteio de sala nasceu). Devoto de dev tool ganha a oferenda ao
+/// lado, como todo devoto vivo.
+#[no_mangle]
+pub extern "C" fn pfb_debug_npc(g: u32, px: u32, py: u32) {
+    unsafe {
+        let (x, y) = (px as usize, py as usize);
+        if g > 3 || x >= W() || y >= H() { return; }
+        match MAP[idx(x, y)] {
+            T_FLOOR | T_SHADOW => {}
+            _ => { return; } // tile inválido: ignora (o smoke procura o próprio piso)
+        }
+        if npc_at(x, y) || player_at(x, y) { return; }
+        if g == G_DEVOTO as u32 {
+            // a procissão de dev tool: um devoto só, com a oferenda dele
+            R_NPC = (SEEDS[DEPTH as usize - 1] ^ 0x4E4E4343) | 1;
+            for _ in 0..3 { let mut s = R_NPC; npc_roll(&mut s); R_NPC = s; }
+            let i = npc_spawn(G_DEVOTO, x, y);
+            if let Some(i) = i {
+                if let Some((ox, oy)) = free_adjacent(x, y) {
+                    MAP[idx(ox, oy)] = T_OFFER;
+                    NPCS[np(i) + 20] = ox as u8;
+                    NPCS[np(i) + 21] = oy as u8;
+                }
+            }
+            sync_stats();
+            return;
+        }
+        npc_spawn(g as u8, x, y);
+        // a GUARDA de dev tool encostada de outra GUARDA nasce DUPLA (o
+        // "forma" da canon lê o par; o smoke é dono da geometria)
+        if g == G_GUARDA as u32 {
+            let mut me = NPC_MAX;
+            for k in 0..NPC_MAX {
+                if NPCS[np(k)] == 1 && NPCS[np(k) + 2] == x as u8 && NPCS[np(k) + 3] == y as u8 { me = k; break; }
+            }
+            if me < NPC_MAX {
+                'par: for (ddx, ddy) in [(1i32, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let nx = x as i32 + ddx;
+                    let ny = y as i32 + ddy;
+                    if nx < 0 || ny < 0 || nx >= W() as i32 || ny >= H() as i32 { continue; }
+                    let (nx, ny) = (nx as usize, ny as usize);
+                    for j in 0..NPC_MAX {
+                        if NPCS[np(j)] == 1 && NPCS[np(j) + 1] == G_GUARDA && NPCS[np(j) + 14] == 0
+                            && NPCS[np(j) + 2] == nx as u8 && NPCS[np(j) + 3] == ny as u8 {
+                            NPCS[np(me) + 14] = (j as u8) + 1; // o par: índice+1
+                            NPCS[np(j) + 14] = (me as u8) + 1;
+                            break 'par;
+                        }
+                    }
+                }
+            }
+        }
+        sync_stats();
+    }
+}
+
+/// [DEBUG] ponteiro do array de NPCs (stride NP_STRIDE = 24, layout no
+/// ARCHITECTURE): inspeção e pan dos sons por grupo no JS.
+#[no_mangle]
+pub extern "C" fn pfb_debug_npc_ptr() -> u32 { unsafe { NPCS.as_ptr() as u32 } }
+
+/// [DEBUG] os corpos (¶ saqueável): o render os desenha como OVERLAY do
+/// array CORPSES — nunca entram no MAP, então o smoke lê a fonte aqui.
+#[no_mangle]
+pub extern "C" fn pfb_debug_corpse_ptr() -> u32 { unsafe { CORPSES.as_ptr() as u32 } }
+
+/// [DEBUG] a vida de um NPC (para provar fuga do beira-rio ferido sem
+/// atravessar o andar a pé).
+#[no_mangle]
+pub extern "C" fn pfb_debug_npc_hp(i: u32, hp: u32) {
+    unsafe {
+        let i = i as usize;
+        if i < NPC_MAX && NPCS[np(i)] == 1 {
+            NPCS[np(i) + 4] = (hp as usize).min(HP_MAX as usize) as u8;
+            sync_stats();
+        }
+    }
+}
+
+/// [DEBUG] a direção OLHADA de um NPC (0..3) — o golpe nas costas do
+/// estilete é geometria, o smoke é dono dela.
+#[no_mangle]
+pub extern "C" fn pfb_debug_npc_dir(i: u32, d: u32) {
+    unsafe {
+        let i = i as usize;
+        if i < NPC_MAX && NPCS[np(i)] == 1 {
+            NPCS[np(i) + 6] = (d as usize).min(3) as u8;
+            sync_stats();
+        }
+    }
+}
+
+/// [DEBUG] arma na mão do ladrão (0..5) — prova do atordoamento da clava
+/// sem atravessar o andar atrás do drop dela.
+#[no_mangle]
+pub extern "C" fn pfb_debug_hold(w: u32) {
+    unsafe {
+        if (w as usize) < WPN_DMG.len() {
+            WPN = w as u8;
+            sync_stats();
+        }
+    }
+}
+
+/// [DEBUG] armadura vestida (0..3) — a prova do "cede" da couraça sem
+/// caçar o corpo da guarda pelo andar.
+#[no_mangle]
+pub extern "C" fn pfb_debug_wear(a: u32) {
+    unsafe {
+        if (a as usize) < ARM_ABS.len() {
+            ARM = a as u8;
+            sync_stats();
+        }
     }
 }
 

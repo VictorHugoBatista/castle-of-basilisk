@@ -43,6 +43,7 @@ aceitar (Chrome bloqueia `file://`; use o servidor HTTP).
 | ESPAÇO | esperar (ficar imóvel) |
 | SHIFT | passada silenciosa (calar-se) |
 | X ou K (as duas, sempre) | correr — o eco denuncia você |
+| J | golpe (1 tile na direção olhada — o eco do golpe chama ELA) |
 | ENTER | confirmar no menu / começar / avançar a abertura (ESC pula tudo) |
 
 Na **logo** (o cartão que abre a página): a marca **VHB** acende no centro do
@@ -59,7 +60,9 @@ não mata a abertura). Ela roda uma vez por carregamento de página: morte e
 reinício não a repetem.
 
 Na tela de título: **W/S ou setas** escolhem entre **INICIAR** e **CONTROLES**,
-**ENTER** confirma. A tela de CONTROLES lista os comandos e permite escolher
+**ENTER** confirma. O INICIAR abre **A ESTANTE** — a tela de loadout da fase 5
+(detaliada em [a estante](#a-estante-o-que-sobrevive), abaixo). A tela de
+CONTROLES lista os comandos e permite escolher
 jogar com **WASD** ou com **as setas** (A/D ou ←/→ alternam) — ambos os
 esquemas de mover e as duas teclas de correr funcionam sempre: o modo é só
 sua preferência guardada.
@@ -182,6 +185,113 @@ conhece a casa.
   fecham) e na vitória resolvem em ré maior (o sol entra, os sinos tocam a
   tríade, o acorde maior assenta).
 
+## o loop de extração (o saque)
+
+Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
+é um desfecho próprio (o ladrão viveu; a vitória continua sendo SÓ a coroa).
+
+- **`¢` = o saque comum**: um tipo por tema — a **moeda velha** no térreo, a
+  **insígnia de cela** na masmorra, a **cunha de chumbo** nos canais e o
+  **botão de osso** no acervo dela (âmbar do tema em tela). Pisa para pegar.
+  Nasce em punhado por andar — **quanto mais fundo, mais saque** (3..7 por
+  andar). A lore deles chega na fase 6; por ora, glifo é nome.
+- **A sacola**: cada **tipo de moeda tem o próprio contador** no HUD (¢ na
+  cor da origem: âmbar do tema, pálido, chumbo, osso — o pegar de um tipo
+  nunca trava o outro). O pegar falha só no **teto físico de 16** (baque
+  surdo) — o `¢` fica no tile: escolha o que deixar.
+- **O jingle das moedas**: cada 2 relíquias carregadas = passo **+1 de raio**
+  (teto +2) — você não anda calado carregado, não importa a cadência. Correr
+  com a sacola é o dobro do convite.
+- **O portão `<` do térreo**: com QUALQUER saque na sacola, pisar nele encerra
+  a run em **extração parcial** (`VOCE SAIU VIVO.` — o saque segue seu). Sem
+  saque e sem coroa, o portão não abre. E **morte não extrai**: morrer
+  carregado é só morrer — o que queima na morte é tudo que estava em cima.
+- No HUD, a placa abre com a sacola: **um quadro por tipo de moeda com o
+  contador dele** (¢ na cor da origem) e rótulo em cada régua (SOM · FOLEGO ·
+  MEDO · VIDA) — §/¤ continuam com os seus quadros. A **régua da vida** mora
+  na placa desde a fase 2: cheia é o vermelho do sangue; a 1, pulsa.
+
+## o golpe (a vida do ladrão)
+
+- **`J` golpeia**: 1 tile na direção olhada, cooldown 2 ticks; a arma na mão é o
+  **estilete de ladrão** (dano 1, ruído r6 — o estilete de ladrão é quase
+  silencioso). **Todo golpe é ruído: errar acorda igual** — o eco nasce no braço,
+  não no alvo. E todo ruído alto é convite para ELA: lutar é a pior decisão
+  possível, e continua sendo.
+- **A vida (HP 3)** rege SÓ o combate entre humanos: o toque e o olhar DELA não
+  leem HP — com a vida cheia, ela mata igual. Ela nunca poupa.
+- **A morte não reinicia mais**: ENTER na tela de morte volta ao **TÍTULO**. O
+  loadout e a sacola queimam com os ossos; o que foi extraído em runs anteriores
+  persiste (a estante o lista — o título lista o saque por andar de origem).
+
+## a estante (o que sobrevive)
+
+- **O que você extraiu vira memória**: sair vivo (extração parcial ou coroa)
+  devolve à **estante** tudo que estava na sacola — **com o andar de origem de
+  cada relíquia** — e a peça de **drop** vestida ao sair (pá, foice, sabre,
+  clava · manto, túnica, couraça). A lista dela mora SÓ na tela de loadout
+  (por tema e por andar de origem). Ela mora no `localStorage` do navegador.
+- **A tela de loadout** (aberta pelo INICIAR e pelo ENTER dos desfechos
+  sobrevividos): **ARMA**, **PELE** e **CARGA**, com uma linha de lore por
+  peça. O ciclo só mostra o que existe: o próprio do ladrão (mãos, estilete,
+  roupas) sempre; o que a estante fornece, quando fornece.
+- **A carga é decisão**: a sacola pode sair **carregada da estante** (até 4
+  relíquias, do andar mais raso primeiro) — sair pesado é sair barulhento: o
+  jingle das moedas nasce no primeiro passo. **Morrer com a carga queima ela
+  inteira**; extraí-la com vida devolve tudo ao lugar, com a mesma origem.
+
+## a casa habitada (os saqueadores)
+
+O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
+
+- **quatro grupos, um por costume**: a **Cova `c`** (andares 2-3, o ofício
+  enterrando os seus — te ignora de mãos vazias e te caça carregado), a
+  **Guarda Afogada `g`** (4-5, patrulha em dupla e corta na vista), os
+  **Devotos `d`** (6-8, a procissão com o sino e a oferenda `ª`) e os
+  **Beira-rio `r`** (1-8, o vaivém do ofício: colega de sacola vazia,
+  caçador de sacola cheia);
+- **cada um se anuncia pelo barulho que faz ao andar**: a pá na terra, a
+  passada de couraça, o sino, o grito de fuga — os olhos do ladrão são os
+  ouvidos: onde a casa anda, o barulho diz;
+- **o aço deles é humano**: o HP 3 vale contra ELES também, e a armadura
+  absorve o primeiro golpe e quebra. O toque e o olhar dela continuam sem
+  régua — ela nunca poupa;
+- **o golpe nas costas é o único duelo honesto**: um NPC com as costas
+  voltadas (ele olha para o MESMO lado que você) morre com um golpe só, e
+  o estilete pelas costas barulha como um passo. De frente é 3 HP contra
+  aço que devolve — a briga é a pior decisão, e continua sendo;
+- **o disfarce da túnica** (`]`): vestindo-a, os Devotos te leem como
+  irmão — até a fé ser tocada (golpe num devoto, mão na oferenda `ª`).
+  Quebra PARA SEMPRE na run, e a procissão inteira sabe;
+- **o morto deixa**: o corpo `¶` saqueável uma vez, e a arma/armadura do
+  morto caem ao lado (`!` / `]` na cor do grupo) — o loadout da casa à
+  disposição de quem sobreviveu a ela.
+
+## o ecossistema dela (a casa também é caça)
+
+Ela não caça só você. **O alvo da caça dela é o dono do som mais alto do
+andar, seja quem for** (SAQUEADORES §3): passo de qualquer um rende
+farejada; briga, grito e baque — som forte — rendem CAÇA, apontada para
+quem o fez. Ela troca de alvo só se o novo ruído for claramente maior
+(histerese +3 de raio) e desiste sem som novo por ~60 ticks.
+
+- **a briga alheia é a sua janela**: quando os grupos brigam (e brigam),
+  a caçada dela vai para lá — e enquanto ela mata saqueadores, o caminho
+  é seu. Riscar o aço alheio para abrir passagem é tática, não acidente;
+- **a casa sabe quem vem**: a Cova some na sombra e espera (quem se
+  esconde sobrevive), a Guarda para e encara — sabre alto, morrendo em um
+  toque cada, como morre todo mundo —, o Beira-rio foge GRITANDO (a fuga
+  é o som mais alto do castelo, e o grito o entrega um a um) e o Devoto
+  ajoelha: o sino cala, a cabeça baixa, o toque vem;
+- **o assentamento**: devoto morto por ela é a cena mais silenciosa do
+  jogo — nenhum grito, um fôlego longo e um tom baixo que resolve, o `¶`
+  em postura de quem se abaixou sozinho e a oferenda ao lado. Se ela
+  alcança a procissão inteira, o rastro de `¶` com sinos mudos é a
+  ilustração do que eles acreditavam;
+- **ela mata NPC num toque** — em caça e farejada; o passo do ofício na
+  ronda dela é cenário de gente que vive no mesmo castelo há um século.
+  O que carregava cai ao lado (nunca relíquia rara: rara nasce no mapa).
+
 ## o medo (o terror que não mata)
 
 Ver a besta deixa marca — e o medo, aqui, **nunca mata**: ele te atrapalha,
@@ -230,9 +340,9 @@ As **alucinações** só existem no render — a lógica do jogo jamais as vê:
 Correr atrás de coroa falsa → ruído alto → ela te encontra → medo sobe: a
 espiral fecha sozinha. No HUD, a placa do canto inferior esquerdo (`ruído /
 fôlego / medo`) tem a barra de medo tremendo em nível alto; o item que você
-pega (`§` coroa / `¤` fragmento) abre a placa e ganha um quadro próprio
-(um abaixo do outro; sem item, quadro e vão nenhum), e a linha da voz rola
-quando não cabe ao lado da placa.
+pega (`§` coroa / `¤` fragmento / `¢` saque com contagem) abre a placa e
+ganha um quadro próprio (um abaixo do outro; sem item, quadro e vão nenhum),
+e a linha da voz rola quando não cabe ao lado da placa.
 
 ## a voz da cabeça (os pensamentos)
 
@@ -291,7 +401,7 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
 
 - `pfb_init()` — desenha a tela de título
 - `pfb_new_game(seed)` — novo jogo
-- `pfb_step(input)` — um tick (bits: 1↑ 2↓ 4← 8→ 16 espera 32 furtivo 64 correr)
+- `pfb_step(input)` — um tick (bits: 1↑ 2↓ 4← 8→ 16 espera 32 furtivo 64 correr 128 golpe)
 - `pfb_menu(input)` — teclado das telas de menu (bits: 1↑ 2↓ 4← 8→
   16 confirmar/ENTER·ESPAÇO 64 voltar/ESC **32 B 512 A** — as letras do
   KONAMI). O rastreio do código **↑↑↓↓←→←→B A** vive na RT, NA tela de
@@ -299,7 +409,8 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   alternam o esquema de teclas) e o final abre a **ESCOLHA DE ANDAR**; o
   **A solto** fora do código segue alternando o esquema (WASD), como
   sempre. "Iniciar" publica `STATS[13]=1`
-  e o JS semeia `pfb_new_game`
+  e o JS semeia `pfb_new_game`. **Na MORTE**, o mesmo bit 16 de confirmar
+  devolve o ENTER ao **TÍTULO** (a run queimou — não reinicia)
 - `pfb_grid_ptr()` / `pfb_stats_ptr()` — ponteiros para o grid (2 bytes por
   célula: `[char][attr]`) e para o bloco de status
 - `pfb_max_n()` — tamanho máximo do grid (88×48, Bocarra): o JS dimensiona as views
@@ -310,9 +421,10 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   `[3..227]` bitmap de células de TELA mudadas; o JS pinta o marcado e
   confirma com o ack
 - `pfb_state()` — 0 título, 1 jogando, 2 morto, 3 vitória, 4 controles,
-  5 escolha de andar (o konami)
+  5 escolha de andar (o konami), 6 extração parcial (o portão do térreo
+  com saque; a vitória continua só a coroa)
 - `pfb_debug_*` — ferramentas dos testes (place/bas_place/map/**dmap**/probe/body_ptr/
-  ai/**room_of**/give_crown/**give_shard**/**shard_reset**/fear/fear_ptr/floor)
+  ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/**dummy**/fear/fear_ptr/floor)
 
 O WASM nunca aloca: as views JS são criadas uma vez e ficam válidas.
 
@@ -330,7 +442,13 @@ proximidade ficam no JS) · `23` o achado (o açoite frio de pegar o `¤`) ·
 `24` o pulso do seu coração (DECISÃO no WASM, `heart_tick`: intervalo pela
 distância chebyshev até ela — 0.6 s colado e nunca mais devagar que
 ~1.7 s além da visão (o pulso é contínuo) — só
-com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) —
+com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) ·
+`25` o jingle pequeno do `¢` entrando na sacola ·
+`26` sacola cheia (o pegar falha: baque surdo de slot negado) ·
+`27` o golpe ACERTA (o metal rasga) · `28` o golpe erra (só o ar: o eco que ELA ouve) ·
+`29` a armadura cede (absorveu e quebrou) · `30` o baque do NPC morto ·
+`34` a pá na terra (os Cova cavam) · `35` a passada de couraça (a Guarda) ·
+`36` o sino da procissão (os Devotos) · `37` o grito de fuga (os Beira-rio) —
 mais o drone ambiente do castelo (engorda enquanto o corpo dela está visível).
 
 ## smoke test (headless)
@@ -375,6 +493,20 @@ do intervalo entre batidas: colada ~7-8 ticks, longe 12-13 — contínuo),
 o pulso nasce na
 mão ao pegar, o peito CALADO sem material nenhum e a coroa sozinha liga o
 mesmo pulso**
+e **O GOLPE DA FASE 2 — 3 acertos matam o boneco do dev tool
+(cooldown 2 provado com 5 tentativas), errar é evento próprio, o r6 do
+estilete acorda ela atrás do pilar e o TOQUE DELA com a vida CHEIA mata
+igual (identidade)**, **a MORTE VOLTANDO AO TÍTULO (ENTER na morte — a
+sacola queima, a run renasce com vida cheia)**,
+**A CASA HABITADA DA FASE 3 — os quatro grupos em cena: a Cova ignora de
+mãos vazias e caça carregado, a Guarda forma em dupla e o aço dela mata
+(motivo 3), a procissão dos Devotos caminha com o sino e não saqueia, o
+Beira-rio grita ao fugir; drop `!`/`]` na cor do grupo e o corpo `¶`
+saqueável uma vez; o estilete pelas COSTAS mata de uma vez (e de frente
+custa os 3 HP); o disfarce da túnica segura a procissão até a fé ser
+tocada; a primeira vista de cada grupo nomeia o ofício na voz da cabeça;
+o bot do playthrough atravessa a casa inteira rastejando (bit 32) — o
+passo cru era r5 e re-acordava ela a cada andar**
 e fuzz de 6000 ticks sem estados impossíveis.
 
 ## status do conceito
