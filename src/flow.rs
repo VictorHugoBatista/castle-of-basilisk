@@ -131,7 +131,7 @@ pub(crate) fn reset_run_state(seed: u32) {
         SHARD = false;
         BAG = 0;      // sacola nova: run nova não herda o que queimou
         MAX_DEPTH = 1; // a descida da run recomeça do térreo
-        BAG_O = [0; 4]; // as origens queimam com a sacola
+        BAG_O = [0; BAG_TOTAL]; // as origens queimam com a sacola
         HP = HP_MAX;
         ATK_CD = 0;       // braço descansando
         PD = 0;           // olhar inicial: para cima
@@ -226,7 +226,7 @@ pub(crate) fn loadout_take_cargo() {
     unsafe {
         let mut want = LO_BAG as usize;
         BAG = 0;
-        BAG_O = [0; 4];
+        BAG_O = [0; BAG_TOTAL];
         for f in 1..=8usize {
             if want == 0 { break; }
             while want > 0 && shelf_r(f) > 0 {
@@ -487,13 +487,15 @@ pub(crate) fn game_step(mut input: u32) {
                     }
                     T_RELIC => {
                         // o SAQUE COMUM: pega-se ao pisar — mecânica provada
-                        // do '§'/'¤'. Sacola cheia, o pegar FALHA: o '¢'
-                        // FICA no tile (escolha o que deixar — o slot não
-                        // estica; ITENS.md §1/§8). A ORIGEM crava com a
-                        // relíquia (fase 5: a estante lista o saque por
-                        // andar de origem — a moeda do térreo e o botão da
-                        // Bocarra não são o mesmo troféu)
-                        if (BAG as usize) < BAG_MAX {
+                        // do '§'/'¤'. CADA TIPO de moeda tem contador próprio
+                        // (a mudança do dono: o poço único de 4 travava o
+                        // pegar depois da primeira); o pegar falha SÓ no
+                        // teto físico da sacola — o '¢' FICA no tile
+                        // (ITENS.md §1/§8). A ORIGEM crava com a relíquia
+                        // (fase 5: a estante lista o saque por andar de
+                        // origem — a moeda do térreo e o botão da Bocarra
+                        // não são o mesmo troféu)
+                        if (BAG as usize) < BAG_TOTAL {
                             BAG_O[BAG as usize] = DEPTH;
                             BAG += 1;
                             MAP[ni] = T_FLOOR;

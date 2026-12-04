@@ -42,8 +42,12 @@
 - **Armaduras**: absorção 0/1/2 — a couraça (2) paga passos +1 de raio;
   a túnica é armadura SOCIAL (os Devotos te lerem como irmão; ela mata
   com ela vestida igual).
-- **Sacola**: 4 slots; relíquia comum 1 slot, rara 2; cada 2 relíquias
-  carregadas = passo +1 de raio (teto +2) — o jingle das moedas.
+- **Sacola**: cada **tipo de relíquia comum tem contador próprio** (o pegar
+  de um tipo nunca trava o outro — mudança do dono na fase 5: o poço único
+  de 4 travava o pegar depois da primeira); o teto físico é **16** — o
+  pegar falha no teto, baque surdo. Cada 2 relíquias carregadas = passo
+  +1 de raio (teto +2) — o jingle das moedas. A carga da estante segue
+  limitada a 4.
 - **Beira-rio**: 0 slots de saque = colega; 3+ slots em cima do jogador
   = caçadores.
 - **Caça por NPC**: histerese de +3 de raio para trocar de alvo;
@@ -194,7 +198,12 @@ o faça (canon: SAQUEADORES.md §3).
   CARGA (sair da estante já carregado) sobe do andar mais RASO primeiro.
   A LISTA da estante mora SÓ na tela própria (a pedido do dono: o título
   ficou limpo e o menu do título voltou às rows 22/24 — a tela de loadout
-  lista por tema e por andar de origem).
+  lista por tema e por andar de origem). E CADA MOEDA ganhou o contador
+  próprio (a segunda mudança do dono, do bug "já pegou uma, não pega
+  mais"): o teto único de 4 virou TETO FÍSICO de 16 (BAG_TOTAL; BAG_O
+  dimensiona 16 origens — STATS 36→48 com [30..45]) e o HUD mostra um
+  quadro por tipo de moeda com o contador dele (a cor É a origem); o
+  jingle da régua segue sobre o total carregado.
   **Rodou**: smoke +3 cenários (o menu completo — campos, ciclos
   pulando o que não há, ESC e confirmar; a run nascendo com o loadout da
   estante e a carga com origem cravada e a estante menor; o ciclo —

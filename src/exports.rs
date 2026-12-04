@@ -340,7 +340,7 @@ pub extern "C" fn pfb_debug_give_shard() {
 #[no_mangle]
 pub extern "C" fn pfb_debug_bag(n: u32) {
     unsafe {
-        BAG = (n as usize).min(BAG_MAX) as u8;
+        BAG = (n as usize).min(BAG_TOTAL) as u8;
         sync_stats();
     }
 }

@@ -125,7 +125,7 @@ Layout de memoria:
   escurece no render. O 16 (`A_THOUGHT`) e aditivo e mora SO na UIROW — o
   pensamento nunca desenha no grid. O 17 (`A_RELIC`) e aditivo no GRID
   (âmbar do tema: uma entrada 17 em cada uma das 4 paletas JS).
-- **Stats** (u8[36]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
+- **Stats** (u8[48]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
   o medo nunca mata)`,
   `[2] profundidade`, `[3] px`, `[4] py`, `[5] bx`, `[6] by`,
   `[7] estado da IA (0 patrol, 1 invest, 2 hunt)`, `[8] coroa`,
@@ -141,11 +141,13 @@ Layout de memoria:
   do heart_tick, evento 24)`,
   `[21] tema do andar (índice de paleta JS 0..3 — espelho de theme() de
   consts.rs: os limites de andar são decisão do RT; o glue não re-deriva)`,
-  `[22] sacola (0..4: relíquias comuns '¢' carregadas — cada 2 = passo +1
-  de raio, teto +2, o jingle das moedas; morte queima, extração entrega)`,
+  `[22] sacola (0..16: relíquias comuns '¢' carregadas — CADA TIPO de moeda
+  tem contador próprio no HUD e o pegar só falha no teto físico de 16
+  (BAG_TOTAL, baque surdo evento 26); cada 2 = passo +1 de raio, teto +2,
+  o jingle das moedas; morte queima, extração entrega)`,
   `[23] MAX_DEPTH da run (1..8: o andar mais fundo alcançado; queima na
-  morte como todo o resto, sobe na extração — o título da fase 5 lista o
-  saque por andar de origem)`,
+  morte como todo o resto, sobe na extração — a estante lista o saque por
+  andar de origem)`,
   `[24] HP do ladrão (0..3; 3 = cheia — rege SÓ o combate entre humanos: o
   toque e o olhar dela não leem HP, morte num toque é identidade)`,
   `[25] arma na mão (0 mãos, 1 estilete — o loadout fixo da fase 2; os drops
@@ -156,10 +158,11 @@ Layout de memoria:
   e o HUD leem a casa sem abrir o array de NPC)`,
   `[29] o disfarce da túnica (1 intacto — a fé tocada quebra PARA SEMPRE na
   run; o JS toca o sino da procissão, o RT responde a fé)`,
-  `[30..33] o ANDAR DE ORIGEM de cada relíquia da sacola (1..8; 0 = slot
-  vazio — a estante lista o saque por origem: a moeda do térreo e o botão
-  da Bocarra não são o mesmo troféu; a cravação é no pegar, a entrega é no
-  absorve da extração/vitória)`.
+  `[30..45] o ANDAR DE ORIGEM de cada relíquia da sacola (1..8; 0 = slot
+  vazio; 16 slots, BAG_O — o HUD agrega o contador POR TEMA de origem
+  (moeda/insignia/cunha/osso, um quadro por tipo) e a estante absorve por
+  origem: a moeda do térreo e o botão da Bocarra não são o mesmo troféu;
+  a cravação é no pegar, a entrega é no absorve da extração/vitória)`.
   **REGRA DE OURO**: qualquer funcao que mude estado (morte/vitoria/eventos)
   DEVE chamar `sync_stats()`. (Dois bugs ja nasceram de stats obsoletos —
   o terceiro: `return` cedo apos descer de andar deixava o bot do smoke
@@ -622,17 +625,20 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   bota (andar/sneak em osso/carne e SO CENARIO: som no playEvent 1, sem
   noise() nenhum — o bot, que nunca corre, nao muda de jogo).
 - **HUD**: no CANTO INFERIOR ESQUERDO, encostado na barra de UI, largura
-  DINÂMICA (sem item abraça os medidores; com item abre pra coluna de
-  quadros — o vão entre colunas só existe quando há item): medidor de
+  DINÂMICA (sem item abraça os medidores; com a faixa de contadores abre
+  pra caber os quadros): cada régua leva o RÓTULO dela em 7px (a
+  indicação que faltava — SOM / FOLEGO / MEDO / VIDA), medidor de
   SOM (3 casas grossas em placa escura com moldura, stats[10] — calar
   discreto/andar ambar/correr laranja PISCANDO no nivel maximo), barra de
   folego (stats[11]), barra de medo (stats[18], treme em nivel alto),
   régua da VIDA (stats[24], 0..3 — a do combate ENTRE HUMANOS; cheia é o
   vermelho do sangue e a 1 pulsa; ela nunca a lê: o toque e o olhar dela
   não negociam) e a
-  coluna de quadros individuais dos itens PEGOS (§ coroa / ¤ fragmento,
-  STATS[8]/[20]; um abaixo do outro, caixa nenhuma quando não carrega
-  nada) —
+  FAIXA DE CONTADORES (a mudança do dono: CADA MOEDA com o próprio
+  contador — um quadro por TIPO de moeda carregada, o glifo é o mesmo ¢
+  e a COR É a origem: âmbar do tema/pálido/chumbo/osso, o contador no
+  canto; § coroa ou ¤ fragmento com os seus quadros, STATS[8]/[20];
+  quadro nenhum quando não carrega nada) —
   desenhados no canvas (fundo do jogo, `drawHUD`), 100% dentro do canvas com
   margem própria. A dica contextual (uirow) mora no ESPAÇO QUE SOBRA da
   última linha à direita da placa: cabe, fica alinhada à esquerda; maior

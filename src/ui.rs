@@ -886,11 +886,12 @@ pub(crate) fn sync_stats() {
         STATS[28] = npc_count().min(255) as u8; // corpos em pé no andar (a casa habitada)
         STATS[29] = DISF as u8;                 // o disfarce da túnica (1 intacto —
                                                 // a fé tocada quebra para sempre)
-        // ---- fase 5: a estante (janela aditiva [30..33], PLANO.md) ----
-        STATS[30] = BAG_O[0]; // o andar de origem de cada relíquia da sacola
-        STATS[31] = BAG_O[1]; // (a estante lista o saque por origem; a moeda
-        STATS[32] = BAG_O[2]; // do térreo e o botão da Bocarra não são o
-        STATS[33] = BAG_O[3]; // mesmo troféu)
+        // ---- fase 5: a estante (janela aditiva [30..45], PLANO.md) ----
+        // [30..45]: o andar de origem de cada relíquia da sacola (16 slots;
+        // 0 = vazio) — cada tipo de moeda tem contador próprio no HUD (por
+        // tema de origem) e a estante absorve por origem
+        let mut k = 30;
+        for o in BAG_O { STATS[k] = o; k += 1; }
         DUMMY_DBG[0] = DUMMY_ON as usize;
         DUMMY_DBG[1] = DUMMY_X;
         DUMMY_DBG[2] = DUMMY_Y;

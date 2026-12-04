@@ -11,14 +11,14 @@ pub(crate) static mut DIMW: usize = W0;
 pub(crate) static mut DIMH: usize = H0;
 
 pub(crate) static mut GRID: [u8; N_MAX * 2] = [0; N_MAX * 2];
-// STATS: 36 bytes — [18] medo (0..100), [19] nível do medo (0..4), [21] tema
-// (índice de paleta JS 0..3), [22] sacola (0..4), [23] MAX_DEPTH da run,
+// STATS: 48 bytes — [18] medo (0..100), [19] nível do medo (0..4), [21] tema
+// (índice de paleta JS 0..3), [22] sacola (0..16), [23] MAX_DEPTH da run,
 // [24] HP, [25] arma, [26] armadura, [27] cooldown do golpe.
 // Mudança ADITIVA: os índices [0..21] seguem idênticos; o JS só re-dimensiona
 // a view (a janela [22..23] é o contrato da extração — PLANO.md fase 1; a
-// [24..27] é o da vida e do golpe — PLANO.md fase 2; a [30..33] é o da
+// [24..27] é o da vida e do golpe — PLANO.md fase 2; a [30..45] é o da
 // ESTANTE — PLANO.md fase 5).
-pub(crate) static mut STATS: [u8; 36] = [0; 36];
+pub(crate) static mut STATS: [u8; 48] = [0; 48];
 pub(crate) static mut AUD: [u32; 16] = [0; 16];
 pub(crate) static mut AUD_H: usize = 0;
 pub(crate) static mut AUD_T: usize = 0;
@@ -37,11 +37,15 @@ pub(crate) static mut MAX_DEPTH: u8 = 1;   // andar mais FUNDO alcançado na run
                                            // o rastro da descida, queimado na morte como todo
                                            // o resto — sobe na extração (o título da fase 5
                                            // lista o saque por andar de origem)
-pub(crate) static mut BAG_O: [u8; 4] = [0; 4]; // o andar de ORIGEM de cada relíquia da sacola
-                                               // (1..8; 0 = slot vazio; STATS[30..33]) — a
-                                               // estante lista o saque por andar de origem:
-                                               // a moeda do térreo e o botão da Bocarra
-                                               // não são o mesmo troféu
+pub(crate) static mut BAG_O: [u8; BAG_TOTAL] = [0; BAG_TOTAL]; // o andar de ORIGEM de cada
+                                               // relíquia da sacola (1..8; 0 = slot
+                                               // vazio; STATS[30..45]) — cada tipo
+                                               // de moeda tem contador próprio no HUD
+                                               // (o contador é POR TEMA de origem:
+                                               // moeda/insignia/cunha/osso) e a
+                                               // estante lista o saque por origem:
+                                               // a moeda do térreo e o botão da
+                                               // Bocarra não são o mesmo troféu
 
 // ---- fase 5: a ESTANTE (o que sobrevive entre runs; PLANO.md) ----
 // O RT guarda a estante da sessão como bytes puros (zero alocação); o JS

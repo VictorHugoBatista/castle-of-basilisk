@@ -16,7 +16,7 @@ let stats = null;
 function reancora() {
   const buf = w.memory.buffer;
   if (stats && stats.buffer === buf) return; // o buffer não cresceu
-  stats = new Uint8Array(buf, w.pfb_stats_ptr(), 36);
+  stats = new Uint8Array(buf, w.pfb_stats_ptr(), 48);
   lastViewKey = -1; // força o re-sync das views por dims
 }
 function ensureViewsDim() {
@@ -2152,24 +2152,36 @@ console.log(extractOK
   ? 'PASS - extração parcial: com saque o portão é desfecho (estado 6), sem saque não abre; MAX_DEPTH sobrevive'
   : 'FAIL - extração parcial');
 
-// 3f-c. a sacola cheia: o pegar FALHA — o '¢' fica no tile, evento 26
+// 3f-c. o contador de cada moeda (a mudança do dono: o poço único de 4
+// travava o pegar — "já pegou uma, não pega mais"): a 5ª moeda ENTRA e as
+// origens seguem cravando; o pegar falha SÓ no teto físico (16) — o '¢'
+// fica no tile, evento 26
 const bagFullOK = (() => {
   w.pfb_new_game(777);
   w.pfb_debug_floor(3);
   w.pfb_debug_bag(4);
   ensureViews();
-  const at = findTile(0xA2);
-  const nb = at >= 0 ? walkNeighbor(at) : null;
+  let at = findTile(0xA2);
+  let nb = at >= 0 ? walkNeighbor(at) : null;
+  if (!nb) return false;
+  keepAwayFrom(at);
+  place(nb.x, nb.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, at)); pump();
+  const quinta = stats[22] === 5 && wmap[at] === 0x2E && stats[34] === 3; // a origem do 5º crava
+  w.pfb_debug_bag(16); // o teto físico
+  ensureViews();
+  at = findTile(0xA2);
+  nb = at >= 0 ? walkNeighbor(at) : null;
   if (!nb) return false;
   keepAwayFrom(at);
   place(nb.x, nb.y);
   const ev0 = evSeen[26] || 0;
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, at)); pump();
-  return (evSeen[26] || 0) > ev0 && stats[22] === 4 && wmap[at] === 0xA2 && stats[0] === 1;
+  return quinta && (evSeen[26] || 0) > ev0 && stats[22] === 16 && wmap[at] === 0xA2 && stats[0] === 1;
 })();
 console.log(bagFullOK
-  ? 'PASS - sacola cheia: o pegar falha, o ¢ fica no tile (evento 26)'
-  : 'FAIL - sacola cheia');
+  ? 'PASS - contador por moeda: a 5a entra, o teto fisico (16) nega com o evento 26'
+  : 'FAIL - contador por moeda');
 
 // porta fechada na linha Bresenham de a→b? O jogo engole som por porta
 // (DOOR_PENALTY × doors_on_line): a geometria do jingle tem que evitá-la

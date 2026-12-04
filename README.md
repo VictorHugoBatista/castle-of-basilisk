@@ -195,8 +195,10 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   **botão de osso** no acervo dela (âmbar do tema em tela). Pisa para pegar.
   Nasce em punhado por andar — **quanto mais fundo, mais saque** (3..7 por
   andar). A lore deles chega na fase 6; por ora, glifo é nome.
-- **A sacola**: 4 slots. Cheia, o pegar **falha** (baque surdo) — o `¢` fica
-  no tile: escolha o que deixar.
+- **A sacola**: cada **tipo de moeda tem o próprio contador** no HUD (¢ na
+  cor da origem: âmbar do tema, pálido, chumbo, osso — o pegar de um tipo
+  nunca trava o outro). O pegar falha só no **teto físico de 16** (baque
+  surdo) — o `¢` fica no tile: escolha o que deixar.
 - **O jingle das moedas**: cada 2 relíquias carregadas = passo **+1 de raio**
   (teto +2) — você não anda calado carregado, não importa a cadência. Correr
   com a sacola é o dobro do convite.
@@ -204,9 +206,10 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   a run em **extração parcial** (`VOCE SAIU VIVO.` — o saque segue seu). Sem
   saque e sem coroa, o portão não abre. E **morte não extrai**: morrer
   carregado é só morrer — o que queima na morte é tudo que estava em cima.
-- No HUD, a placa abre com a sacola: um quadro `¢` com a **contagem** no
-  canto (§/¤ continuam com os seus) — e a **régua da vida** mora na placa
-  desde a fase 2: cheia é o vermelho do sangue; a 1, pulsa.
+- No HUD, a placa abre com a sacola: **um quadro por tipo de moeda com o
+  contador dele** (¢ na cor da origem) e rótulo em cada régua (SOM · FOLEGO ·
+  MEDO · VIDA) — §/¤ continuam com os seus quadros. A **régua da vida** mora
+  na placa desde a fase 2: cheia é o vermelho do sangue; a 1, pulsa.
 
 ## o golpe (a vida do ladrão)
 

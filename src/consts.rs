@@ -213,8 +213,15 @@ pub(crate) fn rel_kind(floor: u8) -> usize {
     if floor <= 1 { 0 } else if floor <= 3 { 1 } else if floor <= 5 { 2 } else { 3 }
 }
 
-// ---- a sacola: 4 slots, o jingle das moedas ----
-pub(crate) const BAG_MAX: usize = 4;     // relíquia comum: 1 slot (a rara da fase 6: 2)
+// ---- a sacola: cada tipo de moeda com o PRÓPRIO contador (a mudança do
+// dono: o poço único de 4 travava o pegar — "já pegou uma, não pega mais").
+// O pegar falha SÓ no teto físico da sacola (BAG_TOTAL); o jingle continua
+// na régua do PLANO sobre o total carregado (cada 2 = passo +1, teto +2) —
+// sair pesado é sair barulhento, não sair mudo
+pub(crate) const BAG_TOTAL: usize = 16;  // o teto físico da sacola (BAG_O dimensiona)
+pub(crate) const BAG_MAX: usize = 4;     // a CARGA que a estante empresta na tela
+                                         // de loadout (a régua "não carrega mais
+                                         // que a estante forneceu")
 pub(crate) const JINGLE_MAX: i32 = 2;    // teto do passo +1 de raio (a régua: +1 por 2 relíquias)
 
 // ---- fase 2: vida e golpe melee (PLANO.md; catálogo ITENS.md §2/§3) ----
