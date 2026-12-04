@@ -72,6 +72,23 @@ pub(crate) const T_RELIC: u8 = 0xA2;  // lat-1 '¢' — o SAQUE COMUM: um tipo p
                             // a sacola; a lore dele é da fase 6: entra como
                             // objeto de tela sem texto
 
+// ---- fase 3: drops dos saqueadores e a oferenda (ITENS.md §7) ----
+pub(crate) const T_WEAPON: u8 = b'!'; // arma no chão: pisar troca a arma (a anterior
+                            // cai no tile). A identidade (qual arma) mora no
+                            // registro DROPS — o glifo é um só, o attr é a cor
+                            // do grupo de origem (Cova pá · Devoto foice ·
+                            // Guarda sabre · Beira-rio clava)
+pub(crate) const T_ARMOR: u8 = b']';  // armadura no chão: pisar troca (trocar é
+                            // dropar). Idem: identidade no registro DROPS
+                            // (Cova manto · Devoto túnica · Guarda couraça)
+pub(crate) const T_OFFER: u8 = 0xAA;  // lat-1 'ª' — a OFERENDA dos Devotos: nasce
+                            // ao lado do devoto vivo e morre com ele; pisa nela
+                            // é tocar a fé — a procissão inteira responde como
+                            // corpo. O glifo 'ª' era provisório em ITENS.md §7
+                            // e é CONFIRMADO definitivo aqui (o 'o' é do
+                            // fantasma; nenhum outro byte do charset sobrou
+                            // que leia como fardo de procissão)
+
 // ---- atributos (índice da paleta em JS) ----
 pub(crate) const A_FLOOR: u8 = 0;
 pub(crate) const A_WALL: u8 = 1;
@@ -94,6 +111,13 @@ pub(crate) const A_RELIC: u8 = 17;  // saque comum '¢': âmbar do tema — pale
                             // (ADITIVO: uma entrada 17 em cada uma das 4 paletas;
                             // osso do acervo é o 12, coroa é o 5 — o ¢ não é
                             // nem um nem outro: é material de ladrão, não de rei)
+
+// ---- fase 3: os saqueadores (ADITIVO: entradas 18..22 nas 4 paletas JS) ----
+pub(crate) const A_COVA: u8 = 18;   // os Cova 'c': terra do ofício
+pub(crate) const A_GUARDA: u8 = 19; // a Guarda Afogada 'g': aço afogado
+pub(crate) const A_DEVOTO: u8 = 20; // os Devotos 'd': pálido da procissão
+pub(crate) const A_BEIRA: u8 = 21;  // os Beira-rio 'r': verde da maré
+pub(crate) const A_OFFER: u8 = 22;  // a oferenda 'ª': pálido lavado (a fé não é pensamento)
 pub(crate) const DIM: u8 = 0x80; // lembrado (não visível agora): escurece em JS
 
 // ---- eventos de áudio ----
@@ -138,6 +162,18 @@ pub const EV_BAG_FULL: u32 = 26; // sacola cheia: o pegar FALHA — o item fica 
 pub const EV_HIT: u32 = 27;  // o golpe ACERTA um alvo humano
 pub const EV_MISS: u32 = 28; // o golpe erra: só o eco (o ruído por arma é igual)
 
+// ---- fase 3: os saqueadores (ITENS.md §8, ids 25+) ----
+pub const EV_ARM: u32 = 29;    // armadura cede: o golpe humano chegou e foi
+                               // amortecido (a couraça pesa, o couro engole)
+pub const EV_NPDIE: u32 = 30;  // morte de NPC (qualquer causa; o assentamento
+                               // do devoto, morto POR ELA, ganha id próprio na
+                               // fase 4 — nesta fase ninguém mata devoto além
+                               // dos humanos)
+pub const EV_DIG: u32 = 34;    // a pá na terra (os Cova cavam onde andam)
+pub const EV_PLATE: u32 = 35;  // passada de couraça (a Guarda anda em dupla)
+pub const EV_BELL: u32 = 36;   // o sino da procissão (os Devotos caminham)
+pub const EV_SHRIEK: u32 = 37; // o grito de fuga (os Beira-rio correm r15)
+
 // ---- estados do jogo: o desfecho do ladrão ----
 // ST_EXTRACT: sair pelo portão do térreo com QUALQUER saque — a fuga parcial
 // vira desfecho próprio. A VITÓRIA continua sendo só a coroa (ST_WIN intacto).
@@ -162,18 +198,86 @@ pub(crate) const WPN_NOISE: [i32; 6] = [0, 6, 12, 8, 10, 14]; // mãos: r0 = só
 pub(crate) const WPN_REACH: [i32; 6] = [1, 1, 1, 1, 2, 1];    // o sabre alcança 2
 pub(crate) const WPN_CD:    [i32; 6] = [2, 2, 2, 1, 2, 2];    // a foice golpeia todo tick
 // ids: 0 mãos · 1 estilete · 2 pá dos cova · 3 foice dos devotos ·
-// 4 sabre da guarda · 5 clava dos beira-rio (as drops nomeiam os próprios
-// ids no commit da fase 3; os arrays abaixo são a tabela)
+// 4 sabre da guarda · 5 clava dos beira-rio
 pub(crate) const W_STILETTO: u8 = 1; // estilete de ladrão: o loadout da fase 2
 // absorção por armadura: [roupas de ladrão, manto dos cova, túnica dos
 // devotos, couraça afogada] — o CONSUMIDOR (dano humano chegando no ladrão)
 // nasce com os ataques dos grupos (fase 3): nesta fase veste-se roupas de
 // ladrão e ninguém humano dá golpe
-#[allow(dead_code)]
 pub(crate) const ARM_ABS: [i32; 4] = [0, 1, 1, 2];
 // ids: 0 roupas de ladrão · 1 manto dos cova · 2 túnica dos devotos ·
-// 3 couraça afogada (as drops nomeiam os próprios ids no commit da fase 3)
+// 3 couraça afogada
 pub(crate) const AR_THIEF: u8 = 0; // roupas de ladrão: o loadout da fase 2
+
+// ---- fase 3: os saqueadores (PLANO.md; canon SAQUEADORES.md §2) ----
+// As drops NOMEIAM os ids: a arma do grupo C é id C+2 (a tabela WPN_* já
+// nasceu nessa ordem) e a armadura id C+1 (ARM_ABS idem) — o tile '!'/'']' no
+// chão carrega SÓ a cor do grupo, e a cor É a identidade do item.
+pub(crate) const G_COVA: u8 = 0;    // 'c' · andares 2-3 · neutra (agravada por golpe;
+                                    // caça o ladrão carregado) · pá + manto
+pub(crate) const G_GUARDA: u8 = 1;  // 'g' · andares 4-5 · hostil sempre · patrulha
+                                    // em DUPLA · sabre + couraça
+pub(crate) const G_DEVOTO: u8 = 2;  // 'd' · andares 6-8 · de fé: não caça, não
+                                    // saqueia; a fé tocada (golpe num devoto ou
+                                    // mão na oferenda) responde como CORPO ·
+                                    // foice + túnica
+pub(crate) const G_BEIRA: u8 = 3;   // 'r' · andares 1-8 · dinâmica pela sacola:
+                                    // 0 slots = colega; 3+ = caçador · clava
+pub(crate) const NPC_MAX: usize = 16; // 2-4 por andar sobra folga para o dev tool
+// a identidade do NPC em byte: [on, grupo, x, y, hp, estado, direção, cooldown,
+// tipo de alvo, índice do alvo, alvo x, alvo y, arma, armadura, parceiro de
+// dupla, fase de cadência, fuga, atordoamento, pos anterior x/y, oferenda
+// lo/hi, 2 de folga] — stride 24, documento no ARCHITECTURE no mesmo commit
+pub(crate) const NP_STRIDE: usize = 24;
+// estados do NPC (os MESMOS 3 estados dela + a fuga do beira-rio)
+pub(crate) const N_PATROL: u8 = 0;
+pub(crate) const N_INVEST: u8 = 1;
+pub(crate) const N_HUNT: u8 = 2;
+pub(crate) const N_FLEE: u8 = 3; // só o Beira-rio: foge GRITANDO (o r15 do pânico)
+// tipos de alvo (o tg do NPC)
+pub(crate) const NT_NONE: u8 = 0;
+pub(crate) const NT_PLAYER: u8 = 1;
+pub(crate) const NT_NPC: u8 = 2;
+pub(crate) const NT_DROP: u8 = 3; // o drop alheio: só os Cova saqueiam
+// percepção e tempêramento (alvos de balanceamento — a fase 8 revisa com bench)
+pub(crate) const NPC_SIGHT: i32 = 6;   // vista de humano em terra clara (LOS importa)
+pub(crate) const NPC_SIGHT_DARK: i32 = 3; // na sombra/e no escombro: meio olho
+pub(crate) const NPC_EAR_COVA: i32 = 2; // ouvido fraco: cova é paciência
+// o couro amortece, não anula: golpe humano NUNCA rende menos que 1 — sem
+// isso o estilete (dano 1) não fere manto (abs 1) nenhuma vez e o frontal
+// vira impossível (o custo da armadura é o ruído do alvo pesado, não a
+// invulnerabilidade)
+pub(crate) const MIN_HUMAN_DMG: i32 = 1;
+// cadência: patrulha 1 tile a cada 2 ticks, caça 1/tick — NPCs NUNCA correm
+// (fugir deles é correr r15, e correr é convite para ELA: a régua do plano)
+pub(crate) const NPC_PATROL_EVERY: i32 = 2;
+pub(crate) const NPC_FLEE_T: i32 = 10;  // ticks de fuga do beira-rio ferido
+pub(crate) const SHRIEK_EVERY: i32 = 3; // o grito rasga a cada 3 ticks de fuga
+// os sons por grupo (SAQUEADORES §4) viraram CENÁRIO no JS (evento no ring,
+// ninguém acorda no RT); o que acorda é briga — golpes/grito/morte, todos
+// loud, por noise(). O grito de fuga É o r15 do pânico (RUN_NOISE)
+// a morte de NPC é ruído alto (briga chama o dono da casa — princípio 2)
+pub(crate) const NPC_N_DEATH: i32 = 10;
+// expiração da caça de NPC: ~24 ticks sem re-achar o alvo e a guarda larga
+// (a mesma paciência dela tem prazo; a FÉ não — a régua do plano dá ~60
+// ticks PARA ELA na fase 4)
+pub(crate) const NPC_HUNT_T: i32 = 24;
+// o leash da guarda: até onde ela segue o forasteiro antes de voltar ao
+// posto (SAQUEADORES §2 — a leva de plantão não persegue pelo andar inteiro)
+pub(crate) const GUARD_LEASH: i32 = 10;
+// o prazo da FAREJADA de NPC (invest): sem chegar (ou sem o alvo chegar a
+// ele) em ~20 ticks, larga — e o piso de farejo no ponto é 8 ticks
+pub(crate) const NPC_INVEST_T: i32 = 20;
+pub(crate) const NPC_LOITER_T: i32 = 8;
+// a clava dos beira-rio atordoa: o alvo para dois passos (ITENS.md §2)
+pub(crate) const STUN_TICKS: i32 = 2;
+// registros fixos (nada de alocação): os itens caídos e os corpos saqueáveis
+pub(crate) const D_MAX: usize = 16;  // drops '!'/'']' no andar
+pub(crate) const DR_STRIDE: usize = 8; // [on, x, y, kind (0 arma · 1 armadura),
+                                       //  grupo, 3 de folga]
+pub(crate) const NC_MAX: usize = 8;   // corpos '¶' saqueáveis UMA vez
+pub(crate) const NC_STRIDE: usize = 8; // [on, x, y, grupo, saqueável, 3 de folga]
+
 pub(crate) const SIB_R: i32 = 6; // raio do sopro: acima de 6 tiles nada dela te alcança
 
 // cadência do sopro (migrada de web/game.js para o RT): períodos em MS

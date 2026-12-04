@@ -35,6 +35,11 @@ const PAL_CASTLE = [
   '#0a0600', // 15 vazio
   '#9c8c64', // 16 pensamento (a voz da cabeça: âmbar lavado, legível sem gritar)
   '#d9a53f', // 17 relíquia ¢ (o saque comum: âmbar do tema)
+  '#8a5a28', // 18 cova 'c': terra do ofício (barro escuro, sobressai do âmbar)
+  '#7a9ab8', // 19 guarda 'g': aço afogado (o frio na casa quente — o aço se lê)
+  '#e8dcc0', // 20 devoto 'd': pálido da procissão (osso claro no castelo)
+  '#3fb8a8', // 21 beira-rio 'r': verde da maré (turquesa: o rio é outro mundo)
+  '#d8ccb0', // 22 oferenda 'ª': pálido lavado
 ];
 const PAL_DUNGEON = [
   '#4d4304', '#7d6c10', '#38300a', '#9a8a1a', '#fff6a0', '#ffe08a', '#e8d25a',
@@ -42,6 +47,11 @@ const PAL_DUNGEON = [
   '#201500', '#b0a890', '#050300', // 14 = fantasma
   '#9c916a', // 16 pensamento
   '#c9b445', // 17 relíquia ¢ (âmbar do tema)
+  '#6b4a1e', // 18 cova 'c': terra do ofício
+  '#8aa8c4', // 19 guarda 'g': aço afogado
+  '#e0d8b8', // 20 devoto 'd': pálido da procissão
+  '#2fb8a8', // 21 beira-rio 'r': verde da maré
+  '#d0c8a8', // 22 oferenda 'ª': pálido lavado
 ];
 const PAL_SEWER = [
   '#3e5228', // 0 piso (lodo)
@@ -61,6 +71,11 @@ const PAL_SEWER = [
   '#8a9a7a', '#030500', // 14 = fantasma (lodo pálido) · 15 vazio
   '#8a936e', // 16 pensamento (voz lavada pelo lodo)
   '#b0a455', // 17 relíquia ¢ (âmbar do tema)
+  '#5d4a26', // 18 cova 'c': terra do ofício (barro contra o lodo verde)
+  '#c0d4e0', // 19 guarda 'g': aço afogado (o aço pálido se lê no verde)
+  '#e8e0c8', // 20 devoto 'd': pálido da procissão
+  '#40e0d0', // 21 beira-rio 'r': turquesa da maré (o verde-água no lodo oliva)
+  '#d8d0b8', // 22 oferenda 'ª': pálido lavado
 ];
 const PAL_CAVE = [
   '#3a2f26', // 0 piso (rocha úmida do acervo)
@@ -80,6 +95,11 @@ const PAL_CAVE = [
   '#b0a890', '#060403', // 14 = fantasma · 15 vazio
   '#aaa08a', // 16 pensamento (a voz no acervo: osso lavado)
   '#cbb98a', // 17 relíquia ¢ (âmbar do tema)
+  '#7a5830', // 18 cova 'c': terra do ofício (barro escuro contra o osso)
+  '#7aa0c8', // 19 guarda 'g': aço afogado (o azul frio no covil quente)
+  '#efe6cc', // 20 devoto 'd': pálido da procissão (osso claro)
+  '#38c8b8', // 21 beira-rio 'r': turquesa da maré
+  '#e0d8c0', // 22 oferenda 'ª': pálido lavado
 ];
 const PAL_BY_THEME = [PAL_CASTLE, PAL_DUNGEON, PAL_SEWER, PAL_CAVE];
 let PAL = PAL_CASTLE;
@@ -90,7 +110,7 @@ const PULSE_ATTRS = new Set([4, 5, 7]);
 // attrs "vivos": a cor respira no tempo (pulso/blink de attr, onda de lodo,
 // fantasma pálido) — repintam TODO frame independente do diff (que compara
 // bytes; cor viva não muda byte nenhum)
-const ANIM_ATTRS = new Set([4, 5, 7, 9, 13, 14]);
+const ANIM_ATTRS = new Set([4, 5, 7, 9, 13, 14, 18, 19, 20, 21, 22]);
 const BLINK_ATTR = 9;
 const DIM_FLAG = 0x80;
 
@@ -1438,6 +1458,11 @@ function colorFor(ch, attr, nowMs) {
   } else if (a === WATER_ATTR) {
     // ondulação lenta de lodo: cada célula corrói o brilho no tempo
     const p = 0.78 + 0.22 * Math.sin(nowMs * 0.0028);
+    col = shade(col, p);
+  } else if (a >= 18 && a <= 22) {
+    // os saqueadores são VIVOS: o corpo respira devagar (0.82..1.0) — um
+    // 'c' parado no escuro nunca vira o piso; a oferta respira com eles
+    const p = 0.9 + 0.1 * Math.sin(nowMs * 0.0023 + a * 1.7);
     col = shade(col, p);
   } else if (a === THOUGHT_ATTR) {
     // a voz da cabeça: respira devagar e na faixa ALTA (0.78..0.92) —

@@ -230,7 +230,16 @@ pub(crate) fn basilisk_turn() {
                     }
                 }
                 B_INVEST => {
-                    if BX == NX && BY == NY {
+                    if INV_T > 0 { INV_T -= 1; }
+                    if INV_T <= 0 {
+                        // o prazo: a farejada que não CHEGA (região atrás de
+                        // escombro — o BFS dela não atravessa) vira patrulha;
+                        // sem isso ela caça fantasma pelo andar inteiro
+                        BST = B_PATROL;
+                        PLOITER = 0;
+                        EAR_CD = ear_cool();
+                        pick_next_room();
+                    } else if BX == NX && BY == NY {
                         LOITER -= 1;
                         if LOITER <= 0 {
                             // acabou a farejada: vira as costas para uma sala
@@ -324,18 +333,27 @@ pub(crate) fn step_out_of_rubble() {
 }
 
 
-// o som nasce em (x,y) com alcance r. Sobrevive a portas fechadas (penalidade
+// o som nasce em (x,y) com alcance r e um DONO (src: NPC_MAX = o ladrão;
+// senão o índice do NPC que o fez). Sobrevive a portas fechadas (penalidade
 // por porta) e ao escombro; ruído CURTO entrega só a REGIÃO (centro da sala
-// mais próxima) — nunca mais um GPS tile-a-tile. Ruído ALTO é coordenada exata.
-pub(crate) fn noise(x: usize, y: usize, r: i32, loud: bool) {
+// mais próxima) — nunca mais um GPS tile-a-tile. Ruído ALTO é coordenada
+// exata. A casa habitada ouve TODA fonte (npc_hear_all, dentro do MESMO
+// campo de BFS); ELA SÓ LÊ O LADRÃO nesta fase: o dono do som mais alto do
+// andar, seja ele quem for, é o gate da FASE 4 (PLANO.md) — aqui as brigas
+// dos grupos ecoam entre eles e no áudio, sem despachar a besta
+pub(crate) fn noise(x: usize, y: usize, r: i32, loud: bool, src: usize) {
     unsafe {
-        if BST == B_HUNT { return; }
-        // distância de rota (não chebyshev): paredes importam
+        // distância de rota (não chebyshev): paredes importam. Uma BFS só
+        // serve os ouvidos dela e os de todo o andar
         bfs_impl(x, y, true);
         let dist = DMAP[idx(BX, BY)] as i32;
-        if dist >= 0x7FFF { return; } // inalcançável: não se ouve
         let eff = r - DOOR_PENALTY * doors_on_line(BX, BY, x, y)
             - if tile_at(x, y) == T_RUBBLE { RUB_PENALTY } else { 0 };
+        // a casa habitada ouve SEMPRE (ela caçando ou não)
+        npc_hear_all(x, y, eff, loud, src);
+        if src != NPC_MAX { return; } // ruído de NPC: a fase 4 lê o dono; aqui não acorda ela
+        if BST == B_HUNT { return; }
+        if dist >= 0x7FFF { return; } // inalcançável: não se ouve
         if eff <= 0 || dist > eff { return; } // não chegou até ela
         let strong = loud || eff >= 10;
         // ela está se recompondo de uma farejada recente: passa por cima de
@@ -352,9 +370,35 @@ pub(crate) fn noise(x: usize, y: usize, r: i32, loud: bool) {
             // passo manso: ela investiga a entrada, não o seu tile exato.
             let pr = room_of(x as i32, y as i32);
             if pr >= 0 {
+                // o centro da sala pode ser PILAR (a colunata do palácio):
+                // farejada de tile inalcançável NUNCA expira (ela para no
+                // vizinho e nunca "chega" — a caça fantasma prende o andar).
+                // A região é um tile ANDÁVEL: o mais perto de ela na sala
                 let (cx, cy) = rcenter(pr as usize);
-                NX = cx as usize;
-                NY = cy as usize;
+                if walkable(cx, cy) && DMAP[idx(cx as usize, cy as usize)] != 0xFFFF {
+                    NX = cx as usize;
+                    NY = cy as usize;
+                } else {
+                    let (mut bdm, mut bx, mut by) = (0xFFFFu16, x as i32, y as i32);
+                    let (x0, x1) = (rget(pr as usize, 0), rget(pr as usize, 2));
+                    let mut yy = rget(pr as usize, 1);
+                    let y1 = rget(pr as usize, 3);
+                    while yy <= y1 {
+                        let mut xx = x0;
+                        while xx <= x1 {
+                            let di = idx(xx as usize, yy as usize);
+                            if walkable(xx, yy) && DMAP[di] < bdm {
+                                bdm = DMAP[di];
+                                bx = xx;
+                                by = yy;
+                            }
+                            xx += 1;
+                        }
+                        yy += 1;
+                    }
+                    NX = bx as usize;
+                    NY = by as usize;
+                }
             } else {
                 let (mut bd, mut br) = (i32::MAX, -1i32);
                 for r in 0..RN {
@@ -391,6 +435,7 @@ pub(crate) fn noise(x: usize, y: usize, r: i32, loud: bool) {
         if BST != B_INVEST { push_event(EV_ALERT); }
         BST = B_INVEST;
         LOITER = if strong { 12 } else { 8 };
+        INV_T = 60; // a régua do plano: a farejada expira sem chegar
     }
 }
 

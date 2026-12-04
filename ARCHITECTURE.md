@@ -107,7 +107,7 @@ Exports (contrato publico — nao quebrar):
 | `pfb_pop_event` | `() u32`                     | consome fila de audio (0 = vazia) |
 | `pfb_diff_ptr`  | `() u32`                     | diff de render (bit0 = repinte integral, [1] camX, [2] camY, [3..227] bitmap de celulas de TELA mudadas) |
 | `pfb_diff_ack`  | `()`                         | confirmacao do consumo: zera flags + bitmap |
-| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/**dummy**/fear/fear_ptr/floor | somente para testes headless (`pfb_debug_dummy(x,y)` põe o boneco de treino HP 3 no tile — o alvo do golpe até a fase 3 trazer os saqueadores; `pfb_debug_dummy_ptr` espelha `[on, x, y, hp]`) |
+| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/**dummy**/**npc**/npc_ptr/fear/fear_ptr/floor | somente para testes headless (`pfb_debug_dummy(x,y)` põe o boneco de treino HP 3 no tile — o alvo do golpe nos cenários pré-fase 3; `pfb_debug_dummy_ptr` espelha `[on, x, y, hp]`; `pfb_debug_npc(g,x,y)` nasce um saqueador do grupo dado num tile pisável e livre — o smoke é dono da geometria, porque a hostilidade de cada grupo depende de ONDE cada um está; guarda de dev tool encostada em guarda nasce em DUPLA e devoto ganha a oferenda ao lado; `pfb_debug_npc_ptr` devolve o endereço do array `NPCS`) |
 
 Layout de memoria:
 - **Grid**: buffer maximo `W_MAX x H_MAX` (88x48) celulas x `[char: u8, attr: u8]`,
@@ -148,7 +148,11 @@ Layout de memoria:
   `[25] arma na mão (0 mãos, 1 estilete — o loadout fixo da fase 2; os drops
   nomeiam os próprios ids no commit da fase 3, ITENS.md §2)`,
   `[26] armadura vestida (0 roupas de ladrão — ITENS.md §3)`,
-  `[27] cooldown do golpe restante (ticks; o golpe dispara com 0)`.
+  `[27] cooldown do golpe restante (ticks; o golpe dispara com 0)`,
+  `[28] corpos da casa habitada em pé no andar (0..8: o playthrough do bot
+  e o HUD leem a casa sem abrir o array de NPC)`,
+  `[29] o disfarce da túnica (1 intacto — a fé tocada quebra PARA SEMPRE na
+  run; o JS toca o sino da procissão, o RT responde a fé)`.
   **REGRA DE OURO**: qualquer funcao que mude estado (morte/vitoria/eventos)
   DEVE chamar `sync_stats()`. (Dois bugs ja nasceram de stats obsoletos —
   o terceiro: `return` cedo apos descer de andar deixava o bot do smoke
@@ -168,11 +172,19 @@ Layout de memoria:
   lub-dub, volume e pan sao do JS, case 24). `25` EV_RELIC (o '¢' entra
   na sacola: o jingle pequeno do metal de ladrão, case 25) · `26`
   EV_BAG_FULL (sacola cheia: o pegar FALHA, o '¢' fica no tile, case 26).
-  `27` EV_HIT (o golpe ACERTA um alvo humano — hoje o boneco do dev tool;
-  os saqueadores reais chegam na fase 3) · `28` EV_MISS (o golpe erra: só
+  `27` EV_HIT (o golpe ACERTA um alvo humano — saqueador ou boneco do dev
+  tool) · `28` EV_MISS (o golpe erra: só
   o eco — o ruído por arma é igual nos dois, porque nasce no braço, não
-  no alvo; a 29, "armadura cede", entra com o primeiro golpe humano que
-  chega no ladrão — fase 3).
+  no alvo). `29` EV_ARM (a armadura do ladrão cedeu: absorveu e quebrou —
+  o primeiro golpe humano que chega nele a desperta) · `30` EV_NPDIE
+  (morte de NPC por qualquer causa: o baque chama o andar — o ruído é
+  DELES, dono NPC, e NÃO despacha a besta nesta fase). `34` EV_DIG (a pá
+  na terra: os Cova cavam onde andam) · `35` EV_PLATE (a passada de
+  couraça: a Guarda anda em dupla) · `36` EV_BELL (o sino da procissão:
+  os Devotos caminham — o devoto no PAR não toca, o par é silêncio) ·
+  `37` EV_SHRIEK (o grito de fuga: o Beira-rio ferido corre r15). Os sons
+  da casa são os olhos do ladrão: cada grupo anuncia o que é pelo barulho
+  que faz ao andar.
 
 - **Diff de render** (DIFF 227 bytes via `pfb_diff_ptr`): a comparacao
   byte-a-byte `[ch,attr]` do viewport 56x32 nasce no Rust (ui.rs `diff_pass`,
@@ -183,6 +195,35 @@ Layout de memoria:
 RNG: xorshift32 com seed POR ANDAR (`SEEDS[FLOORS]`, FLOORS=8), definida em
 `pfb_new_game`. Subir e descer NAO regenera o mapa: o mesmo seed reproduz o
 mesmo andar.
+
+A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
+(nada de alloc — AGENTS §3):
+- **`NPCS: u8[NPC_MAX * 24]`** (NPC_MAX 16, stride 24): `[0]on [1]grupo
+  (0 Cova · 1 Guarda · 2 Devoto · 3 Beira-rio) [2]x [3]y [4]hp [5]estado
+  (0 patrulha · 1 investigação · 2 caça) [6]direção própria [7]cooldown de
+  golpe [8]alvo (0 nada · 1 ladrão · 2 outro NPC · 3 drop) [9]índice do
+  alvo [10]tx [11]ty [12]arma [13]armadura [14]par (índice+1; 0 = só)
+  [15]fase do par [16]fôlego do estado [17]atordoado [18]pvx [19]pvy
+  [20]off_lo [21]off_hi [22..23] folga — o off é o índice do tile da
+  oferenda ligada (0xFFFF = sem; morre com o devoto). O par da Guarda é o
+  mesmo byte nos dois (a caça de um é a caça do outro).
+- **`DROPS: u8[D_MAX * 6]`**: `[on, x, y, kind (0 arma · 1 armadura),
+  grupo, folga]` — o glifo no MAP é o chão, o REGISTRO é a identidade (a
+  cor do grupo É a arma/armadura).
+- **`CORPSES: u8[NC_MAX * 8]`**: `[on, x, y, grupo, saqueável, folga]` —
+  o `¶` do acervo que ELA traz nunca mora aqui (não é saqueável).
+- **`ALARM: u8[4]`**: o alarme POR GRUPO — a família dos Cova responde ao
+  primeiro golpe, a fé dos Devotos ao toque da oferenda (canon §2). Run-scoped.
+- **`DISF`**: o disfarce da túnica — vestindo-a, os Devotos leem o ladrão
+  como irmão, até a fé ser tocada; quebra PARA SEMPRE na run (a procissão
+  de outro andar é a mesma ordem).
+- **`R_NPC`**: stream de rng PRÓPRIA do spawn e do wander dos grupos —
+  nenhuma rolagem aqui desanda o rng do mundo (a disciplina do saque:
+  o spawn da casa não muda o mapa nem o basilisco de quem carrega a seed).
+- **`P_STUN`**: o atordoamento do ladrão (a clava do Beira-rio: o alvo
+  para dois passos).
+- **`SEEN_G: [bool; 4]`**: a primeira vista de cada grupo NA RUN observa
+  UMA vez (a voz da cabeça nomeia o ofício, nunca o nome do grupo).
 
 ### 3.2. Front-end web
 
@@ -930,8 +971,30 @@ Ultima atualizacao: 2026-11-23
   continua sendo a pior decisão possível. A direção OLHADA (`PD`) vira
   grátis em qualquer tentativa de passo; o golpe sai nela. O boneco de
   treino (`DUMMY_*`, `pfb_debug_dummy`) é a costura do smoke: a mesma
-  mecânica de HP/dano que os saqueadores usam na fase 3 — `ARM_ABS` espera
-  o primeiro golpe humano que chega no ladrão.
+  mecânica de HP/dano que os saqueadores usam na fase 3.
+- **O golpe nas costas (fase 3, `src/combat.rs`)**: o NPC carrega direção
+  própria desde a patrulha — golpeado na direção que ELE olha
+  (`PD == npc_dir`: o ladrão atrás dele, os dois olhando para o mesmo
+  lado), o estilete mata de UMA vez (`npc_die`) e barulha COMO UM PASSO
+  (`WALK_NOISE`) — o assassinato silencioso é a régua do plano (ITENS §2).
+  De frente é dano 1 com ruído de arma e o aço devolve: o duelo não é
+  jogável de propósito. A armadura do LADRÃO (`ARM_ABS`) absorve o
+  primeiro golpe humano que chega nele (evento 29) e quebra.
+- **A casa habitada (fase 3, `src/groups.rs`)**: os quatro grupos (canon
+  SAQUEADORES.md §2) vivem num array fixo `[NPC; NPC_MAX]` sem alloc. IA:
+  os mesmos 3 estados do basilisco (patrulha/invest/caça) com alvo próprio
+  (`NT_*` no byte [8]). A HOSTILIDADE é a decisão do jogo: a Cova caça
+  carregado (BAG > 0) ou com a família no alarme; a Guarda corta na vista
+  (6 na terra clara, 3 na sombra); o Devoto só vira aço com a fé tocada;
+  o Beira-rio leia a SACOLA (0 = colega, 3+ = caçador). ELA SÓ LÊ O
+  LADRÃO: o ruído de NPC carrega dono (`noise(..., src)`) e `npc_hear_all`
+  distribui aos ouvidos da casa DENTRO do mesmo BFS — o dono do som mais
+  alto do andar ser alvo dela é o gate da FASE 4 (o ecossistema), não
+  desta. A farejada DELE ganhou prazo (`INV_T` 60): a investida que nunca
+  CHEGA (região atrás de escombro — o BFS dela não atravessa) expira para
+  patrulha; sem o prazo ela caçava fantasma pelo andar inteiro (e o jogo
+  inteiro da fase 2 vivia de um basilisco congelado — o conserto devolveu
+  a ela o ofício de senhorio, e o smoke o prova).
 - **tick**: ciclo de jogo de 140 ms. O basilisco move a cada N ticks por
   tema (`speed_patrol/invest/hunt`): castelo 6/4/3, masmorra 4/3/2, esgoto
   3/2/2, BOCARRA 2/2/2 — e 1/1 NA AGUA do esgoto e da caverna (`speed_now`).

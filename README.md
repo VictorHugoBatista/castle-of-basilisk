@@ -219,6 +219,33 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   loadout e a sacola queimam com os ossos; o que foi extraído em runs anteriores
   persiste (a estante da fase 5 o lista).
 
+## a casa habitada (os saqueadores)
+
+O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
+
+- **quatro grupos, um por costume**: a **Cova `c`** (andares 2-3, o ofício
+  enterrando os seus — te ignora de mãos vazias e te caça carregado), a
+  **Guarda Afogada `g`** (4-5, patrulha em dupla e corta na vista), os
+  **Devotos `d`** (6-8, a procissão com o sino e a oferenda `ª`) e os
+  **Beira-rio `r`** (1-8, o vaivém do ofício: colega de sacola vazia,
+  caçador de sacola cheia);
+- **cada um se anuncia pelo barulho que faz ao andar**: a pá na terra, a
+  passada de couraça, o sino, o grito de fuga — os olhos do ladrão são os
+  ouvidos: onde a casa anda, o barulho diz;
+- **o aço deles é humano**: o HP 3 vale contra ELES também, e a armadura
+  absorve o primeiro golpe e quebra. O toque e o olhar dela continuam sem
+  régua — ela nunca poupa;
+- **o golpe nas costas é o único duelo honesto**: um NPC com as costas
+  voltadas (ele olha para o MESMO lado que você) morre com um golpe só, e
+  o estilete pelas costas barulha como um passo. De frente é 3 HP contra
+  aço que devolve — a briga é a pior decisão, e continua sendo;
+- **o disfarce da túnica** (`]`): vestindo-a, os Devotos te leem como
+  irmão — até a fé ser tocada (golpe num devoto, mão na oferenda `ª`).
+  Quebra PARA SEMPRE na run, e a procissão inteira sabe;
+- **o morto deixa**: o corpo `¶` saqueável uma vez, e a arma/armadura do
+  morto caem ao lado (`!` / `]` na cor do grupo) — o loadout da casa à
+  disposição de quem sobreviveu a ela.
+
 ## o medo (o terror que não mata)
 
 Ver a besta deixa marca — e o medo, aqui, **nunca mata**: ele te atrapalha,
@@ -372,7 +399,10 @@ distância chebyshev até ela — 0.6 s colado e nunca mais devagar que
 com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) ·
 `25` o jingle pequeno do `¢` entrando na sacola ·
 `26` sacola cheia (o pegar falha: baque surdo de slot negado) ·
-`27` o golpe ACERTA (o metal rasga) · `28` o golpe erra (só o ar: o eco que ELA ouve) —
+`27` o golpe ACERTA (o metal rasga) · `28` o golpe erra (só o ar: o eco que ELA ouve) ·
+`29` a armadura cede (absorveu e quebrou) · `30` o baque do NPC morto ·
+`34` a pá na terra (os Cova cavam) · `35` a passada de couraça (a Guarda) ·
+`36` o sino da procissão (os Devotos) · `37` o grito de fuga (os Beira-rio) —
 mais o drone ambiente do castelo (engorda enquanto o corpo dela está visível).
 
 ## smoke test (headless)
@@ -421,7 +451,16 @@ e **O GOLPE DA FASE 2 — 3 acertos matam o boneco do dev tool
 (cooldown 2 provado com 5 tentativas), errar é evento próprio, o r6 do
 estilete acorda ela atrás do pilar e o TOQUE DELA com a vida CHEIA mata
 igual (identidade)**, **a MORTE VOLTANDO AO TÍTULO (ENTER na morte — a
-sacola queima, a run renasce com vida cheia)**
+sacola queima, a run renasce com vida cheia)**,
+**A CASA HABITADA DA FASE 3 — os quatro grupos em cena: a Cova ignora de
+mãos vazias e caça carregado, a Guarda forma em dupla e o aço dela mata
+(motivo 3), a procissão dos Devotos caminha com o sino e não saqueia, o
+Beira-rio grita ao fugir; drop `!`/`]` na cor do grupo e o corpo `¶`
+saqueável uma vez; o estilete pelas COSTAS mata de uma vez (e de frente
+custa os 3 HP); o disfarce da túnica segura a procissão até a fé ser
+tocada; a primeira vista de cada grupo nomeia o ofício na voz da cabeça;
+o bot do playthrough atravessa a casa inteira rastejando (bit 32) — o
+passo cru era r5 e re-acordava ela a cada andar**
 e fuzz de 6000 ticks sem estados impossíveis.
 
 ## status do conceito

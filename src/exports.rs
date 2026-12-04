@@ -52,6 +52,7 @@ pub extern "C" fn pfb_new_game(seed: u32) {
         WPN = W_STILETTO;
         ARM = AR_THIEF;
         DUMMY_ON = false; // o boneco morre com a run (dev tool)
+        SEEN_G = [false; 4]; // a chegada dos grupos observa UMA vez POR RUN
         SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
         DEPTH = 1;
         TICK = 0;
@@ -109,6 +110,7 @@ pub extern "C" fn pfb_new_game(seed: u32) {
         gen_floor(1, SEEDS[0]);
         place_player_at_up();
         place_basilisk();
+        spawn_groups(1); // a casa habitada também no térreo (a maré do beira-rio)
         GRACE = 14;
         compute_fov();
         body_pass();
@@ -366,6 +368,127 @@ pub extern "C" fn pfb_debug_dummy(px: u32, py: u32) {
 /// [DEBUG] espelho do boneco: [on, x, y, hp] — inspeção do smoke.
 #[no_mangle]
 pub extern "C" fn pfb_debug_dummy_ptr() -> u32 { unsafe { DUMMY_DBG.as_ptr() as u32 } }
+
+// ================= fase 3: os saqueadores (dev tools do smoke) =================
+
+/// [DEBUG] nasce um saqueador do grupo dado (0 cova · 1 guarda · 2 devoto ·
+/// 3 beira-rio) num tile pisável e livre — os cenários do smoke precisam ser
+/// donos da geometria (a hostilidade depende de onde cada um está, não de
+/// onde o sorteio de sala nasceu). Devoto de dev tool ganha a oferenda ao
+/// lado, como todo devoto vivo.
+#[no_mangle]
+pub extern "C" fn pfb_debug_npc(g: u32, px: u32, py: u32) {
+    unsafe {
+        let (x, y) = (px as usize, py as usize);
+        if g > 3 || x >= W() || y >= H() { return; }
+        match MAP[idx(x, y)] {
+            T_FLOOR | T_SHADOW => {}
+            _ => { return; } // tile inválido: ignora (o smoke procura o próprio piso)
+        }
+        if npc_at(x, y) || player_at(x, y) { return; }
+        if g == G_DEVOTO as u32 {
+            // a procissão de dev tool: um devoto só, com a oferenda dele
+            R_NPC = (SEEDS[DEPTH as usize - 1] ^ 0x4E4E4343) | 1;
+            for _ in 0..3 { let mut s = R_NPC; npc_roll(&mut s); R_NPC = s; }
+            let i = npc_spawn(G_DEVOTO, x, y);
+            if let Some(i) = i {
+                if let Some((ox, oy)) = free_adjacent(x, y) {
+                    MAP[idx(ox, oy)] = T_OFFER;
+                    NPCS[np(i) + 20] = ox as u8;
+                    NPCS[np(i) + 21] = oy as u8;
+                }
+            }
+            sync_stats();
+            return;
+        }
+        npc_spawn(g as u8, x, y);
+        // a GUARDA de dev tool encostada de outra GUARDA nasce DUPLA (o
+        // "forma" da canon lê o par; o smoke é dono da geometria)
+        if g == G_GUARDA as u32 {
+            let mut me = NPC_MAX;
+            for k in 0..NPC_MAX {
+                if NPCS[np(k)] == 1 && NPCS[np(k) + 2] == x as u8 && NPCS[np(k) + 3] == y as u8 { me = k; break; }
+            }
+            if me < NPC_MAX {
+                'par: for (ddx, ddy) in [(1i32, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let nx = x as i32 + ddx;
+                    let ny = y as i32 + ddy;
+                    if nx < 0 || ny < 0 || nx >= W() as i32 || ny >= H() as i32 { continue; }
+                    let (nx, ny) = (nx as usize, ny as usize);
+                    for j in 0..NPC_MAX {
+                        if NPCS[np(j)] == 1 && NPCS[np(j) + 1] == G_GUARDA && NPCS[np(j) + 14] == 0
+                            && NPCS[np(j) + 2] == nx as u8 && NPCS[np(j) + 3] == ny as u8 {
+                            NPCS[np(me) + 14] = (j as u8) + 1; // o par: índice+1
+                            NPCS[np(j) + 14] = (me as u8) + 1;
+                            break 'par;
+                        }
+                    }
+                }
+            }
+        }
+        sync_stats();
+    }
+}
+
+/// [DEBUG] ponteiro do array de NPCs (stride NP_STRIDE = 24, layout no
+/// ARCHITECTURE): inspeção e pan dos sons por grupo no JS.
+#[no_mangle]
+pub extern "C" fn pfb_debug_npc_ptr() -> u32 { unsafe { NPCS.as_ptr() as u32 } }
+
+/// [DEBUG] os corpos (¶ saqueável): o render os desenha como OVERLAY do
+/// array CORPSES — nunca entram no MAP, então o smoke lê a fonte aqui.
+#[no_mangle]
+pub extern "C" fn pfb_debug_corpse_ptr() -> u32 { unsafe { CORPSES.as_ptr() as u32 } }
+
+/// [DEBUG] a vida de um NPC (para provar fuga do beira-rio ferido sem
+/// atravessar o andar a pé).
+#[no_mangle]
+pub extern "C" fn pfb_debug_npc_hp(i: u32, hp: u32) {
+    unsafe {
+        let i = i as usize;
+        if i < NPC_MAX && NPCS[np(i)] == 1 {
+            NPCS[np(i) + 4] = (hp as usize).min(HP_MAX as usize) as u8;
+            sync_stats();
+        }
+    }
+}
+
+/// [DEBUG] a direção OLHADA de um NPC (0..3) — o golpe nas costas do
+/// estilete é geometria, o smoke é dono dela.
+#[no_mangle]
+pub extern "C" fn pfb_debug_npc_dir(i: u32, d: u32) {
+    unsafe {
+        let i = i as usize;
+        if i < NPC_MAX && NPCS[np(i)] == 1 {
+            NPCS[np(i) + 6] = (d as usize).min(3) as u8;
+            sync_stats();
+        }
+    }
+}
+
+/// [DEBUG] arma na mão do ladrão (0..5) — prova do atordoamento da clava
+/// sem atravessar o andar atrás do drop dela.
+#[no_mangle]
+pub extern "C" fn pfb_debug_hold(w: u32) {
+    unsafe {
+        if (w as usize) < WPN_DMG.len() {
+            WPN = w as u8;
+            sync_stats();
+        }
+    }
+}
+
+/// [DEBUG] armadura vestida (0..3) — a prova do "cede" da couraça sem
+/// caçar o corpo da guarda pelo andar.
+#[no_mangle]
+pub extern "C" fn pfb_debug_wear(a: u32) {
+    unsafe {
+        if (a as usize) < ARM_ABS.len() {
+            ARM = a as u8;
+            sync_stats();
+        }
+    }
+}
 
 /// [DEBUG] apaga a semente do achado (SHARD_FLOOR = 0): a varredura do smoke
 /// mede o contrato POR ANDAR isoladamente — sem isso a unicidade por run

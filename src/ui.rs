@@ -236,6 +236,11 @@ pub(crate) fn attr_of(t: u8) -> u8 {
         T_BARS => A_WALL,
         T_SKULL | T_CORPSE => A_RUBBLE, // '¥'/'¶': osso e carne do acervo, cor de osso
         T_RELIC => A_RELIC, // '¢': o saque comum — âmbar do tema (paleta 17), material de ladrão
+        T_WEAPON | T_ARMOR => A_RELIC, // '!'/']': a cor do GRUPO é o item (o
+                                       // passe de drops re-veste com o attr do
+                                       // grupo; o âmbar aqui é o material de
+                                       // ladrão — o estilete caído, as roupas)
+        T_OFFER => A_OFFER, // 'ª': a oferenda — pálido lavado (a fé não é pensamento)
         _ => A_FLOOR,
     }
 }
@@ -285,6 +290,60 @@ pub(crate) fn render() {
             if VIS[bi] == 1 {
                 let d = cheb(BX, BY, PX, PY);
                 if d <= 14 { put(BX, BY, b'B', A_BAS); }
+            }
+
+            // ---- fase 3: os SAQUEADORES (a casa habitada entra em tela) ----
+            // só o que você VÊ: grupo em movimento não deixa memória (o tile
+            // embaixo volta no dif — e a lembrança é só do chão)
+            for i in 0..NPC_MAX {
+                if !npc_on(i) { continue; }
+                let (nx, ny) = (npc_x(i), npc_y(i));
+                let ni = idx(nx, ny);
+                if VIS[ni] == 1 {
+                    let attr = match npc_g(i) {
+                        G_COVA => A_COVA,
+                        G_GUARDA => A_GUARDA,
+                        G_DEVOTO => A_DEVOTO,
+                        _ => A_BEIRA,
+                    };
+                    let glyph = match npc_g(i) {
+                        G_COVA => b'c',
+                        G_GUARDA => b'g',
+                        G_DEVOTO => b'd',
+                        _ => b'r',
+                    };
+                    put(nx, ny, glyph, attr);
+                    // a chegada na voz da cabeça: primeira vista de cada
+                    // grupo na run (SAQUEADORES.md §4 — glifo, som, e A
+                    // OBSERVAÇÃO; o nome de grupo nenhum é dito, o ofício é)
+                    if !SEEN_G[npc_g(i) as usize] {
+                        SEEN_G[npc_g(i) as usize] = true;
+                        TH_KIND = K_PRIMEIRA; // a voz da cabeça observa (thoughts.rs)
+                        TH_P = npc_g(i) as usize;
+                        TH_I = 0;
+                        TH_CHG = TICK;
+                    }
+                }
+            }
+            // drops '!'/'']' e corpos '¶' saqueáveis: a COR DO GRUPO é a
+            // identidade do item — re-vestida sobre o tile lembrado (o ¶ do
+            // acervo que ELA traz não mora no registro: fica cor de osso)
+            for i in 0..D_MAX {
+                if DROPS[i * DR_STRIDE] != 1 { continue; }
+                let (dx, dy) = (DROPS[i * DR_STRIDE + 1] as usize, DROPS[i * DR_STRIDE + 2] as usize);
+                let di = idx(dx, dy);
+                if SEEN[(DEPTH as usize - 1) * N_MAX + di] != 1 { continue; }
+                let g = DROPS[i * DR_STRIDE + 4];
+                let a = if g == 0xFF { A_RELIC } else { A_COVA + g };
+                put(dx, dy, DROPS[i * DR_STRIDE + 3], if VIS[di] == 1 { a } else { a | DIM });
+            }
+            for i in 0..NC_MAX {
+                if CORPSES[i * NC_STRIDE] != 1 || CORPSES[i * NC_STRIDE + 4] != 1 { continue; }
+                let (cx, cy) = (CORPSES[i * NC_STRIDE + 1] as usize, CORPSES[i * NC_STRIDE + 2] as usize);
+                let ci = idx(cx, cy);
+                if SEEN[(DEPTH as usize - 1) * N_MAX + ci] != 1 { continue; }
+                let a = A_COVA + CORPSES[i * NC_STRIDE + 3];
+                put(cx, cy, T_CORPSE, if VIS[ci] == 1 { a } else { a | DIM });
             }
             put(PX, PY, b'@', A_PLAYER);
 
@@ -588,10 +647,17 @@ pub(crate) fn render_dead() {
         ];
         write_block_center(4, &skull, A_BAS);
 
-        let msg = if DEATH_R == 1 { "O OLHAR TE ENCONTROU." } else { "AS ESCAMAS TE TOCARAM." };
+        let msg = if DEATH_R == 1 { "O OLHAR TE ENCONTROU." }
+            else if DEATH_R == 3 { "O ACO DE OUTRO TE PEGOU." }
+            else { "AS ESCAMAS TE TOCARAM." };
         write_center(14, msg, A_ALERT);
-        write_center(16, "seus ossos guardam o castelo agora.", A_UI);
-        write_center(17, "o basilisco volta a rondar, paciente.", A_UI);
+        if DEATH_R == 3 {
+            write_center(16, "a casa habitada cobra o saque agora.", A_UI);
+            write_center(17, "o castelo nao estava vazio.", A_UI);
+        } else {
+            write_center(16, "seus ossos guardam o castelo agora.", A_UI);
+            write_center(17, "o basilisco volta a rondar, paciente.", A_UI);
+        }
         write_center(29, "ENTER - O TITULO", A_ALERT);
     }
 }
@@ -710,6 +776,10 @@ pub(crate) fn sync_stats() {
         STATS[25] = WPN;                       // arma na mão (0 mãos, 1 estilete — ITENS.md §2)
         STATS[26] = ARM;                       // armadura vestida (0 roupas de ladrão — ITENS.md §3)
         STATS[27] = ATK_CD.max(0) as u8;       // cooldown do golpe restante (ticks)
+        // ---- fase 3: os saqueadores (janela aditiva [28..29], PLANO.md) ----
+        STATS[28] = npc_count().min(255) as u8; // corpos em pé no andar (a casa habitada)
+        STATS[29] = DISF as u8;                 // o disfarce da túnica (1 intacto —
+                                                // a fé tocada quebra para sempre)
         DUMMY_DBG[0] = DUMMY_ON as usize;
         DUMMY_DBG[1] = DUMMY_X;
         DUMMY_DBG[2] = DUMMY_Y;
