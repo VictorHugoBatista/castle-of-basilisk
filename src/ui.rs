@@ -385,6 +385,8 @@ pub(crate) fn render() {
             render_controls();
         } else if st == ST_SELECT {
             render_select();
+        } else if st == ST_LOADOUT {
+            render_loadout();
         } else if st == ST_DEAD {
             render_dead();
         } else if st == ST_EXTRACT {
@@ -480,6 +482,8 @@ pub(crate) fn render_title() {
     // o menu respira no espaço que sobrou: a boca ocupa o topo, o menu
     // centraliza no vão livre abaixo dela (sem tagline competindo).
     // SEM alocacao: format! cresceria a memoria do wasm e desanexava as views do JS.
+    // A ESTANTE NÃO FALA AQUI (a pedido do dono: a lista dela mora SÓ na
+    // tela própria, render_loadout).
     unsafe {
         let items = [("INICIAR", 22), ("CONTROLES", 24)];
         for (k, (label, y)) in items.iter().enumerate() {
@@ -496,6 +500,113 @@ pub(crate) fn render_title() {
     }
 
     write_center(27, "W/S ou setas escolhem · ENTER confirma", A_UI);
+}
+
+// número de 1-2 dígitos na célula (a estante e a carga não formatam strings:
+// sem alocar). Devolve a coluna seguinte.
+pub(crate) fn put_num(x: usize, y: usize, n: u32, a: u8) -> usize {
+    let mut x = x;
+    if n >= 10 { put(x, y, b'0' + (n / 10) as u8, a); x += 1; }
+    put(x, y, b'0' + (n % 10) as u8, a);
+    x + 1
+}
+
+// A TELA DE LOADOUT (fase 5): o ladrão arma-se com o que a ESTANTE guarda.
+// Três campos (arma, armadura, carga), cursor igual ao da escolha de andar;
+// uma linha de lore por peça (ITENS.md — a voz da cabeça confirma imagem e
+// nunca mecanismo). ENTER entra no castelo; ESC volta ao título.
+pub(crate) fn render_loadout() {
+    // moldura (igual ao título, em âmbar)
+    for x in 0..W() {
+        put(x, 0, b'-', A_TITLE);
+        put(x, H() - 2, b'-', A_TITLE);
+    }
+    for y in 0..H() {
+        put(0, y, b'|', A_TITLE);
+        put(W() - 1, y, b'|', A_TITLE);
+    }
+    put(0, 0, b'+', A_TITLE);
+    put(W() - 1, 0, b'+', A_TITLE);
+    put(0, H() - 2, b'+', A_TITLE);
+    put(W() - 1, H() - 2, b'+', A_TITLE);
+
+    write_big_center(2, "A ESTANTE", A_TITLE);
+    write_center(8, "o que voce extraiu, o castelo devolve:", A_UI);
+
+    unsafe {
+        let mut total = 0usize;
+        for f in 1..=8usize { total += shelf_r(f) as usize; }
+        // ---- campo ARMA ----
+        let mut y = 10usize;
+        let selw = LO_SEL == 0;
+        if selw { write_str(8, y, ">", A_TITLE); }
+        write_str(11, y, "ARMA:", if selw { A_TITLE } else { A_UI });
+        write_str(18, y, WPN_NAMES[LO_WPN as usize], if selw { A_TITLE } else { A_UI });
+        write_center(11, WPN_LORE[LO_WPN as usize], A_THOUGHT);
+
+        // ---- campo ARMADURA ----
+        y = 13;
+        let sela = LO_SEL == 1;
+        if sela { write_str(8, y, ">", A_TITLE); }
+        write_str(11, y, "PELE:", if sela { A_TITLE } else { A_UI });
+        write_str(18, y, ARM_NAMES[LO_ARM as usize], if sela { A_TITLE } else { A_UI });
+        write_center(14, ARM_LORE[LO_ARM as usize], A_THOUGHT);
+
+        // ---- campo CARGA (a sacola sai pesada da estante) ----
+        y = 16;
+        let selc = LO_SEL == 2;
+        if selc { write_str(8, y, ">", A_TITLE); }
+        write_str(11, y, "CARGA:", if selc { A_TITLE } else { A_UI });
+        put(18, y, if LO_BAG > 0 { b'0' + LO_BAG } else { b'-' }, if selc { A_TITLE } else { A_RELIC });
+        write_str(20, y, "reliquia(s) na sacola", if selc { A_TITLE } else { A_UI });
+        // o que a estante guarda: contagem POR TEMA, em DUAS linhas — a
+        // estante cheia (4 tipos com 2 dígitos) não cabe numa linha de 56
+        // e o put() cortaria o último tipo sem avisar
+        let mut kinds = [0usize; 4];
+        for f in 1..=8usize { kinds[rel_kind(f as u8)] += shelf_r(f) as usize; }
+        write_str(2, 18, "a estante tem:", A_UI);
+        let (mut krow, mut kx, mut kplace) = (18usize, 17usize, 0usize);
+        for k in 0..4usize {
+            if kinds[k] == 0 { continue; }
+            if kplace == 2 { krow = 19; kx = 17; kplace = 0; }
+            if kplace > 0 { put(kx, krow, 0xB7, A_RELIC); kx += 2; }
+            let s = REL_NAME[k];
+            write_str(kx, krow, s, A_RELIC); kx += s.chars().count() + 1;
+            kx = put_num(kx, krow, kinds[k] as u32, A_UI) + 1; // o respiro antes do ·
+            kplace += 1;
+        }
+        if total == 0 { write_str(17, 18, "nada", A_UI); }
+
+        // o saque POR ANDAR DE ORIGEM (a mesma lista compacta que um dia
+        // morou no título — o dono a mandou para dentro do menu próprio);
+        // oito andares não cabem numa linha: quatro por linha, rows 20/21
+        if total > 0 {
+            write_str(2, 20, "por origem:", A_UI);
+            let (mut orow, mut x, mut oplace) = (20usize, 14usize, 0usize);
+            for f in 1..=8usize {
+                let v = shelf_r(f);
+                if v == 0 { continue; }
+                if oplace == 4 { orow = 21; x = 14; oplace = 0; }
+                if oplace > 0 {
+                    put(x, orow, 0xB7, A_RELIC); x += 2; // o separador ·
+                }
+                put(x, orow, b'0' + f as u8, A_UI); x += 1;
+                put(x, orow, b'x', A_UI); x += 1;
+                x = put_num(x, orow, v as u32, A_UI) + 1;
+                oplace += 1;
+            }
+        }
+
+        // a lembrança do custo: relíquia carregada é ouvido carregado
+        // (duas linhas: a frase inteira não cabe nas 56 colunas)
+        if LO_BAG > 0 {
+            write_center(22, "sair pesado e sair barulhento:", A_UI);
+            write_center(23, "o jingle das moedas te denuncia.", A_UI);
+        }
+    }
+
+    write_center(26, "W/S escolhe o campo · A/D muda · ENTER entra", A_UI);
+    write_center(27, "ESC - voltar", A_UI);
 }
 
 pub(crate) fn render_controls() {
@@ -769,7 +880,7 @@ pub(crate) fn sync_stats() {
         // andar são decisão do RT; o glue lê, nunca re-deriva
         STATS[21] = theme(DEPTH) - 1;
         // ---- o loop de extração (janela aditiva [22..23], PLANO.md fase 1) ----
-        STATS[22] = BAG;       // a sacola: relíquias comuns carregadas (0..4)
+        STATS[22] = BAG;       // a sacola: relíquias comuns carregadas (0..BAG_TOTAL)
         STATS[23] = MAX_DEPTH; // o andar mais fundo alcançado na run (1..8)
         // ---- fase 2: vida e golpe (janela aditiva [24..27], PLANO.md) ----
         STATS[24] = HP.clamp(0, HP_MAX) as u8; // a vida do ladrão (3 = cheia)
@@ -780,6 +891,12 @@ pub(crate) fn sync_stats() {
         STATS[28] = npc_count().min(255) as u8; // corpos em pé no andar (a casa habitada)
         STATS[29] = DISF as u8;                 // o disfarce da túnica (1 intacto —
                                                 // a fé tocada quebra para sempre)
+        // ---- fase 5: a estante (janela aditiva [30..45], PLANO.md) ----
+        // [30..45]: o andar de origem de cada relíquia da sacola (16 slots;
+        // 0 = vazio) — cada tipo de moeda tem contador próprio no HUD (por
+        // tema de origem) e a estante absorve por origem
+        let mut k = 30;
+        for o in BAG_O { STATS[k] = o; k += 1; }
         DUMMY_DBG[0] = DUMMY_ON as usize;
         DUMMY_DBG[1] = DUMMY_X;
         DUMMY_DBG[2] = DUMMY_Y;

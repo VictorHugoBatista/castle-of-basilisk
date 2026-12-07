@@ -14,7 +14,7 @@ const N = Number(process.argv[2] || 40);
 const EXTRACTOR = process.argv[3] === 'extrator';
 
 w.pfb_init();
-const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 32);
+const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 48);
 let W = 56, H = 32;
 let map = null;
 function ensureViews() {

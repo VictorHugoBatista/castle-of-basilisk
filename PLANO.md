@@ -42,8 +42,12 @@
 - **Armaduras**: absorção 0/1/2 — a couraça (2) paga passos +1 de raio;
   a túnica é armadura SOCIAL (os Devotos te lerem como irmão; ela mata
   com ela vestida igual).
-- **Sacola**: 4 slots; relíquia comum 1 slot, rara 2; cada 2 relíquias
-  carregadas = passo +1 de raio (teto +2) — o jingle das moedas.
+- **Sacola**: cada **tipo de relíquia comum tem contador próprio** (o pegar
+  de um tipo nunca trava o outro — mudança do dono na fase 5: o poço único
+  de 4 travava o pegar depois da primeira); o teto físico é **16** — o
+  pegar falha no teto, baque surdo. Cada 2 relíquias carregadas = passo
+  +1 de raio (teto +2) — o jingle das moedas. A carga da estante segue
+  limitada a 4.
 - **Beira-rio**: 0 slots de saque = colega; 3+ slots em cima do jogador
   = caçadores.
 - **Caça por NPC**: histerese de +3 de raio para trocar de alvo;
@@ -68,7 +72,10 @@ a fuga parcial vira desfecho.
   existe o andar atual (`STATS[2]`).
 - Saque comum por tema: 1 tipo de relíquia por andar/tema (tile novo,
   spawn na geração como o `¤`, valor cresce com a profundidade).
-- Sacola com limite fixo (4 slots); cada 2 relíquias = passo +1 raio.
+- Sacola com limite físico de 16 relíquias (a CARGA que a estante empresta
+  na tela de loadout segue limitada a 4 — a revisão da fase 5, a pedido do
+  dono: cada tipo de moeda tem contador próprio); cada 2 relíquias = passo
+  +1 raio.
 - **ABI/STATS**: janela aditiva `STATS[22..31]` (sacola, MAX_DEPTH);
   2 eventos novos no ring buffer (`AUD`).
 - **Gate**: smoke — extração parcial encerra a run com estado próprio;
@@ -169,16 +176,46 @@ o faça (canon: SAQUEADORES.md §3).
 
 **Objetivo**: o que você leva é decisão, e o que extraiu vira memória.
 
-- Tela de seleção no início (estado 6 em `pfb_state()`, cursor igual ao
+- Tela de seleção no início (estado novo — o PLANO falava "estado 6", mas o
+  6 já nasceu do ST_EXTRACT da fase 1: o 7 é o `ST_LOADOUT`; cursor igual ao
   da escolha de andar do KONAMI): arma + armadura da estante, uma linha
   de lore por peça.
-- Estante: o extraído persiste em `localStorage` no JS; o título lista
-  o saque acumulado por andar de origem.
+- Estante: o extraído persiste em `localStorage` no JS; a tela de loadout
+  lista o saque acumulado por andar de origem (o título ficou limpo, a
+  pedido do dono).
 - Limite de carga na tela: a sacola não carrega mais que a estante
   forneceu — sair pesado é sair barulhento (réguas acima).
 - **Gate**: smoke — menu completo (cursor, confirmação, ESC), run nasce
   com o loadout escolhido, morte queima o que estava nele, estante
   sobrevive à morte.
+- Notas do que foi implementado: a estante mora no RT como `SHELF` (16
+  bytes: máscaras de arma/armadura + relíquias POR ANDAR DE ORIGEM) e o
+  JS espelha com `localStorage` (`pfb_shelf_set` no boot,
+  `pfb_shelf_ptr` na saída) — o RT é a verdade da sessão, o navegador
+  guarda. A ORIGEM de cada relíquia crava no pegar (`BAG_O`,
+  STATS[30..45]) e volta no absorve (`shelf_absorb`: extração e vitória
+  devolvem a sacola e a peça na mão ao sair — a da estante ou o drop
+  vestido no caminho; a morte não passa por lá — a carga E o loadout
+  queimam e a estante amanhece menor; princípio 6). As peças PRÓPRIAS
+  do ladrão (mãos, estilete, roupas) nunca moram na estante: ele sempre
+  as tem. O `pfb_new_game` segue o caminho direto (loadout fixo) para o
+  smoke/bench/dev tools: a ordem das rolagens é a mesma de sempre. A
+  CARGA (sair da estante já carregado) sobe do andar mais RASO primeiro.
+  A LISTA da estante mora SÓ na tela própria (a pedido do dono: o título
+  ficou limpo e o menu do título voltou às rows 22/24 — a tela de loadout
+  lista por tema e por andar de origem). E CADA MOEDA ganhou o contador
+  próprio (a segunda mudança do dono, do bug "já pegou uma, não pega
+  mais"): o teto único de 4 virou TETO FÍSICO de 16 (BAG_TOTAL; BAG_O
+  dimensiona 16 origens — STATS 36→48 com [30..45]) e o HUD mostra um
+  quadro por tipo de moeda com o contador dele (a cor É a origem); o
+  jingle da régua segue sobre o total carregado.
+  **Rodou**: smoke +3 cenários (o menu completo — campos, ciclos
+  pulando o que não há, ESC e confirmar, e a estante CHEIA sem corte
+  com as duas linhas por lista; a run nascendo com o loadout da estante
+  — a peça SAI da estante — e a carga com origem cravada, e o portão
+  devolvendo arma, armadura e relíquias com a mesma origem; o ciclo —
+  extração enche a estante com origem e drop, morte queima a carga E o
+  loadout e ela sobrevive a ela).
 
 ## fase 6 — relíquias raras e lore
 

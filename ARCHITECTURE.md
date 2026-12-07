@@ -60,7 +60,7 @@ zero alocacao se mantem.
    v  keyboard (WASD/setas/ESPACO/ENTER)
 [game.js] --fetch--> [castle_of_basilisk.wasm] --instantiate--> memoria linear
    ^  ^                    |  exports: pfb_init/new_game/step/diff/ack/pop_event/...
-   |  | rAF loop           |  memoria: grid (88x48 MAX x2B, dims por andar) | stats (32B)
+   |  | rAF loop           |  memoria: grid (88x48 MAX x2B, dims por andar) | stats (48B)
    |  +--- tick 140ms ---->|  eventos: ring buffer u32[16]   · diff: bitmap 224B
    |
 [CRT CSS]  <--- canvas --- render diff por celula
@@ -96,10 +96,13 @@ Exports (contrato publico — nao quebrar):
 | export          | assinatura                   | papel |
 |-----------------|------------------------------|-------|
 - `pfb_init`      | `() ()`                      | desenha tela de titulo |
-| `pfb_new_game`  | `(seed: u32)`                | novo jogo deterministico |
+| `pfb_new_game`  | `(seed: u32)`                | novo jogo deterministico — o CAMINHO DIRETO (dev tools, smoke, bench): nasce já em jogo com o loadout fixo de sempre (estilete + roupas de ladrão, sacola vazia). O JOGADOR nasce pela `pfb_loadout_open` |
+| `pfb_loadout_open` | `(seed: u32)`             | reset completo de run pendente + a TELA DE LOADOUT (estado 7): a estante arma o ladrão, o confirmar semeia a run com a semente guardada |
+| `pfb_shelf_set` | `(wmask: u32, amask: u32, rels: u32)` | a ESTANTE (fase 5): o JS publica o que o localStorage guardou — bit id = peça que ela fornece (armas 2..5 · armaduras 1..3) e 8 nibbles de relíquias por andar de origem (nibble k = andar k+1, teto 15) |
+| `pfb_shelf_ptr` | `() u32`                     | espelho da estante (u8[16]: [0..3] máscara LE das armas · [4..7] das armaduras · [8..15] relíquias por andar) para o JS persistir |
 | `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN, **128 ATACAR — o golpe consome o tick quando dispara; o cooldown conta no RT**) |
 | `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**) |
-| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa) |
+| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa), 7 loadout (a tela da estante) |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
 | `pfb_ui_ptr`    | `() u32`                     | barra de UI fabricada (W0 celulas x [char,attr]): dica contextual / nome do andar / pensamentos (attr 16) |
@@ -122,14 +125,14 @@ Layout de memoria:
   escurece no render. O 16 (`A_THOUGHT`) e aditivo e mora SO na UIROW — o
   pensamento nunca desenha no grid. O 17 (`A_RELIC`) e aditivo no GRID
   (âmbar do tema: uma entrada 17 em cada uma das 4 paletas JS).
-- **Stats** (u8[32]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
+- **Stats** (u8[48]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
   o medo nunca mata)`,
   `[2] profundidade`, `[3] px`, `[4] py`, `[5] bx`, `[6] by`,
   `[7] estado da IA (0 patrol, 1 invest, 2 hunt)`, `[8] coroa`,
   `[9] segmentos do corpo visíveis` (o JS usa para "engordar" o drone),
   `[10] nivel de ruido do tick (0..3, alimenta o HUD)`, `[11] folego (0..100)`,
   `[12] jogador esta em escombro (0/1)`, `[13] pedido de iniciar (menu -> JS
-  semeia pfb_new_game e limpa)`, `[14] cursor do menu (0 INICIAR, 1 CONTROLES)`,
+  abre o loadout e limpa)`, `[14] cursor do menu (0 INICIAR, 1 CONTROLES)`,
   `[15] modo de teclas (0 WASD, 1 SETAS — o J S usa para filtrar a tecla de
   corrida X/K)`, `[16] largura do andar atual`, `[17] altura do andar atual`,
   `[18] medo (0..100)`, `[19] nivel do medo (0..4; 4 = COLAPSO, efeitos
@@ -138,11 +141,13 @@ Layout de memoria:
   do heart_tick, evento 24)`,
   `[21] tema do andar (índice de paleta JS 0..3 — espelho de theme() de
   consts.rs: os limites de andar são decisão do RT; o glue não re-deriva)`,
-  `[22] sacola (0..4: relíquias comuns '¢' carregadas — cada 2 = passo +1
-  de raio, teto +2, o jingle das moedas; morte queima, extração entrega)`,
+  `[22] sacola (0..16: relíquias comuns '¢' carregadas — CADA TIPO de moeda
+  tem contador próprio no HUD e o pegar só falha no teto físico de 16
+  (BAG_TOTAL, baque surdo evento 26); cada 2 = passo +1 de raio, teto +2,
+  o jingle das moedas; morte queima, extração entrega)`,
   `[23] MAX_DEPTH da run (1..8: o andar mais fundo alcançado; queima na
-  morte como todo o resto, sobe na extração — o título da fase 5 lista o
-  saque por andar de origem)`,
+  morte como todo o resto, sobe na extração — a estante lista o saque por
+  andar de origem)`,
   `[24] HP do ladrão (0..3; 3 = cheia — rege SÓ o combate entre humanos: o
   toque e o olhar dela não leem HP, morte num toque é identidade)`,
   `[25] arma na mão (0 mãos, 1 estilete — o loadout fixo da fase 2; os drops
@@ -152,7 +157,12 @@ Layout de memoria:
   `[28] corpos da casa habitada em pé no andar (0..8: o playthrough do bot
   e o HUD leem a casa sem abrir o array de NPC)`,
   `[29] o disfarce da túnica (1 intacto — a fé tocada quebra PARA SEMPRE na
-  run; o JS toca o sino da procissão, o RT responde a fé)`.
+  run; o JS toca o sino da procissão, o RT responde a fé)`,
+  `[30..45] o ANDAR DE ORIGEM de cada relíquia da sacola (1..8; 0 = slot
+  vazio; 16 slots, BAG_O — o HUD agrega o contador POR TEMA de origem
+  (moeda/insignia/cunha/osso, um quadro por tipo) e a estante absorve por
+  origem: a moeda do térreo e o botão da Bocarra não são o mesmo troféu;
+  a cravação é no pegar, a entrega é no absorve da extração/vitória)`.
   **REGRA DE OURO**: qualquer funcao que mude estado (morte/vitoria/eventos)
   DEVE chamar `sync_stats()`. (Dois bugs ja nasceram de stats obsoletos —
   o terceiro: `return` cedo apos descer de andar deixava o bot do smoke
@@ -267,6 +277,42 @@ do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
 - **Telemetria**: `pfb_debug_ai()` agora entrega 12 u32 — `[9]` HB (o dono
   da caça), `[10]` HI, `[11]` NH_T; o `fear_bench` mede "caça dela apontada
   para NPC" com isso (o gate do PLANO.md: os ticks têm de subir).
+
+### 3.1.2. A estante e o loadout (fase 5)
+
+O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
+
+- **A estante mora no RT como bytes** (`SHELF: u8[16]`, layout no comentário
+  de state.rs e no ABI: máscaras LE de armas/armaduras + relíquias por andar
+  de origem, teto 15 por andar — zero alocação). O JS publica o que o
+  `localStorage` (`cob_estante`) guardou no boot (`pfb_shelf_set`) e
+  persiste o espelho (`pfb_shelf_ptr`) a cada mudança dele: o RT é a
+  verdade da SESSÃO, o navegador é a memória entre sessões.
+- **O ciclo**: o confirmar da tela de loadout tira da estante TUDO que o
+  ladrão vai levar — a arma e a armadura escolhidas e a CARGA de relíquias
+  (do andar mais RASO primeiro, determinístico) — e crava a origem de cada
+  relíquia em `BAG_O`. A extração e a vitória DEVOLVEM o que estava na
+  sacola (com a origem de cada uma) e a peça na mão ao sair — a da estante
+  ou o DROP que ele vestiu no caminho — (`shelf_absorb`). O desfecho de
+  morte não passa por lá: a carga e o loadout queimaram, e a estante
+  amanhece menor (princípio 6: morte queima o loadout da run). As peças
+  PRÓPRIAS do ladrão (mãos, estilete, roupas de ladrão) nunca moram na
+  estante: ele sempre as tem — por isso a estante de primeira viagem ainda
+  arma.
+- **A tela de loadout** (`ST_LOADOUT` 7, `render_loadout`): três campos com
+  cursor igual ao da escolha de andar (ARMA · PELE · CARGA), os ciclos
+  girando ENTRE as peças disponíveis (o próprio sempre; o que a estante
+  fornece quando fornece), uma linha de lore por peça (ITENS.md §2/§3) e a
+  LISTA da estante em até duas linhas por lista — por tema com nome e por
+  andar de origem (a estante cheia não cabe numa linha de 56; a pedido do
+  dono, a estante fala SÓ nesta tela: o título ficou limpo).
+  A sacola não carrega mais que a estante
+  forneceu — sair pesado é sair barulhento (a régua do PLANO: o jingle das
+  moedas nasce no primeiro passo).
+- **`pfb_new_game` continua o caminho direto** (smoke/bench/dev tools) com
+  o loadout fixo de sempre: a bench e os cenários de gate de antes não
+  mudam um byte de comportamento (a ORDEM das rolagens é a mesma —
+  `reset_run_state` + `start_run` reproduzem o prologue de sempre).
 
 ### 3.2. Front-end web
 
@@ -583,16 +629,23 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   bota (andar/sneak em osso/carne e SO CENARIO: som no playEvent 1, sem
   noise() nenhum — o bot, que nunca corre, nao muda de jogo).
 - **HUD**: no CANTO INFERIOR ESQUERDO, encostado na barra de UI, largura
-  DINÂMICA (sem item abraça os medidores; com item abre pra coluna de
-  quadros — o vão entre colunas só existe quando há item): medidor de
+  DINÂMICA (sem item abraça rótulos+réguas; com a coluna de contadores
+  abre pra caber os quadros à direita, como sempre foi): cada régua leva
+  o RÓTULO dela À ESQUERDA, em 8px âmbar VIVO alinhado à direita (a
+  indicação que faltava — SOM / FOLEGO / MEDO / VIDA; sem saber o que a
+  barra mede, ela é só decoração), medidor de
   SOM (3 casas grossas em placa escura com moldura, stats[10] — calar
   discreto/andar ambar/correr laranja PISCANDO no nivel maximo), barra de
   folego (stats[11]), barra de medo (stats[18], treme em nivel alto),
   régua da VIDA (stats[24], 0..3 — a do combate ENTRE HUMANOS; cheia é o
   vermelho do sangue e a 1 pulsa; ela nunca a lê: o toque e o olhar dela
   não negociam) e a
-  coluna de quadros individuais dos itens PEGOS (§ coroa / ¤ fragmento,
-  STATS[8]/[20]; um abaixo do outro, caixa nenhuma quando não carrega
+  COLUNA DE CONTADORES (a mudança do dono: CADA MOEDA com o próprio
+  contador — um quadro por TIPO de moeda carregada, o glifo é o mesmo ¢
+  e a COR É a origem: âmbar do tema/pálido/chumbo/osso, o contador no
+  canto; § coroa ou ¤ fragmento com os seus quadros, STATS[8]/[20];
+  a coluna CENTRALIZA na altura da placa e a placa CRESCE quando os
+  quadros não cabem nas 57 de sempre; quadro nenhum quando não carrega
   nada) —
   desenhados no canvas (fundo do jogo, `drawHUD`), 100% dentro do canvas com
   margem própria. A dica contextual (uirow) mora no ESPAÇO QUE SOBRA da
@@ -880,9 +933,13 @@ a voz muda com o medo; na volta, só fuga (attr 16)".
 
 ## 4. Armazenamento
 
-Nao existe: o jogo nao persiste nada (nem localStorage) — PoC sem save.
-No futuro, serializar o estado (grid/stats/seeds) num ArrayBuffer e guardar
-em localStorage.
+A **ESTANTE** da fase 5 persiste em `localStorage` (`cob_estante`): o JS
+publica no boot (`pfb_shelf_set`) e espelha o `SHELF` (16 bytes) nas
+transições de estado 1/3/6 (`pfb_shelf_ptr`). O estado da RUN em si
+(grid/stats/seeds) **não** persiste: morrer ou recarregar no meio queima a
+run como sempre — a estante é a única memória entre runs. No futuro, se o
+save completo da run entrar, serializar o estado num `ArrayBuffer` e
+guardar no mesmo `localStorage` (seção 9).
 
 ## 5. Integracoes Externas
 
@@ -947,7 +1004,7 @@ estados impossiveis.
   proprio ao entrar no esgoto).
 - Modularizar `game.js` por dominio (audio/render/input), como ja feito no
   Rust (ver secao 1).
-- Save em localStorage (ver secao 4).
+- Save do estado da RUN em localStorage (a estante já persiste — seção 4).
 - `wasm-opt` (binaryen) se o binario crescer; strip ja vem do cargo.
 
 ## 10. Identificacao do Projeto
@@ -1059,12 +1116,16 @@ Ultima atualizacao: 2026-11-23
   camera, nao o mapa).
 - **ESCOLHA DE ANDAR (ST_SELECT, estado 5)**: o konami é rastreado em
   `pfb_menu` (bits 32/512 para as letras; o progresso mora em `KONAMI_I`,
-  zero em `pfb_new_game`): passos do código são CONSUMIDOS (as setas dele
+  zero no `reset_run_state` — o prologue comum do new_game direto e do
+  loadout): passos do código são CONSUMIDOS (as setas dele
   não alternam o esquema; o A solto FORA do código segue alternando p/
   WASD), o final abre o menu — 8
-  andares; CONFIRMAR salta por `jump_floor(N)` (o MESMO caminho de
-  `pfb_debug_floor`): seeds por andar, GRACE e o CRACO do medo valem
-  (pousar no 8 nasce em COLAPSO). Cursor em `KONSEL`, envolve (8 -> 1);
+  andares; CONFIRMAR faz uma **RUN NOVA** (`reset_run_state`) e salta por
+  `jump_floor(N)`: seeds por andar, GRACE e o CRACO do medo valem
+  (pousar no 8 nasce em COLAPSO), a sacola/HP/estados da run anterior não
+  atravessam e a estante fica (o salto NÃO veste a estante: o ladrão
+  nasce com o próprio). O `pfb_debug_floor` continua o salto de estado
+  (dev tool). Cursor em `KONSEL`, envolve (8 -> 1);
   ESC volta às CONTROLES. A abertura SÓ nas CONTROLES (fora, o rastro não
   anda — e os passos errados resetam no próprio lugar).
 - **ARRIV**: tick da chegada no andar; os primeiros 18 ticks exibem

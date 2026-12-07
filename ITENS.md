@@ -16,12 +16,18 @@
 
 - **Itens são tiles**: `[char][attr]` no grid; pegar = virar `T_FLOOR`
   ao pisar (`src/flow.rs`, mecânica provada de `§`/`¤`). Zero alocação.
-- **Não há moeda**: o valor do saque é a **estante** (origem, no título)
-  e o **códice** (lore lida). Valor, aqui, não é número — quanto mais
+- **Não há moeda**: o valor do saque é a **estante** (origem, na tela de
+  loadout) e o **códice** (lore lida). Valor, aqui, não é número — quanto mais
   fundo o andar de origem, mais raro o spawn e mais funda a história.
-- **Sacola**: 4 slots. Cada 2 relíquias carregadas = passo **+1 de
-  raio** (o jingle das moedas; teto +2). Arma e armadura não gastam
-  slot; a coroa e o fragmento também não — pagam no debuff.
+- **Sacola**: cada **tipo de relíquia comum tem contador próprio** (o pegar
+  de um tipo nunca trava o outro — a mudança do dono: o poço único de 4
+  travava o pegar depois da primeira). O teto físico da sacola é **16**
+  relíquias — o pegar falha no teto (baque surdo, evento 26; o `¢` fica no
+  tile). Cada 2 relíquias carregadas = passo **+1 de raio** (o jingle das
+  moedas; teto +2). Arma e armadura não gastam moeda; a coroa e o
+  fragmento também não — pagam no debuff. A CARGA que a estante empresta
+  na tela de loadout segue limitada a 4 (a régua "não carrega mais que a
+  estante forneceu").
 - **Morte queima tudo que estava em cima** (loadout + sacola). Só o
   extraído em runs anteriores persiste (`localStorage` no JS).
 - **HUD**: qualquer item carregado abre o quadro da placa (hoje

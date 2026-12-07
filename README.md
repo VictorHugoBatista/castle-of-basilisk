@@ -60,7 +60,9 @@ não mata a abertura). Ela roda uma vez por carregamento de página: morte e
 reinício não a repetem.
 
 Na tela de título: **W/S ou setas** escolhem entre **INICIAR** e **CONTROLES**,
-**ENTER** confirma. A tela de CONTROLES lista os comandos e permite escolher
+**ENTER** confirma. O INICIAR abre **A ESTANTE** — a tela de loadout da fase 5
+(detalhada em [a estante](#a-estante-o-que-sobrevive), abaixo). A tela de
+CONTROLES lista os comandos e permite escolher
 jogar com **WASD** ou com **as setas** (A/D ou ←/→ alternam) — ambos os
 esquemas de mover e as duas teclas de correr funcionam sempre: o modo é só
 sua preferência guardada.
@@ -193,8 +195,10 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   **botão de osso** no acervo dela (âmbar do tema em tela). Pisa para pegar.
   Nasce em punhado por andar — **quanto mais fundo, mais saque** (3..7 por
   andar). A lore deles chega na fase 6; por ora, glifo é nome.
-- **A sacola**: 4 slots. Cheia, o pegar **falha** (baque surdo) — o `¢` fica
-  no tile: escolha o que deixar.
+- **A sacola**: cada **tipo de moeda tem o próprio contador** no HUD (¢ na
+  cor da origem: âmbar do tema, pálido, chumbo, osso — o pegar de um tipo
+  nunca trava o outro). O pegar falha só no **teto físico de 16** (baque
+  surdo) — o `¢` fica no tile: escolha o que deixar.
 - **O jingle das moedas**: cada 2 relíquias carregadas = passo **+1 de raio**
   (teto +2) — você não anda calado carregado, não importa a cadência. Correr
   com a sacola é o dobro do convite.
@@ -202,9 +206,10 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   a run em **extração parcial** (`VOCE SAIU VIVO.` — o saque segue seu). Sem
   saque e sem coroa, o portão não abre. E **morte não extrai**: morrer
   carregado é só morrer — o que queima na morte é tudo que estava em cima.
-- No HUD, a placa abre com a sacola: um quadro `¢` com a **contagem** no
-  canto (§/¤ continuam com os seus) — e a **régua da vida** mora na placa
-  desde a fase 2: cheia é o vermelho do sangue; a 1, pulsa.
+- No HUD, a placa abre com a sacola: **um quadro por tipo de moeda com o
+  contador dele** (¢ na cor da origem) e rótulo em cada régua (SOM · FOLEGO ·
+  MEDO · VIDA) — §/¤ continuam com os seus quadros. A **régua da vida** mora
+  na placa desde a fase 2: cheia é o vermelho do sangue; a 1, pulsa.
 
 ## o golpe (a vida do ladrão)
 
@@ -217,7 +222,27 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   leem HP — com a vida cheia, ela mata igual. Ela nunca poupa.
 - **A morte não reinicia mais**: ENTER na tela de morte volta ao **TÍTULO**. O
   loadout e a sacola queimam com os ossos; o que foi extraído em runs anteriores
-  persiste (a estante da fase 5 o lista).
+  persiste (a estante o lista — a tela de loadout mostra o saque por andar de
+  origem).
+
+## a estante (o que sobrevive)
+
+- **O que você extraiu vira memória**: sair vivo (extração parcial ou coroa)
+  devolve à **estante** tudo que estava na sacola — **com o andar de origem de
+  cada relíquia** — e a peça que estava na mão ao sair: tanto a **arma/armadura
+  da estante** que você levou quanto o **drop** que vestiu no caminho (pá, foice,
+  sabre, clava · manto, túnica, couraça). A lista dela mora SÓ na tela de
+  loadout (por tema e por andar de origem). Ela mora no `localStorage` do
+  navegador.
+- **A tela de loadout** (aberta pelo INICIAR e pelo ENTER dos desfechos
+  sobrevividos): **ARMA**, **PELE** e **CARGA**, com uma linha de lore por
+  peça. O ciclo só mostra o que existe: o próprio do ladrão (mãos, estilete,
+  roupas) sempre; o que a estante fornece, quando fornece.
+- **A carga é decisão**: a sacola pode sair **carregada da estante** (até 4
+  relíquias, do andar mais raso primeiro) — sair pesado é sair barulhento: o
+  jingle das moedas nasce no primeiro passo. **Morrer queima o loadout inteiro**
+  — a carga e a arma/armadura que saíram da estante não voltam; extrair com vida
+  devolve tudo ao lugar, com a mesma origem.
 
 ## a casa habitada (os saqueadores)
 
@@ -379,7 +404,16 @@ bin/back-to-master.sh      volta para master e faz pull — rode sempre após me
 Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
 
 - `pfb_init()` — desenha a tela de título
-- `pfb_new_game(seed)` — novo jogo
+- `pfb_new_game(seed)` — jogo novo **direto** (dev tools, smoke e bench):
+  o loadout fixo de sempre (estilete + roupas de ladrão, sacola vazia). O
+  JOGADOR nasce pela tela de loadout
+- `pfb_loadout_open(seed)` — a **ESTANTE** (fase 5): reseta a run pendente
+  e para na tela de seleção (estado 7), onde a estante arma o ladrão; o
+  confirmar semeia a run
+- `pfb_shelf_set(wmask, amask, rels)` / `pfb_shelf_ptr()` — a estante do
+  `localStorage`: o JS publica no boot (máscaras de arma/armadura + 8
+  nibbles de relíquias por andar de origem) e lê o espelho de 16 bytes
+  para persistir
 - `pfb_step(input)` — um tick (bits: 1↑ 2↓ 4← 8→ 16 espera 32 furtivo 64 correr 128 golpe)
 - `pfb_menu(input)` — teclado das telas de menu (bits: 1↑ 2↓ 4← 8→
   16 confirmar/ENTER·ESPAÇO 64 voltar/ESC **32 B 512 A** — as letras do
@@ -387,11 +421,11 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   CONTROLES: os passos certos são consumidos (as setas do código não
   alternam o esquema de teclas) e o final abre a **ESCOLHA DE ANDAR**; o
   **A solto** fora do código segue alternando o esquema (WASD), como
-  sempre. "Iniciar" publica `STATS[13]=1`
-  e o JS semeia `pfb_new_game`. **Na MORTE**, o mesmo bit 16 de confirmar
+  sempre. "Iniciar" publica `STATS[13]=1` e o JS abre o loadout
+  (`pfb_loadout_open`). **Na MORTE**, o mesmo bit 16 de confirmar
   devolve o ENTER ao **TÍTULO** (a run queimou — não reinicia)
 - `pfb_grid_ptr()` / `pfb_stats_ptr()` — ponteiros para o grid (2 bytes por
-  célula: `[char][attr]`) e para o bloco de status
+  célula: `[char][attr]`) e para o bloco de status (48 bytes)
 - `pfb_max_n()` — tamanho máximo do grid (88×48, Bocarra): o JS dimensiona as views
 - `pfb_ui_ptr()` — barra de UI fabricada (dica contextual / nome do andar / pensamentos, attr 16)
 - `pfb_pop_event()` — fila de eventos de áudio
@@ -401,7 +435,7 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   confirma com o ack
 - `pfb_state()` — 0 título, 1 jogando, 2 morto, 3 vitória, 4 controles,
   5 escolha de andar (o konami), 6 extração parcial (o portão do térreo
-  com saque; a vitória continua só a coroa)
+  com saque; a vitória continua só a coroa), 7 loadout (a estante)
 - `pfb_debug_*` — ferramentas dos testes (place/bas_place/map/**dmap**/probe/body_ptr/
   ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/**dummy**/fear/fear_ptr/floor)
 
