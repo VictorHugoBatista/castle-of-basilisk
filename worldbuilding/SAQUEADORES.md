@@ -34,7 +34,7 @@ o que querem e como morrem.
 | Os Cova | `c` | 2–3 | neutra até agravada | pá, manto |
 | A Guarda Afogada | `g` | 4–5 | alta sempre | sabre, couraça |
 | Os Devotos | `d` | 6–8 | de fé: não caçam, não saqueiam (reagem como corpo a quem tocar a fé) | foice, túnica |
-| Os Beira-rio | `r` | 1–8 | dinâmica pelo que o ladrão carrega | clava |
+| Os Beira-rio | `r` | 1–8 | dinâmica pelo que o ladrão carrega | clava, roupas gastas |
 
 Hostilidades cruzadas (o ecossistema por trás): a Guarda prende ou mata
 qualquer forasteiro, Cova incluído; os Cova saqueiam drop alheio — de

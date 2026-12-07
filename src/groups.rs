@@ -547,7 +547,7 @@ pub(crate) fn drop_arm(g: u8) -> u8 {
         0 => 1,  // Cova: manto
         1 => 3,  // Guarda: couraça afogada
         2 => 2,  // Devoto: túnica
-        _ => AR_THIEF, // Beira-rio não tem armadura que valha
+        _ => AR_THIEF, // Beira-rio: os trapos (a peça-base — e o caminho da lore 15)
     }
 }
 // o caminho de volta: arma/armadura na mão → o grupo que o tile conta
@@ -561,6 +561,9 @@ pub(crate) fn arm_group(a: u8) -> u8 {
 // o CORPO saqueável UMA vez
 fn corpse_spawn(x: usize, y: usize, g: u8) {
     unsafe {
+        // o corpo É um tile (T_CORPSE, transitável): é o que faz o passo
+        // saquear — sem o MAP o ¶ era só overlay e a armadura nunca caía
+        if MAP[idx(x, y)] == T_FLOOR || MAP[idx(x, y)] == T_SHADOW { MAP[idx(x, y)] = T_CORPSE; }
         for i in 0..NC_MAX {
             if CORPSES[nc(i)] == 0 {
                 CORPSES[nc(i)] = 1;

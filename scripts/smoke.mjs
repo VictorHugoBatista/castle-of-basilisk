@@ -3169,6 +3169,30 @@ const backstab = scenario('estilete de costas: mata de uma vez (o frontal fere e
     return false;
   }
   if (!((evSeen[30] || 0) > d0)) { console.log('  bs: sem evento 30 d0=' + d0); return false; }
+  // FASE 8: o corpo É tile — pisar o ¶ UMA vez larga a armadura ao lado
+  // (o Beira-rio entrega os trapos, AR_THIEF) e a segunda pisada não rende
+  // mais nada; a peça no chão abre a lore 15 ("roupas de ladrão")
+  const lootavel = (x, y) => {
+    const cv = new Uint8Array(w.memory.buffer, w.pfb_debug_corpse_ptr(), NC_MAX * NC_STRIDE);
+    for (let k = 0; k < NC_MAX; k++)
+      if (cv[k * NC_STRIDE] === 1 && cv[k * NC_STRIDE + 1] === x && cv[k * NC_STRIDE + 2] === y) return cv[k * NC_STRIDE + 4] === 1;
+    return false;
+  };
+  w.pfb_debug_codex_clear();
+  w.pfb_step(spot.dir); pump(); // pisa o corpo
+  if (lootavel(spot.nx, spot.ny)) { console.log('  bs: o corpo continua saqueavel'); return false; }
+  let armTile = -1;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = spot.nx + dx, ny = spot.ny + dy;
+    if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
+    if (wmap[ny * Wd + nx] === 0x5D) { armTile = ny * Wd + nx; break; }
+  }
+  if (armTile < 0) { console.log('  bs: corpo sem armadura ao lado'); return false; }
+  w.pfb_step(dirTo(spot.nx + spot.ny * Wd, armTile)); pump();
+  if (stats[46] !== 15 || stats[26] !== 0) {
+    console.log(`  bs: lore/trapos errados lore=${stats[46]} arm=${stats[26]}`);
+    return false;
+  }
   return true;
 });
 

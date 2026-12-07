@@ -252,8 +252,8 @@ for (let g = 0; g < N; g++) {
   if (MODE === 'briga') {
     for (let k = 0; k < 40; k++) w.pfb_step(0); // a casa assenta antes do palco
     const palco = setupBriga();
-    if (palco) { fightAt = palco.at; fightGuard = palco.guard; }
-    else { semPalco = true; scenarioEnd = true; console.log('  briga: sem palco (geometria)'); }
+    if (palco && palco.guard >= 0) { fightAt = palco.at; fightGuard = palco.guard; }
+    else { semPalco = true; scenarioEnd = true; console.log('  briga: sem palco (geometria/par)'); }
     ensureViews();
   } else if (MODE === 'exame') {
     exameAt = setupExame();
@@ -413,3 +413,7 @@ for (const g of perGame) {
   const hi = g.lvl[2] + g.lvl[3] + g.lvl[4];
   const res = g.win ? 'WIN ' : g.dead ? 'D' + g.reason : g.extracted ? 'EXTR' : g.scenario ? 'FIM ' : 'TRAV';
   console.log(`  ${g.seed} ${res} steps=${String(g.steps).padStart(5)} pico=${String(g.peak).padStart(3)} nv1+=${String(up).padStart(5)} nv2+=${String(hi).padStart(5)} nv3+=${String(g.lvl[3]).padStart(4)} aluc=${g.spawned + g.fakeT + g.crownT}`);}
+
+// o cenário que não achou palco não é medida: falha alto (o banco de cenas
+// não pode sair 0 com "SEM PALCO" escondido na linha)
+if (gamesSemPalco > 0) process.exitCode = 1;

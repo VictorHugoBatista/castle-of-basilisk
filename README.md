@@ -299,9 +299,9 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
 - **o disfarce da túnica** (`]`): vestindo-a, os Devotos te leem como
   irmão — até a fé ser tocada (golpe num devoto, mão na oferenda `ª`).
   Quebra PARA SEMPRE na run, e a procissão inteira sabe;
-- **o morto deixa**: o corpo `¶` saqueável uma vez, e a arma (e a
-  armadura, quando o grupo tem) do morto cai ao lado (`!` / `]` na cor do
-  grupo) — o loadout da casa à disposição de quem sobreviveu a ela.
+- **o morto deixa**: o corpo `¶` saqueável uma vez, e a arma e a armadura
+  do morto caem ao lado (`!` / `]` na cor do grupo) — o loadout da casa à
+  disposição de quem sobreviveu a ela.
 
 ## o ecossistema dela (a casa também é caça)
 

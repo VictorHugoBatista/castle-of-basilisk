@@ -60,7 +60,7 @@ da peça equipada fica na placa do HUD (fase 6).
 
 | peça | absorção | custo | origem | lore de tela (primeira vez) |
 |---|---|---|---|---|
-| Roupas de ladrão | 0 | nenhum | loadout inicial | `roupa de ladrao. seca. silenciosa.` |
+| Roupas de ladrão | 0 | nenhum | loadout inicial + corpo do Beira-rio | `roupa de ladrao. seca. silenciosa.` |
 | Manto dos Cova | 1 | nenhum | drop dos Cova | `manto de terra. cheira a cova vazia.` |
 | Túnica dos Devotos | 1 | **armadura social**: os Devotos te lerem como irmão (não te caçam, te deixam na procissão); atacar quebra o disfarce para sempre | drop dos Devotos | `tunica palida. os irmaos nao olham duas vezes.` |
 | Couraça Afogada | 2 | passos **+1 de raio**, sempre | drop da Guarda | `couraca afogada. pesa o peito e o passo.` |

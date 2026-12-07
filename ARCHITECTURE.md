@@ -236,15 +236,19 @@ A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
   alvo [10]tx [11]ty [12]arma [13]armadura [14]par (índice+1; 0 = só)
   [15]fase do par [16]fôlego do estado [17]atordoado [18]pvx [19]pvy
   [20]off_lo [21]off_hi [22]posto x [23]posto y — o tile onde a Guarda
-  nasceu; o leash (`GUARD_LEASH`) mede a caça a partir dele e a leva volta
-  ao posto. O off é o índice do tile da oferenda ligada (0xFFFF = sem;
-  morre com o devoto). O par da Guarda é o mesmo byte nos dois (a caça de
-  um é a caça do outro).
+  nasceu; o leash (`GUARD_LEASH`) mede a caça a partir dele e, passado o
+  limite, a Guarda LARGA a caça e volta a patrulhar dali (não ruma de
+  volta: a patrulha recomeça onde ela parou). O off é o índice do tile da
+  oferenda ligada (0xFFFF = sem; morre com o devoto). O par da Guarda é o
+  mesmo byte nos dois (a caça de um é a caça do outro).
 - **`DROPS: u8[D_MAX * 6]`**: `[on, x, y, kind (0 arma · 1 armadura),
   grupo, folga]` — o glifo no MAP é o chão, o REGISTRO é a identidade (a
   cor do grupo É a arma/armadura).
 - **`CORPSES: u8[NC_MAX * 8]`**: `[on, x, y, grupo, saqueável, folga]` —
-  o `¶` do acervo que ELA traz nunca mora aqui (não é saqueável).
+  o corpo É um tile `T_CORPSE` no MAP (transitável) desde a fase 8: pisar
+  uma vez larga a armadura ao lado (a arma já caiu na morte) e o registro
+  vira decoração; sem o tile o `¶` era só overlay e a armadura nunca caía.
+  O `¶` do acervo que ELA traz nunca mora aqui (não é saqueável).
 - **`ALARM: u8[4]`**: o alarme POR GRUPO — a família dos Cova responde ao
   primeiro golpe, a fé dos Devotos ao toque da oferenda (canon §2). Run-scoped.
 - **`DISF`**: o disfarce da túnica — vestindo-a, os Devotos leem o ladrão
