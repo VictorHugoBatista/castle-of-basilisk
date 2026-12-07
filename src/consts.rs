@@ -283,9 +283,10 @@ pub(crate) const ARM_ABS: [i32; 4] = [0, 1, 1, 2];
 pub(crate) const AR_THIEF: u8 = 0; // roupas de ladrão: o loadout da fase 2
 
 // ---- fase 3: os saqueadores (PLANO.md; canon SAQUEADORES.md §2) ----
-// As drops NOMEIAM os ids: a arma do grupo C é id C+2 (a tabela WPN_* já
-// nasceu nessa ordem) e a armadura id C+1 (ARM_ABS idem) — o tile '!'/'']' no
-// chão carrega SÓ a cor do grupo, e a cor É a identidade do item.
+// As drops NOMEIAM os ids no `drop_wpn`/`drop_arm` (groups.rs) — a ordem
+// dos GRUPOS não é a das armas (pá, foice, sabre, clava) e o spawn de
+// nascimento usa a MESMA tabela desde a fase 8. O tile '!'/']' no chão
+// carrega SÓ a cor do grupo, e a cor É a identidade do item.
 pub(crate) const G_COVA: u8 = 0;    // 'c' · andares 2-3 · neutra (agravada por golpe;
                                     // caça o ladrão carregado) · pá + manto
 pub(crate) const G_GUARDA: u8 = 1;  // 'g' · andares 4-5 · hostil sempre · patrulha

@@ -1411,10 +1411,6 @@ while (attempts < 40 && !playthroughOK) {
         const gx = npcV[i * STRIDE + 2], gy = npcV[i * STRIDE + 3];
         if (Math.max(Math.abs(gx - stats[3]), Math.abs(gy - stats[4])) !== 1) continue;
         if (npcV[i * STRIDE + 5] === 2) continue;
-        // o sabre da Guarda (fase 8, arma de NASCIMENTO canônica) devolve
-        // 2 no golpe: abordar de costas custa HP que o bot não tem — o guarda
-        // de sabre é CONTORNADO, nunca é o alvo do estilete
-        if (npcV[i * STRIDE + 12] === 4 && stats[24] <= 2) continue;
         const gd = npcV[i * STRIDE + 6];
         const fdx = gd === 2 ? -1 : gd === 3 ? 1 : 0;
         const fdy = gd === 0 ? -1 : gd === 1 ? 1 : 0;
@@ -2671,13 +2667,15 @@ const passoNaSombra = (() => {
   place(spot.N.x, spot.N.y);
   const a0 = evSeen[10] || 0, b0 = stats[7];
   w.pfb_step(dirBit({ dx: spot.S.x - spot.N.x, dy: spot.S.y - spot.N.y })); pump();
-  const sombraCala = stats[0] === 1 && stats[7] === b0 && (evSeen[10] || 0) === a0;
+  const pisouSombra = stats[3] === spot.S.x && stats[4] === spot.S.y;
+  const sombraCala = pisouSombra && stats[0] === 1 && stats[7] === b0 && (evSeen[10] || 0) === a0;
   const a1 = evSeen[10] || 0;
   w.pfb_step(dirBit({ dx: spot.L.x - spot.S.x, dy: spot.L.y - spot.S.y })); pump();
-  const claroAcorda = (evSeen[10] || 0) > a1 || stats[7] === 1;
+  const pisouClaro = stats[3] === spot.L.x && stats[4] === spot.L.y;
+  const claroAcorda = pisouClaro && ((evSeen[10] || 0) > a1 || stats[7] === 1);
   console.log(sombraCala && claroAcorda
     ? 'PASS - o passo na sombra é r3 (cala a rota 4) e o passo no claro é r5 (acorda)'
-    : `FAIL - passo (sombra cala=${sombraCala}, claro acorda=${claroAcorda}, BST=${stats[7]})`);
+    : `FAIL - passo (sombra cala=${sombraCala}, claro acorda=${claroAcorda}, pisouS=${pisouSombra}, pisouL=${pisouClaro}, BST=${stats[7]})`);
   return sombraCala && claroAcorda;
 })();
 

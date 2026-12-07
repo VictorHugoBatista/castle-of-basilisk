@@ -328,11 +328,13 @@ o faça (canon: SAQUEADORES.md §3).
   O loadout de NASCIMENTO do NPC virou o canon (`drop_wpn`: Guarda sabre,
   Devoto foice) — a dívida da fase 6; o sabre de alcance 2 derrubava o
   playthrough do bot e o reequilíbrio foi o **leash da Guarda 10 → 6**
-  (`GUARD_LEASH`: a leva de plantão não persegue além do posto). O corpo do
-  Beira-rio deixou de entregar "roupas de ladrão" (não tem armadura que
-  valha: a clava cai na morte). Bench 40 jogos, antes → depois: normal
-  0/40, mortes 27 → 28 {12,9,7}→{13,7,8}, travados 13 → 12, nv2+ 14/40 →
-  13/40; extrator 21/40 → 22/40 extrações, 12 → 12 mortes {7,5}→{5,7};
+  (`GUARD_LEASH`: a leva de plantão não persegue além do posto). O corpo
+  do Beira-rio continua entregando as roupas gastas (o `AR_THIEF`): é o
+  caminho natural da lore 15 ("roupas de ladrão") e o canon foi acertado a
+  isso — "não têm armadura de guerra: a clava e as roupas". Bench 40 jogos,
+  antes → depois: normal
+  0/40, mortes 27 → 28 {13,8,6}→{13,7,8}, travados 13 → 12, nv2+ 14/40 →
+  13/40; extrator 20/40 → 22/40 extrações, 12 → 12 mortes {7,5}→{5,7};
   `cacado` 23/40 e 11 mortes {4,7} — a régua "lutar custa mais" NÃO se
   confirma (o lutador escapa mais e morre um a menos): fica para o ajuste
   fino; `briga` ela escolhe o brigão em 26/40, chega em 21/40, chegada
@@ -340,9 +342,10 @@ o faça (canon: SAQUEADORES.md §3).
   confirmada); `exame` abre 40/40, lê tudo em 32/40, 8 mortes. Smoke +2
   cenários (`passoNaSombra`, `nascimentoCanon`). **SAQUEADORES.md** virou
   canon com o texto acertado ao que roda (os cinco pontos que o
-  contradiziam: o códice não nomeia grupo, o Beira-rio não disputa drop/
-  relíquia, só a Guarda inicia briga, o sino CALA em vez de morrer de longe
-  para perto, e as pílulas 1/2/4 ganharam a forma que o jogo entrega).
+  contradiziam: o códice não tem página de grupo, o Beira-rio não disputa
+  drop, só a Guarda inicia briga, o sino CALA em vez de morrer de longe
+  para perto, e as pílulas 1/2/3 ganharam a forma que o jogo entrega — a 4
+  não entrou no jogo).
 
 ---
 

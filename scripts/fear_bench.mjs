@@ -124,7 +124,7 @@ function setupBriga() {
   w.pfb_debug_bas_place(dela % W, (dela / W) | 0);
   w.pfb_debug_npc(1, briga.x, briga.y);     // a Guarda (hostil sempre)
   w.pfb_debug_npc(0, briga.x, briga.y + 1); // a Cova ao lado (a briga)
-  return briga.y * W + briga.x;
+  return { at: briga.y * W + briga.x, guard: npcIndexAt(briga.x, briga.y) };
 }
 
 // leitor de exame: piso comum limpo, o '*' e um vizinho pisável; o ladrão
@@ -234,7 +234,7 @@ const aiv = new DataView(w.memory.buffer, w.pfb_debug_ai(), 48);
 let wins = 0, deaths = 0, deathsBy = {}, stalls = 0, extractions = 0;
 const agg = { lvlTicks: [0, 0, 0, 0, 0], spawns: 0, vanishes: 0, vanishesC: 0, whelps: 0, fakeTicks: 0, crownTicks: 0, huntNpc: 0, huntAll: 0 };
 let gamesWithHalluc = 0, gamesLvl1 = 0, gamesLvl2 = 0;
-let gamesDraw = 0, gamesReach = 0, gamesExame = 0, gamesExameDone = 0, npcDeaths = 0;
+let gamesDraw = 0, gamesReach = 0, gamesExame = 0, gamesExameDone = 0, npcDeaths = 0, gamesSemPalco = 0;
 const perGame = [];
 
 for (let g = 0; g < N; g++) {
@@ -247,23 +247,27 @@ for (let g = 0; g < N; g++) {
   let peak = 0, spawned = 0, fakeT = 0, crownT = 0, maxDepth = 0;
   let steps = 0, gameHuntNpc = 0, gameNpcKills = 0;
   // fase 8: os palcos dos cenários novos (briga/exame) fora do playthrough
-  let fightAt = -1, exameAt = -1, drewFight = false, reachedFight = false, arrival = -1;
-  let exameOpened = false, scenarioEnd = false;
+  let fightAt = -1, fightGuard = -1, exameAt = -1, drewFight = false, reachedFight = false, arrival = -1;
+  let exameOpened = false, scenarioEnd = false, semPalco = false;
   if (MODE === 'briga') {
     for (let k = 0; k < 40; k++) w.pfb_step(0); // a casa assenta antes do palco
-    fightAt = setupBriga() ?? -1;
+    const palco = setupBriga();
+    if (palco) { fightAt = palco.at; fightGuard = palco.guard; }
+    else { semPalco = true; scenarioEnd = true; console.log('  briga: sem palco (geometria)'); }
     ensureViews();
   } else if (MODE === 'exame') {
     exameAt = setupExame();
+    if (exameAt < 0) { semPalco = true; scenarioEnd = true; console.log('  exame: sem palco (geometria)'); }
     ensureViews();
   }
   let swing = false;
-  for (; steps < 14000 && stats[0] === 1; steps++) {
+  for (; steps < 14000 && stats[0] === 1 && !scenarioEnd; steps++) {
     ensureViews();
     if (fightAt >= 0) {
       // a briga da casa corre sozinha; o ladrão segura e mede o susto
       w.pfb_step(0);
-      if (aiv.getUint32(36, true) === 1) drewFight = true;
+      // ela escolheu ESTE brigão (o par encenado), não outro NPC do andar
+      if (aiv.getUint32(36, true) === 1 && (fightGuard < 0 || aiv.getUint32(40, true) === fightGuard)) drewFight = true;
       const dEla = w.pfb_debug_probe(fightAt % W, (fightAt / W) | 0) >> 2;
       if (drewFight && dEla <= 4) { reachedFight = true; if (arrival < 0) arrival = steps; }
       if (steps >= 1200) { scenarioEnd = true; break; } // a briga já se resolveu
@@ -371,6 +375,7 @@ for (let g = 0; g < N; g++) {
   if (reachedFight) gamesReach++;
   if (exameOpened) gamesExame++;
   if (exameOpened && stats[46] === 0) gamesExameDone++;
+  if (semPalco) gamesSemPalco++;
   perGame.push({ seed, win: stats[0] === 3, dead: stats[0] === 2, extracted: stats[0] === 6, reason: stats[1], steps, peak, lvl, spawned, fakeT, crownT, maxDepth, huntNpc: gameHuntNpc, npcKills: gameNpcKills, scenario: scenarioEnd, arrival });
 }
 
@@ -399,9 +404,9 @@ console.log(`ecossistema (fase 4): caça dela ${agg.huntAll} ticks no total · $
 if (MODE === 'cacado') console.log(`extrator caçado: mortes pelo aço ${deathsBy[3] || 0} · mortes por ELA ${(deathsBy[1] || 0) + (deathsBy[2] || 0)} · extrações ${extractions}/${N} · pico de medo: mediana ${med(perGame.map((g) => g.peak))}`);
 if (MODE === 'briga') {
   const arrivals = perGame.filter((g) => g.arrival >= 0).map((g) => g.arrival);
-  console.log(`briga de NPCs: ela escolheu o brigão em ${gamesDraw}/${N} jogos · chegou (<=4 tiles) em ${gamesReach}/${N} · chegada mediana ${arrivals.length ? med(arrivals) : '—'} ticks · mortes de NPC ${npcDeaths} · pico de medo: mediana ${med(perGame.map((g) => g.peak))}`);
+  console.log(`briga de NPCs: ela escolheu o brigão em ${gamesDraw}/${N} jogos · chegou (<=4 tiles) em ${gamesReach}/${N} · chegada mediana ${arrivals.length ? med(arrivals) : '—'} ticks · mortes de NPC ${npcDeaths} · pico de medo: mediana ${med(perGame.map((g) => g.peak))}${gamesSemPalco ? ` · SEM PALCO: ${gamesSemPalco}` : ''}`);
 }
-if (MODE === 'exame') console.log(`leitor de exame: abriu ${gamesExame}/${N} · leu todas as páginas ${gamesExameDone}/${N} · pico de medo: mediana ${med(perGame.map((g) => g.peak))}`);
+if (MODE === 'exame') console.log(`leitor de exame: abriu ${gamesExame}/${N} · leu todas as páginas ${gamesExameDone}/${N} · pico de medo: mediana ${med(perGame.map((g) => g.peak))}${gamesSemPalco ? ` · SEM PALCO: ${gamesSemPalco}` : ''}`);
 console.log('\npor jogo (seed, resultado, steps, pico, ticks nv1+/nv2+/nv3+, aluc):');
 for (const g of perGame) {
   const up = g.lvl[1] + g.lvl[2] + g.lvl[3] + g.lvl[4];

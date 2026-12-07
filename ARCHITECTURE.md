@@ -235,9 +235,11 @@ A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
   golpe [8]alvo (0 nada · 1 ladrão · 2 outro NPC · 3 drop) [9]índice do
   alvo [10]tx [11]ty [12]arma [13]armadura [14]par (índice+1; 0 = só)
   [15]fase do par [16]fôlego do estado [17]atordoado [18]pvx [19]pvy
-  [20]off_lo [21]off_hi [22..23] folga — o off é o índice do tile da
-  oferenda ligada (0xFFFF = sem; morre com o devoto). O par da Guarda é o
-  mesmo byte nos dois (a caça de um é a caça do outro).
+  [20]off_lo [21]off_hi [22]posto x [23]posto y — o tile onde a Guarda
+  nasceu; o leash (`GUARD_LEASH`) mede a caça a partir dele e a leva volta
+  ao posto. O off é o índice do tile da oferenda ligada (0xFFFF = sem;
+  morre com o devoto). O par da Guarda é o mesmo byte nos dois (a caça de
+  um é a caça do outro).
 - **`DROPS: u8[D_MAX * 6]`**: `[on, x, y, kind (0 arma · 1 armadura),
   grupo, folga]` — o glifo no MAP é o chão, o REGISTRO é a identidade (a
   cor do grupo É a arma/armadura).
@@ -377,13 +379,13 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
 - **Fase 8 (dívida paga)**: o loadout INICIAL do NPC passa a ser o canon —
   `npc_spawn` usa `drop_wpn` (Cova pá · Guarda sabre · Devoto foice ·
   Beira-rio clava), os MESMOS ids que o DROP entrega, e `drop_arm` segue
-  manto/couraça/túnica (o Beira-rio não tem armadura que valha: o corpo
-  dele entrega só a clava). O sabre de alcance 2/dano 2 na Guarda derrubava
-  o playthrough do bot; o reequilíbrio da fase 8 foi o **leash da Guarda
-  10 → 6** — a leva de plantão não persegue o forasteiro além do posto
-  (`GUARD_LEASH`), e o gate voltou verde (o bench está na §3.6). A lore da
-  fase 6 lê o drop, então o jogador pega o tipo certo; agora o NPC carrega
-  o tipo certo também.
+  manto/couraça/túnica (o Beira-rio cai no `AR_THIEF`: o corpo entrega as
+  roupas gastas e a clava — é o caminho natural da lore 15). O sabre de
+  alcance 2/dano 2 na Guarda derrubava o playthrough do bot; o reequilíbrio
+  da fase 8 foi o **leash da Guarda 10 → 6** — a leva de plantão não
+  persegue o forasteiro além do posto (`GUARD_LEASH`), e o gate voltou verde
+  (o bench está na §3.6). A lore da fase 6 lê o drop, então o jogador pega o
+  tipo certo; agora o NPC carrega o tipo certo também.
 
 ### 3.1.4. O ping do que chia (fase 7)
 

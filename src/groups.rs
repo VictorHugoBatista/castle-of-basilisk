@@ -587,14 +587,14 @@ pub(crate) fn corpse_at(x: usize, y: usize) -> Option<usize> {
 
 // SAQUEAR O CORPO (pisar no ¶ pela primeira vez): a armadura que vestia
 // cai ao lado e o corpo vira decoração do acervo (nunca mais saqueável).
-// O Beira-rio não tem armadura que valha (drop_arm = roupas de ladrão): o
-// corpo dele entrega só a clava, que já caiu na morte — nada a saquear
+// O Beira-rio cai no AR_THIEF (não tem armadura de guerra): o corpo entrega
+// as roupas gastas — a MESMA peça-base do ladrão, que também é o único
+// caminho natural para a lore 15 ("roupas de ladrão")
 pub(crate) fn corpse_loot(x: usize, y: usize) {
     if let Some(i) = corpse_at(x, y) {
         unsafe {
             if CORPSES[nc(i) + 4] == 1 {
-                let g = CORPSES[nc(i) + 3];
-                if drop_arm(g) != AR_THIEF { drop_beside(x, y, 1, g); }
+                drop_beside(x, y, 1, CORPSES[nc(i) + 3]);
                 CORPSES[nc(i) + 4] = 0;
             }
         }

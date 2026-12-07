@@ -43,11 +43,12 @@ são ignorados por todos — não caçam o ladrão e não saqueiam; a única
 coisa que os tira do peregrinar é alguém tocando a fé: golpe num
 devoto ou mão na oferenda, e a procissão inteira responde como corpo.
 Os Beira-rio evitam a Guarda e leem o que o ladrão carrega: de mãos
-vazias são colegas; com três relíquias em cima, caçadores. Não disputam
-drop (quem saqueia é a Cova) nem *relíquia* com o ladrão, e não têm
-armadura que valha drop: a clava é o que deixam. A Guarda dá em quem
-encontra, e toda briga é ruído alto; os outros grupos não iniciam briga
-entre si.
+vazias são colegas; com três relíquias em cima, caçadores — não pegam a
+relíquia do chão, mas a carga em cima do ladrão é o crime que se cobre.
+Não disputam drop (quem saqueia é a Cova), e não têm armadura de guerra:
+o corpo entrega a clava e as roupas gastas que ele vestia. A Guarda dá em
+quem encontra, e toda briga é ruído alto; os outros grupos não iniciam
+briga entre si.
 
 ### os Cova (`c`, andares 2–3)
 
@@ -158,10 +159,11 @@ decisão de lutar, que já é a pior decisão possível).
 - **Sons por grupo**: a pá na terra dos Cova; a passada pesada da
   couraça; o sino da procissão (que cessa — e o cessar é o evento); o
   grito r15 dos Beira-rio.
-- **O nome na tela**: o jogo não nomeia grupo nenhum — nem na UI nem no
-  códice (o códice guarda relíquias, armas e armaduras). O que a primeira
-  vista de cada grupo entrega é o ofício na voz da cabeça ("coveiros. com
-  pás."); o nome de grupo é do autor, não da tela.
+- **O nome na tela**: não há página de grupo no códice — o que o códice
+  guarda são relíquias, armas e armaduras. O nome do grupo aparece só como
+  POSSE nas peças ("pa dos cova", "sabre da guarda", "foice dos devotos",
+  "clava dos beira-rio") e como ofício na voz da cabeça na primeira vista
+  ("coveiros. com pás."); o nome de grupo, em si, é do autor, não da tela.
 
 ## 5. pílulas candidatas (o loot que conta história)
 
@@ -174,7 +176,8 @@ andares que a seed sorteia, e a comum de cada andar):
    baixo:** o instrumento chegou mais fundo que nenhum olho. O dono
    dela: o saqueador que quase conseguiu — a pá parou onde ele parou, e
    não há corpo em lugar nenhum.
-2. **A moeda velha (a comum de cada andar), cunhada com um perfil que
+2. **A moeda velha (a comum do tema do andar — moeda no 1, insígnia no
+   2–3, cunha no 4–5, botão no 6–8), cunhada com um perfil que
    não existe em livro nenhum:** o mesmo adiantado do ladrão — pago a
    quem desceu antes e nunca voltou para gastar. (Não fecha a lacuna
    9: quem pagou, o jogo nunca diz.)
