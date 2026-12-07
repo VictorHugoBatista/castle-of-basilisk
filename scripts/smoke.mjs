@@ -3311,6 +3311,7 @@ const loadRow = (r) => { let s = ''; for (let x = 0; x < Wd; x++) { const c = gr
 // peças dela aparecem), ESC volta ao título e ENTER sai com o padrão
 const loadoutMenu = scenario('fase 5: menu do loadout — campos, ciclos da estante, ESC e confirmar', () => {
   w.pfb_init();
+  ensureViews(); // a tela de loadout compõe no viewport 56x32
   // a estante CHEIA não pode ser cortada pela linha de 56: 4 tipos com 2
   // dígitos e 8 andares não cabem numa linha — a tela quebra em duas por
   // lista (rows 18/19 e 20/21)
@@ -3363,6 +3364,7 @@ const loadoutMenu = scenario('fase 5: menu do loadout — campos, ciclos da esta
 // MENOR enquanto o loadout está na mão; sair vivo devolve tudo ao lugar
 const loadoutRun = scenario('fase 5: a run nasce com o loadout da estante e a carga com origem cravada', () => {
   w.pfb_init();
+  ensureViews(); // a tela de loadout compõe no viewport 56x32
   w.pfb_shelf_set(T_W, T_A, T_R);
   w.pfb_loadout_open(1234);
   // arma: estilete → sabre (1 direita — o ciclo pula o que não há) · pele:
@@ -3400,6 +3402,7 @@ const loadoutRun = scenario('fase 5: a run nasce com o loadout da estante e a ca
 // sobrevive a ela
 const estanteCiclo = scenario('fase 5: extração enche a estante, morte queima a carga e o loadout', () => {
   w.pfb_init();
+  ensureViews();
   w.pfb_shelf_set(0, 0, 0); // estante vazia: só o próprio ladrão
   // --- extração: pega um ¢ de verdade (a origem crava), veste o drop
   // (dev tools no lugar do corpo da guarda) e sai pelo portão
@@ -3431,6 +3434,7 @@ const estanteCiclo = scenario('fase 5: extração enche a estante, morte queima 
   // o ladrão morreu — queima (princípio 6): nada volta, nem as relíquias
   // nem o sabre/manto que ele levou; a estante amanhece menor
   w.pfb_init();
+  ensureViews();
   w.pfb_shelf_set(T_W, T_A, 3 | (1 << 4)); // sabre+clava · manto+couraça · andar 1 ×3 · andar 2 ×1
   w.pfb_loadout_open(4321);
   w.pfb_menu(LMENU.right); // arma: estilete → sabre

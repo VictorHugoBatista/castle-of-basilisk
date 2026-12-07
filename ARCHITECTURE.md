@@ -132,7 +132,7 @@ Layout de memoria:
   `[9] segmentos do corpo visíveis` (o JS usa para "engordar" o drone),
   `[10] nivel de ruido do tick (0..3, alimenta o HUD)`, `[11] folego (0..100)`,
   `[12] jogador esta em escombro (0/1)`, `[13] pedido de iniciar (menu -> JS
-  semeia pfb_new_game e limpa)`, `[14] cursor do menu (0 INICIAR, 1 CONTROLES)`,
+  abre o loadout e limpa)`, `[14] cursor do menu (0 INICIAR, 1 CONTROLES)`,
   `[15] modo de teclas (0 WASD, 1 SETAS — o J S usa para filtrar a tecla de
   corrida X/K)`, `[16] largura do andar atual`, `[17] altura do andar atual`,
   `[18] medo (0..100)`, `[19] nivel do medo (0..4; 4 = COLAPSO, efeitos

@@ -222,7 +222,8 @@ pub(crate) fn spawn_groups(depth: u8) {
     unsafe {
         npc_clear();
         // (o DISF NÃO se toca aqui: run-scoped — o quebra na fé tocada fica
-        // quebrado nos andares seguintes; o reset dele é do pfb_new_game)
+        // quebrado nos andares seguintes; o reset dele é do reset_run_state,
+        // o prologue comum do new_game direto e do loadout)
         P_STUN = 0;
         R_NPC = (SEEDS[depth.max(1) as usize - 1] ^ 0x4E4E4343) | 1;
         for _ in 0..3 { npc_roll(&mut R_NPC); } // warm-up: o 1º draw não casa com o seed

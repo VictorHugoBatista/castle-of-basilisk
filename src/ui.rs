@@ -598,8 +598,10 @@ pub(crate) fn render_loadout() {
         }
 
         // a lembrança do custo: relíquia carregada é ouvido carregado
+        // (duas linhas: a frase inteira não cabe nas 56 colunas)
         if LO_BAG > 0 {
-            write_center(22, "sair pesado e sair barulhento: o jingle das moedas te denuncia.", A_UI);
+            write_center(22, "sair pesado e sair barulhento:", A_UI);
+            write_center(23, "o jingle das moedas te denuncia.", A_UI);
         }
     }
 

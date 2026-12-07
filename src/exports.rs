@@ -69,8 +69,9 @@ pub extern "C" fn pfb_loadout_open(seed: u32) {
     }
 }
 
-/// A ESTANTE (fase 5): o JS publica o que o localStorage guardou (boot e
-/// depois de cada desfecho sobrevivido). `wmask`/`amask`: bit id = peça que
+/// A ESTANTE (fase 5): o JS publica no BOOT o que o localStorage guardou e
+/// o RT passa a ser a verdade da sessão (o JS só espelha de volta com
+/// pfb_shelf_ptr). `wmask`/`amask`: bit id = peça que
 /// a estante fornece (armas 2..5 · armaduras 1..3); `rels`: 8 nibbles com a
 /// contagem de relíquias POR ANDAR DE ORIGEM (nibble k = andar k+1, teto 15).
 #[no_mangle]
@@ -127,7 +128,8 @@ pub extern "C" fn pfb_diff_ack() {
 /// Input das telas de menu (titulo, controles e a ESCOLHA DE ANDAR). Bits:
 /// 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 CONFIRMAR (ENTER/ESPACO), 64 VOLTAR (ESC)
 /// + 32 B e 512 A do KONAMI. "Iniciar" nao pode ser semeado aqui: publica
-/// START_REQ (STATS[13]) e o JS chama pfb_new_game com a semente de relogio.
+/// START_REQ (STATS[13]) e o JS abre o loadout (pfb_loadout_open) com a
+/// semente de relogio.
 #[no_mangle]
 pub extern "C" fn pfb_menu(input: u32) {
     unsafe {

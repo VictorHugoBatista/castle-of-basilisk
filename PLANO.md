@@ -72,7 +72,10 @@ a fuga parcial vira desfecho.
   existe o andar atual (`STATS[2]`).
 - Saque comum por tema: 1 tipo de relíquia por andar/tema (tile novo,
   spawn na geração como o `¤`, valor cresce com a profundidade).
-- Sacola com limite fixo (4 slots); cada 2 relíquias = passo +1 raio.
+- Sacola com limite físico de 16 relíquias (a CARGA que a estante empresta
+  na tela de loadout segue limitada a 4 — a revisão da fase 5, a pedido do
+  dono: cada tipo de moeda tem contador próprio); cada 2 relíquias = passo
+  +1 raio.
 - **ABI/STATS**: janela aditiva `STATS[22..31]` (sacola, MAX_DEPTH);
   2 eventos novos no ring buffer (`AUD`).
 - **Gate**: smoke — extração parcial encerra a run com estado próprio;
