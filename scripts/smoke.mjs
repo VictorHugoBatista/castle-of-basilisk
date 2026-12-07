@@ -100,6 +100,10 @@ function checkBody() {
   }
 }
 
+// fase 7: o frescor do ping do que chia (AI_DBG[12], o espelho agora tem 16
+// u32). A régua da cadência do pulso ignora as batidas FORÇADAS do ping.
+const pingLeft = () => new DataView(w.memory.buffer, w.pfb_debug_ai(), 64).getUint32(48, true);
+
 // ---------- 1. título ----------
 const bcount = (k) => { brCount[k] = (brCount[k] || 0) + 1; }; dump('TITLE');
 if (stats[0] !== 0) { console.error('FAIL: title state'); process.exit(1); }
@@ -775,7 +779,10 @@ const thought = scenario('pensamentos: a voz muda com o medo; na volta, só fuga
   if (stats[0] !== 1 || stats[7] !== 0) return false;     // em jogo, ela CALMA
   w.pfb_debug_fear(0);
   w.pfb_debug_give_shard();
-  w.pfb_step(0); pump();
+  // fase 7: o ping do achado acorda a caça no MESMO tick (a voz da caça fala
+  // ANTES do túnel, por desenho) — a prova do pool de volta é o RENDER com a
+  // matéria na mão e ela ainda em patrulha, sem o tick do ping
+  w.pfb_debug_place(stats[3], stats[4]);
   return stats[0] === 1 && attr() === A_TH
     && msg() === 'SO A ESCADA EXISTE. O RESTO NAO SOU EU';
 });
@@ -2048,8 +2055,11 @@ let shardPulseOK = false;
             w.pfb_step(0); pump(); // 120 ticks: ~9 ciclos longe, ~15 perto
             if (heartCount() > beatsBase) {
               beatsBase = heartCount();
-              if (tLast !== null) ticksOut.push(s - tLast);
-              tLast = s;
+              // fase 7: o ping FORÇA o piso (o peito galopa com o traidor) —
+              // a régua da distância só mede as janelas quietas
+              const pingando = pingLeft() > 0;
+              if (!pingando && tLast !== null) ticksOut.push(s - tLast);
+              tLast = pingando ? null : s;
             }
           }
         };
@@ -2071,8 +2081,10 @@ let shardPulseOK = false;
   // e a coroa, sozinha, liga o mesmo pulso
   w.pfb_new_game(9999);
   const hQuiet0 = heartCount();
+  const pingQuiet0 = evSeen[38] || 0;
   for (let s = 0; s < 60; s++) { w.pfb_step(0); pump(); }
-  const quiet = heartCount() === hQuiet0;
+  // fase 7: sem material, nenhum ping também — o silêncio é a linha de base
+  const quiet = heartCount() === hQuiet0 && (evSeen[38] || 0) === pingQuiet0 && pingLeft() === 0;
   w.pfb_new_game(8888);
   w.pfb_debug_give_crown();
   for (let s = 0; s < 40; s++) { w.pfb_step(0); pump(); }
@@ -2083,6 +2095,169 @@ let shardPulseOK = false;
     ? 'PASS - pulso do fragmento (e da coroa): cadência pela distância, silêncio como base'
     : 'FAIL - pulso do fragmento');
 }
+
+// ---------- 3e-bis. fase 7: o ping do que chia ----------
+// O fragmento é o material ERRADO: além do pulso no peito, ele entrega a sua
+// posição EXATA a ela em pings (~90 ticks), por dezenas de ticks — e chia
+// ONDE ESTÁ (a sombra não o cala). O coração galopa junto com o traidor. A
+// coroa pinga no DOBRO (o topo do custo), re-acende a caçada eterna e
+// respeita o esconderijo de sempre.
+
+// uma célula caminhável LONGE do jogador e SEM LOS dele: a prova do ping não
+// pode ser mascarada pelo olho dela. Deixa ELA plantada na célula achada.
+function pingCell(minD) {
+  const px = stats[3], py = stats[4];
+  for (let y = 2; y < Hd - 2; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      if (!(w.pfb_debug_probe(x, y) & 1)) continue; // caminhável
+      const d = Math.max(Math.abs(x - px), Math.abs(y - py));
+      if (d < minD) continue;
+      w.pfb_debug_bas_place(x, y);
+      if (!(w.pfb_debug_probe(px, py) & 2)) return { x, y }; // sem LOS dela pro jogador
+    }
+  return null;
+}
+
+const pingFragmento = scenario('fase 7: o ping do fragmento liga, dura, expira e entrega o tile certo', () => {
+  w.pfb_new_game(4711);
+  w.pfb_debug_floor(2);
+  ensureViews();
+  // o jogador IMÓVEL numa SOMBRA: o ping do fragmento NÃO respeita o
+  // esconderijo (o da coroa respeita — o cenário dela prova o contraste)
+  let sombra = -1;
+  for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0x2C) { sombra = i; break; }
+  if (sombra < 0) return false;
+  place(sombra % Wd, (sombra / Wd) | 0);
+  let cell = pingCell(22);
+  if (!cell) return false;
+  const pv = () => new DataView(w.memory.buffer, w.pfb_debug_ai(), 64);
+  const pingL = () => pv().getUint32(48, true);
+  const pingT = () => pv().getUint32(52, true);
+  const lx = () => pv().getUint32(56, true);
+  const ly = () => pv().getUint32(60, true);
+  pump(); // limpa o ring das sondagens (EV_BODY das trocas de lugar dela)
+  const evP0 = evSeen[38] || 0;
+  w.pfb_debug_give_shard();
+  w.pfb_debug_bas_place(cell.x, cell.y);
+  w.pfb_step(0); pump();
+  const fired = (evSeen[38] || 0) === evP0 + 1 && pingL() === 30 && pingT() === 90;
+  const tileCerto = lx() === stats[3] && ly() === stats[4] && pv().getUint32(12, true) === 2;
+  const naSombra = wmap[stats[3] + stats[4] * Wd] === 0x2C;
+  // o coração GALOPA: 12 ticks de frescor com ela a 22+ (cadência normal 12)
+  // rendem >= 3 batidas; a janela quieta depois do ping rende menos
+  let fast = 0, href = evSeen[24] || 0;
+  for (let k = 0; k < 12; k++) {
+    w.pfb_debug_bas_place(cell.x, cell.y);
+    w.pfb_step(0); pump();
+    if ((evSeen[24] || 0) > href) { href = evSeen[24] || 0; if (pingL() > 0) fast++; }
+  }
+  // DURA: o ping entrega a posição VIVA, não o retrato do disparo
+  let durou = 0;
+  for (let k = 0; k < 4 && pingL() > 0; k++) {
+    const px = stats[3], py = stats[4];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = px + dx, ny = py + dy;
+      if (nx > 0 && ny > 0 && nx < Wd - 1 && ny < Hd - 1 && (w.pfb_debug_probe(nx, ny) & 1)) {
+        place(nx, ny);
+        break;
+      }
+    }
+    w.pfb_debug_bas_place(cell.x, cell.y);
+    w.pfb_step(0); pump();
+    if (pingL() > 0 && lx() === stats[3] && ly() === stats[4]) durou++;
+  }
+  // EXPIRA: o frescor zera e um passo novo NÃO chega (sem ping, sem olho)
+  while (pingL() > 0 && stats[0] === 1) {
+    w.pfb_debug_bas_place(cell.x, cell.y);
+    w.pfb_step(0); pump();
+  }
+  const velhoX = stats[3], velhoY = stats[4];
+  let mudou = false;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = velhoX + dx, ny = velhoY + dy;
+    if (nx > 0 && ny > 0 && nx < Wd - 1 && ny < Hd - 1 && (w.pfb_debug_probe(nx, ny) & 1)) {
+      place(nx, ny); mudou = true;
+      break;
+    }
+  }
+  cell = pingCell(10);
+  if (!mudou || !cell) return false;
+  w.pfb_debug_bas_place(cell.x, cell.y);
+  w.pfb_step(0); pump();
+  const expirou = pingL() === 0 && (lx() !== stats[3] || ly() !== stats[4]);
+  // a janela quieta (d >= 22 de novo): a cadência volta a ser a da distância
+  cell = pingCell(22) || cell;
+  let slow = 0; href = evSeen[24] || 0;
+  for (let k = 0; k < 12; k++) {
+    w.pfb_debug_bas_place(cell.x, cell.y);
+    w.pfb_step(0); pump();
+    if ((evSeen[24] || 0) > href) { href = evSeen[24] || 0; if (pingL() === 0) slow++; }
+  }
+  console.log(`  ping frag: liga ${fired ? 'OK' : 'FALHOU'} · tile ${tileCerto ? 'OK' : 'FALHOU'} · sombra ${naSombra ? 'OK' : 'FALHOU'} · dura ${durou}/4 · expira ${expirou ? 'OK' : 'FALHOU'} · coração ${fast} vs ${slow}`);
+  return fired && tileCerto && naSombra && durou >= 3 && expirou && fast >= 3 && slow < fast;
+});
+
+const pingCoroa = scenario('fase 7: a coroa pinga no dobro, re-acende a caçada e a sombra a cala', () => {
+  w.pfb_new_game(5221);
+  w.pfb_debug_floor(3);
+  ensureViews();
+  let cell = pingCell(22);
+  if (!cell) return false;
+  const pv = () => new DataView(w.memory.buffer, w.pfb_debug_ai(), 64);
+  const pingL = () => pv().getUint32(48, true);
+  const pingT = () => pv().getUint32(52, true);
+  const lx = () => pv().getUint32(56, true);
+  const ly = () => pv().getUint32(60, true);
+  pump();
+  const evP0 = evSeen[38] || 0;
+  w.pfb_debug_give_crown();
+  w.pfb_debug_bas_place(cell.x, cell.y);
+  w.pfb_step(0); pump();
+  const fired = (evSeen[38] || 0) === evP0 + 1 && pingL() === 30;
+  const dobro = pingT() === 45; // a coroa pinga no dobro do fragmento (90)
+  const tileCerto = lx() === stats[3] && ly() === stats[4] && pv().getUint32(12, true) === 2;
+  // a caçada é ETERNA: o ping expira, e o PRÓXIMO (45) re-acende com a
+  // posição NOVA — o farol contínuo virou pulso, mas o pulso nunca para
+  for (let k = 0; k < 44; k++) {
+    w.pfb_debug_bas_place(cell.x, cell.y);
+    w.pfb_step(0); pump();
+  }
+  const velhoX = stats[3], velhoY = stats[4];
+  let mudou = false;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = velhoX + dx, ny = velhoY + dy;
+    if (nx > 0 && ny > 0 && nx < Wd - 1 && ny < Hd - 1 && (w.pfb_debug_probe(nx, ny) & 1)) {
+      place(nx, ny); mudou = true;
+      break;
+    }
+  }
+  cell = pingCell(10);
+  if (!mudou || !cell) return false;
+  w.pfb_debug_bas_place(cell.x, cell.y);
+  const evP1 = evSeen[38] || 0;
+  w.pfb_step(0); pump();
+  const reacendeu = (evSeen[38] || 0) === evP1 + 1 && lx() === stats[3] && ly() === stats[4] && pingT() === 45;
+  // a SOMBRA cala a coroa: imóvel na sombra, o ping chia mas a posição NÃO
+  // é entregue — o farol de sempre se apaga (o contraste com o fragmento)
+  let sombra = -1;
+  for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0x2C) { sombra = i; break; }
+  if (sombra < 0) return false;
+  place(sombra % Wd, (sombra / Wd) | 0);
+  cell = pingCell(10);
+  if (!cell) return false;
+  for (let k = 0; k < 44; k++) {
+    w.pfb_debug_bas_place(cell.x, cell.y);
+    w.pfb_step(0); pump();
+  }
+  w.pfb_debug_bas_place(cell.x, cell.y);
+  const evP2 = evSeen[38] || 0;
+  w.pfb_step(0); pump();
+  const sombraCala = (evSeen[38] || 0) === evP2 + 1
+    && (lx() !== stats[3] || ly() !== stats[4])
+    && wmap[stats[3] + stats[4] * Wd] === 0x2C;
+  console.log(`  ping coroa: liga ${fired ? 'OK' : 'FALHOU'} · dobro ${dobro ? 'OK' : 'FALHOU'} · tile ${tileCerto ? 'OK' : 'FALHOU'} · re-acende ${reacendeu ? 'OK' : 'FALHOU'} · sombra ${sombraCala ? 'OK' : 'FALHOU'}`);
+  return fired && dobro && tileCerto && reacendeu && sombraCala;
+});
 
 // ---------- 3f. o loop de extração: o saque, a sacola, o jingle e o portão ----------
 // (PLANO.md fase 1: entrar e sair vivo vale alguma coisa — o desfecho do
@@ -3834,6 +4009,6 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

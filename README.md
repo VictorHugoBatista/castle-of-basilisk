@@ -151,12 +151,19 @@ conhece a casa.
   Sem material nenhum, o
   peito fica calado: o pulso não é radar, é uma consequência de carregar
   a matéria errada — **e a coroa, quando sai da água, liga o mesmo
-  pulso**.
+  pulso**. E o fragmento cobra dos dois lados: a cada ~90 ticks ele
+  **chia e entrega a sua posição exata a ela** por ~30 ticks, e o coração
+  galopa junto com o próprio traidor. A **sombra não cala o fragmento** —
+  o material errado chia onde está.
 - Ao pegar a **coroa** (`§` no acervo, andar 8, em cama de corpo), ele **grita**
   (15 ticks de
   atordoamento — sua chance de arrancar) e entra em caça eterna pelo cheiro.
-  Anda em sombra = farol. **Fica imóvel em sombra = você volta a ser só um
-  cheiro fraco** — ela procura sua última posição, não a sua.
+  A caça eterna agora vem em **pings**: a posição exata a cada ~45 ticks
+  (o dobro do fragmento — o topo do custo continua sendo a coroa), e entre
+  eles ela procura onde você estava. Anda em sombra = farol. **Fica imóvel
+  em sombra = o ping da coroa se apaga** — você volta a ser só um cheiro
+  fraco e ela procura sua última posição, não a sua (o fragmento não tem
+  esse alívio).
 - Ouça o **sibilo** do basilisco: intervalo curto = ela está perto; pan = da
   direita/esquerda. Mas ele **só existe de perto** (raio 6 — longe dela é silêncio
   absoluto, sem radar) e às vezes ela **cala no meio da patrulha**: 1 sopro em ~3

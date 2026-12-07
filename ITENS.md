@@ -107,12 +107,12 @@ A pá quebrada é relíquia, não arma: quebrou onde o dono parou — e não
 há corpo em lugar nenhum (a fábrica de ausência, `LORE.md` §3). As
 raras **nascem no mapa, nunca em corpos** — nem os dela, nem de NPC.
 
-## 6. o Ferro carregável (já existe; o debuff vem na fase 7)
+## 6. o Ferro carregável (o debuff da fase 7)
 
 | item | glifo | slot | o que faz | o que custa |
 |---|---|---|---|---|
-| Coroa pequena de ferro velo | `§` | 0 | **vitória** — sair pelo portão do térreo com ela; brilho forte, halo âmbar | caçada eterna pelo cheiro (farol permanente); na fase 7, **ping periódico da posição exata** |
-| Fragmento sombrio | `¤` | 0 | o pulso no peito: radar de mão única da distância até ela | na fase 7: **ping periódico da sua posição para ela** — o material errado custa dos dois lados |
+| Coroa pequena de ferro velo | `§` | 0 | **vitória** — sair pelo portão do térreo com ela; brilho forte, halo âmbar | caçada eterna pelo cheiro; **ping da posição exata a cada ~45 ticks** (por ~30 ticks), e entre os pulsos ela procura onde você estava. Imóvel na sombra, o ping se apaga |
+| Fragmento sombrio | `¤` | 0 | o pulso no peito: radar de mão única da distância até ela | **ping da sua posição para ela a cada ~90 ticks** (por ~30 ticks) e o coração galopa junto — o material errado custa dos dois lados. A sombra NÃO cala o fragmento |
 
 O Ferro não é saque: é a peça final. Brilha como a coroa porque é da
 mesma régua de ferro velo — o jogo nunca diz; quem vê juntar sozinho

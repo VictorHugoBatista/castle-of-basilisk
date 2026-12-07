@@ -185,6 +185,9 @@ pub const EV_DIG: u32 = 34;    // a pá na terra (os Cova cavam onde andam)
 pub const EV_PLATE: u32 = 35;  // passada de couraça (a Guarda anda em dupla)
 pub const EV_BELL: u32 = 36;   // o sino da procissão (os Devotos caminham)
 pub const EV_SHRIEK: u32 = 37; // o grito de fuga (os Beira-rio correm r15)
+pub const EV_PING: u32 = 38;   // fase 7: o ping do que chia — o material entrega
+                               // a SUA posição exata a ela (fragmento ou coroa);
+                               // o som é o chiado curto do metal no JS (case 38)
 
 // ---- estados do jogo: o desfecho do ladrão ----
 // ST_EXTRACT: sair pelo portão do térreo com QUALQUER saque — a fuga parcial
@@ -387,6 +390,18 @@ pub(crate) const SIB_GAP_PCT: u32 = 38;      // ~1 sopro em 3 não sai (fora da 
 pub(crate) const HEART_MIN_T: i32 = 4;   // piso: 600/140 → 4 ticks (~0.6 s reais)
 pub(crate) const HEART_MAX_T: i32 = 12;  // teto contínuo: 12 ticks (~1.7 s)
 pub(crate) const HEART_FAR_D: i32 = 22;  // d >= 22: o pulso fica no teto (mapa máximo: 88x48)
+
+// ---- fase 7: o ping do que chia (PLANO.md) ----
+// Carregar o fragmento (ou a coroa) entrega a sua posição EXATA a ela em
+// pulsos: o ping liga no achado, fica fresco PING_LIFE ticks e expira — e o
+// coração acelera junto com o próprio traidor (heart_tick lê PING_L). A
+// coroa pinga no DOBRO da cadência do fragmento: o topo do custo continua
+// sendo ela. O fragmento é o material ERRADO: o ping dele não respeita a
+// sombra (o que chia não se esconde); o da coroa respeita o esconderijo de
+// sempre (imóvel na sombra/escombro = o farol se apaga).
+pub(crate) const PING_EVERY: i32 = 90;       // fragmento: ~12.6 s entre pings
+pub(crate) const PING_EVERY_CROWN: i32 = 45; // coroa: ~6.3 s (o topo do custo)
+pub(crate) const PING_LIFE: i32 = 30;        // a posição fica fresca por ~4.2 s
 
 // duração de um tick na fronteira WASM↔JS: o loop de web/game.js roda a este
 // passo fixo — o sibilo nasce em ms no RT e vira ticks aqui

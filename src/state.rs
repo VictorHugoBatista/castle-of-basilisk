@@ -291,6 +291,12 @@ pub(crate) static mut HEART_T: i32 = 0; // ticks até o próximo pulso; 0 = bate
 pub(crate) static mut R_HEART: u32 = 1; // xorshift PRÓPRIO do pulso: o SEU coração também não
                                         // desgasta o rng do mundo (mesma seção do sibilo)
 
+// ---- fase 7: o ping do que chia (produtor: basilisk.rs · consumidor: JS,
+// evento 38) — o material entrega a SUA posição exata a ela em pulsos ----
+pub(crate) static mut PING_T: i32 = 0; // ticks até o próximo ping (0 = dispara agora)
+pub(crate) static mut PING_L: i32 = 0; // ticks de frescor do ping corrente (posição exata
+                                       // viva); o heart_tick galopa enquanto PING_L > 0
+
 // ---- diff de render: produtor Rust (ui.rs: diff_pass dentro de render()),
 // consumidor JS (pfb_diff_ptr/pfb_diff_ack) — a comparação byte-a-byte que
 // antes vivia em web/game.js nasceu aqui, ao lado do grid que muda ----
@@ -311,7 +317,9 @@ pub(crate) static mut DIFF_DP: u8 = 0xFF;
 // — [8] = CORR (esconderijo de corredor: 0 fora · 1 entrada sem testemunha · 2 entrada vista)
 // — [9] = HB (o dono da caça dela: 0 ladrão · 1 saqueador, o índice em [10]),
 //   [11] = NH_T (o prazo restante da caça de NPC) — fase 4
-pub(crate) static mut AI_DBG: [usize; 12] = [0; 12];
+// — [12] = PING_L (o frescor do ping), [13] = PING_T (ticks até o próximo),
+//   [14]/[15] = LX/LY (a posição que ela recebeu — a prova do tile certo) — fase 7
+pub(crate) static mut AI_DBG: [usize; 16] = [0; 16];
 pub(crate) static mut AI_DBG_FEAR: [usize; 5] = [0; 5]; // [FEAR, nível, n fantasmas, fake B, coroa falsa]
 
 pub(crate) static mut ROOMS: [i32; 64] = [0; 64]; // x0,y0,x1,y1 × 16

@@ -147,9 +147,38 @@ pub(crate) fn pick_loiter_point() {
     }
 }
 
+// ================= fase 7: o ping do que chia =================
+
+// Carregar o fragmento (ou a coroa) entrega a SUA posição exata a ela em
+// pulsos. O ping LIGA no achado (PING_T 0), fica fresco PING_LIFE ticks e
+// expira — a cadência é do material: a coroa pinga no DOBRO do fragmento
+// (o topo do custo). O evento 38 é o chiado do metal para o jogador; o
+// coração acelera no mesmo tick (heart_tick lê PING_L). A ENTREGA da
+// posição é da percepção logo abaixo (`smell`): este relógio só decide
+// QUANDO o material chia e por quanto tempo a posição fica fresca.
+pub(crate) fn ping_tick() {
+    unsafe {
+        if !SHARD && !CROWN {
+            PING_T = 0;
+            PING_L = 0;
+            return;
+        }
+        if PING_L > 0 { PING_L -= 1; }
+        if PING_T > 0 {
+            PING_T -= 1;
+            if PING_T > 0 { return; }
+        }
+        PING_L = PING_LIFE;
+        PING_T = if CROWN { PING_EVERY_CROWN } else { PING_EVERY };
+        HEART_T = 0; // o peito acelera junto com o próprio traidor
+        push_event(EV_PING);
+    }
+}
+
 pub(crate) fn basilisk_turn() {
     unsafe {
         BTICK += 1;
+        ping_tick(); // fase 7: o ping do que chia (antes da percepção: o frescor deste tick conta)
         if RH > 0 { RH -= 1; }
         if EAR_CD > 0 { EAR_CD -= 1; }
         // o prazo da caça de NPC (fase 4): o relógio é do TICK, não do passo
@@ -176,10 +205,14 @@ pub(crate) fn basilisk_turn() {
         // raspa, sem cone, sem vislumbre; só o toque e o barulho entregam.
         let eyes = CORR != 1 && !hidden
             && (d <= 2 || (d <= sr && los(BX, BY, PX, PY) && in_cone(PX, PY)));
-        // o CHEIRO: a coroa denuncia sua posição real (sem precisar de LOS) —
-        // mas não é olho: no corredor escondido ela CAÇA o cheiro até o toque;
-        // o olhar continua morto (o gate da morte usa `eyes`).
-        let smell = CROWN && !hidden;
+        // o CHEIRO: o ping do que chia denuncia sua posição real (sem precisar
+        // de LOS) — mas não é olho: no corredor escondido ela CAÇA o cheiro
+        // até o toque; o olhar continua morto (o gate da morte usa `eyes`).
+        // FASE 7: o cheiro agora vem em PULSOS (PING_L), não contínuo. O
+        // fragmento é o material ERRADO e chia onde está (a sombra não o
+        // cala); a coroa respeita o esconderijo de sempre (imóvel na
+        // sombra/escombro = o farol se apaga e ela persegue onde você ESTAVA)
+        let smell = PING_L > 0 && (SHARD || (CROWN && !hidden));
         let sees = eyes || smell;
         SEEN_LAST = eyes; // o olho deste tick: a prova de entrada do próximo passo
         if sees {
@@ -239,12 +272,12 @@ pub(crate) fn basilisk_turn() {
                         }
                     } else {
                         let at_lk = BX == LX && BY == LY;
-                        // perde a caça: chegou na última posição conhecida e não sente nada
-                        let lost_track = if CROWN {
-                            at_lk && hidden
-                        } else {
-                            at_lk && !sees
-                        };
+                        // perde a caça: chegou na última posição conhecida e não
+                        // sente nada. FASE 7: com o ping, a posição pode
+                        // envelhecer entre os pulsos — a coroa também solta o
+                        // rastro ao chegar (o próximo ping re-acende; a caçada
+                        // é eterna, o GPS é que virou pulso)
+                        let lost_track = at_lk && !sees;
                         if lost_track {
                             BST = B_INVEST;
                             NX = LX;

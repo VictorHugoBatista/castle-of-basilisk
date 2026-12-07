@@ -330,10 +330,12 @@ pub extern "C" fn pfb_debug_dmap_ptr() -> u32 { unsafe { DMAP.as_ptr() as u32 } 
 pub extern "C" fn pfb_debug_body_ptr() -> u32 { unsafe { BODYBUF.as_ptr() as u32 } }
 
 /// [DEBUG] ponteiro para o estado da IA: [ROOMT, RTX, RTY, BST, PLOITER,
-/// LOITER, RH, EAR_CD, CORR, HB, HI, NH_T] — usado pelo smoke/trace para
-/// depurar a mente da besta. CORR: 0 fora de corredor · 1 entrada sem
-/// testemunha (esconderijo) · 2 entrada vista. HB/HI/NH_T (fase 4): o dono
-/// da caça (0 ladrão · 1 saqueador), o NPC caçado e o prazo restante.
+/// LOITER, RH, EAR_CD, CORR, HB, HI, NH_T, PING_L, PING_T, LX, LY] — usado
+/// pelo smoke/trace para depurar a mente da besta. CORR: 0 fora de corredor ·
+/// 1 entrada sem testemunha (esconderijo) · 2 entrada vista. HB/HI/NH_T
+/// (fase 4): o dono da caça (0 ladrão · 1 saqueador), o NPC caçado e o prazo
+/// restante. PING_L/PING_T/LX/LY (fase 7): o frescor do ping do que chia, a
+/// cadência até o próximo e a posição exata que ela recebeu.
 #[no_mangle]
 pub extern "C" fn pfb_debug_ai() -> u32 { unsafe { AI_DBG.as_ptr() as u32 } }
 
@@ -361,21 +363,25 @@ pub extern "C" fn pfb_debug_probe(px: u32, py: u32) -> u32 {
     }
 }
 
-/// [DEBUG] entrega a coroa (dispara a caçada eterna).
+/// [DEBUG] entrega a coroa (dispara a caçada eterna — fase 7: o primeiro
+/// ping da posição exata sai na mão, como no achado real).
 #[no_mangle]
 pub extern "C" fn pfb_debug_give_crown() {
     unsafe {
         CROWN = true;
+        PING_T = 0; // o material chia na mão: o ping liga agora
         push_event(EV_CROWN);
         sync_stats();
     }
 }
 
-/// [DEBUG] entrega o Fragmento Sombrio (liga o pulso do peito).
+/// [DEBUG] entrega o Fragmento Sombrio (liga o pulso do peito — e, na fase
+/// 7, o ping periódico da sua posição para ela; o primeiro sai na mão).
 #[no_mangle]
 pub extern "C" fn pfb_debug_give_shard() {
     unsafe {
         SHARD = true;
+        PING_T = 0; // o material errado chia na mão: o ping liga agora
         push_event(EV_SHARD);
         HEART_T = 0; // o pulso nasce na mão: bate já
         sync_stats();
