@@ -69,6 +69,9 @@ pub(crate) fn place_basilisk() {
         HI = 0;
         HN = 0;
         NH_T = 0;
+        // o congelamento do achado da coroa não atravessa o ANDAR (nem a
+        // run: o loadout/new_game nascem por aqui) — a cabeça nova é livre
+        CFREEZE = 0;
         BTICK = 0;
         LD = 0;
         RH = 0;
