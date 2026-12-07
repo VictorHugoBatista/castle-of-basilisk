@@ -193,6 +193,8 @@ pub(crate) fn reset_run_state(seed: u32) {
         R_SIB = ((seed | 1) ^ 0xA5A5A5A5) | 1; // stream própria do sibilo, derivada da seed
         HEART_T = 0;
         R_HEART = ((seed | 1) ^ 0xB347B347) | 1; // stream própria do pulso, também derivada da seed
+        PING_T = 0; // fase 7: o material recomeça calado (o primeiro ping é do achado)
+        PING_L = 0;
         TH_KIND = 0; // a cabeça recomeça vazia: o jogo novo não herda pensamento
         TH_I = 0;
         TH_P = 0;
@@ -500,6 +502,7 @@ pub(crate) fn game_step(mut input: u32) {
                         MAP[ni] = T_FLOOR;
                         push_event(EV_CROWN);
                         CFREEZE = 15;
+                        PING_T = 0; // fase 7: a coroa chia na mão — o primeiro ping é agora
                     }
                     T_SHARD => {
                         // o FRAGMENTO SOMBRIO: acha-se, leva-se — e o peito
@@ -507,6 +510,7 @@ pub(crate) fn game_step(mut input: u32) {
                         SHARD = true;
                         MAP[ni] = T_FLOOR;
                         push_event(EV_SHARD);
+                        PING_T = 0; // fase 7: o material errado chia na mão — ping agora
                         HEART_T = 0; // o pulso nasce na mão: bate já
                     }
                     T_RELIC => {

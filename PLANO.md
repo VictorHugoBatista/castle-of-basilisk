@@ -280,6 +280,28 @@ o faça (canon: SAQUEADORES.md §3).
 - **Gate**: smoke — ping liga, dura, expira e ela recebe o tile certo;
   coroa idem; sem item nenhum o peito cala (cenário já existente,
   revalidado).
+- Notas do que foi implementado: o `src/ai.rs` do plano não existe — a IA
+  dela mora em `src/basilisk.rs`, e o relógio do ping nasceu lá
+  (`ping_tick`): `PING_T`/`PING_L` em `state.rs`, cadências em `consts.rs`
+  (fragmento 90 ticks · coroa 45 · frescor 30) e o evento 38 (`EV_PING`).
+  A entrega é a percepção de sempre (`smell` exige `PING_L > 0`): o
+  fragmento não respeita a sombra (o material errado chia onde está) e a
+  coroa respeita o esconderijo de sempre. Com o ping, a posição pode
+  envelhecer entre os pulsos — `lost_track` virou `at_lk && !sees` para os
+  dois (a coroa solta o rastro ao chegar e o próximo ping re-acende: a
+  caçada é eterna, o GPS é que virou pulso). O `heart_tick` desce ao piso
+  enquanto o ping está fresco e o disparo zera `HEART_T` (a primeira
+  batida é a do ping). `AI_DBG` cresceu de 12 para 16 u32 (`[12]` PING_L,
+  `[13]` PING_T, `[14]/[15]` LX/LY) para o smoke provar o tile certo.
+  **Rodou**: smoke +2 cenários (o fragmento liga, entrega o tile exato com
+  o jogador imóvel numa sombra, dura, expira e o coração galopa; a coroa
+  pinga no dobro, entrega o tile, re-acende a caçada no ping seguinte e a
+  sombra a cala) e o cenário de silêncio existente revalidado (sem
+  material, sem ping); a régua da cadência do pulso ignora as batidas
+  forçadas do ping. Bench 40 jogos: normal 0/40, mortes 28 → 27
+  {12,9,7} → {13,8,6}, travados 12 → 13, nv2+ 14/40 → 14/40; extrator
+  21/40 → 20/40 extrações, 12 → 12 mortes, travados 7 → 8 (o fragmento
+  cobra no caminho; a fase 8 rebalanceia).
 
 ## fase 8 — balanceamento final e docs
 

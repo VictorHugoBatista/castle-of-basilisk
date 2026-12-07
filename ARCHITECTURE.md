@@ -212,7 +212,9 @@ Layout de memoria:
   os Devotos caminham — o devoto no PAR não toca, o par é silêncio) ·
   `37` EV_SHRIEK (o grito de fuga: o Beira-rio ferido corre r15). Os sons
   da casa são os olhos do ladrão: cada grupo anuncia o que é pelo barulho
-  que faz ao andar.
+  que faz ao andar. `38` EV_PING (fase 7: o ping do que chia — o fragmento
+  ou a coroa entrega a sua posição EXATA a ela; o som é o chiado curto do
+  metal, case 38, e o coração galopa no mesmo tick).
 
 - **Diff de render** (DIFF 227 bytes via `pfb_diff_ptr`): a comparacao
   byte-a-byte `[ch,attr]` do viewport 56x32 nasce no Rust (ui.rs `diff_pass`,
@@ -289,9 +291,12 @@ do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
   OPOSTO do stinger), o `¶` em postura de entrega e A OFERENDA FICA ao
   lado (não morre com ele). Os outros morrem com o baque de sempre
   (EV_NPDIE + ruído).
-- **Telemetria**: `pfb_debug_ai()` agora entrega 12 u32 — `[9]` HB (o dono
-  da caça), `[10]` HI, `[11]` NH_T; o `fear_bench` mede "caça dela apontada
-  para NPC" com isso (o gate do PLANO.md: os ticks têm de subir).
+- **Telemetria**: `pfb_debug_ai()` agora entrega 16 u32 — `[9]` HB (o dono
+  da caça), `[10]` HI, `[11]` NH_T; `[12]` PING_L (o frescor do ping),
+  `[13]` PING_T (ticks até o próximo), `[14]/[15]` LX/LY (a posição exata
+  que ela recebeu — a prova do tile certo da fase 7). O `fear_bench` mede
+  "caça dela apontada para NPC" com isso (o gate do PLANO.md: os ticks têm
+  de subir).
 
 ### 3.1.2. A estante e o loadout (fase 5)
 
@@ -376,6 +381,43 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   o drop canônico (uma Cova que pega o sabre da Guarda passa a bater com
   ele). A lore da fase 6 lê o drop, então o jogador pega o tipo certo; a
   arma de NASCIMENTO do NPC é da régua da fase 8.
+
+### 3.1.4. O ping do que chia (fase 7)
+
+O material errado custa dos dois lados (PLANO.md fase 7): o fragmento já
+pulsava no peito; agora ele também entrega a sua posição a ela — em pings,
+não em GPS contínuo. A coroa, que era um farol contínuo, vira o mesmo pulso,
+com o dobro da cadência: o topo do custo continua sendo ela.
+
+- **O relógio** (`ping_tick`, `src/basilisk.rs` — o `src/ai.rs` do plano não
+  existe; a IA dela mora aqui): `PING_T` conta até o próximo ping e `PING_L`
+  é o frescor do corrente. O ping LIGA no achado (`PING_T = 0` no `T_SHARD`,
+  no `T_CROWN` e nos dev tools) e a cadência é do material: fragmento
+  `PING_EVERY` 90 ticks (~12.6 s), coroa `PING_EVERY_CROWN` 45 (~6.3 s),
+  frescor `PING_LIFE` 30 (~4.2 s) — "por dezenas de ticks". Sem material,
+  `ping_tick` zera os dois e o peito cala.
+- **A entrega** é a percepção de sempre: `smell = PING_L > 0 && (SHARD ||
+  (CROWN && !hidden))` alimenta `sees` e a caça (`LX/LY = PX/PY`). O
+  fragmento é o material ERRADO e chia ONDE ESTÁ — a sombra não o cala; a
+  coroa respeita o esconderijo de sempre (imóvel em sombra/escombro, o farol
+  se apaga e ela persegue onde você ESTAVA). Com o ping, a posição pode
+  envelhecer entre os pulsos: `lost_track` virou `at_lk && !sees` para os
+  dois — a coroa solta o rastro ao chegar e o próximo ping re-acende (a
+  caçada é eterna; o GPS é que virou pulso).
+- **O coração acelera junto** (`heart_tick`, `src/fear.rs`): enquanto
+  `PING_L > 0`, o período desce ao piso (`HEART_MIN_T` 4 ticks) e o disparo
+  do ping zera `HEART_T` — a primeira batida é a do ping. O chiado do metal
+  é o evento 38 (JS); o `STATS[20]` continua sendo o gate do pulso.
+- **Gate**: o smoke prova o ping do fragmento (liga, entrega o tile exato
+  com o jogador imóvel numa sombra, dura, expira, e o coração galopa) e o da
+  coroa (cadência no dobro, tile exato, re-acende a caçada no ping seguinte
+  e a sombra cala); o cenário de silêncio existente revalida "sem material,
+  sem ping". A régua da cadência do pulso ignora as batidas forçadas do ping
+  (só as janelas quietas medem a distância).
+- **Números**: bench 40 jogos antes → depois — normal 0/40 vitórias, 28 →
+  27 mortes {12,9,7} → {13,8,6}, 12 → 13 travados, nv2+ 14/40 → 14/40;
+  extrator 21/40 → 20/40 extrações, 12 → 12 mortes, 7 → 8 travados (o
+  fragmento agora cobra no caminho; a fase 8 rebalanceia).
 
 ### 3.2. Front-end web
 
@@ -662,9 +704,10 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   alcaca (`eyes = false`) — sem raspa, sem vislumbre, sem morte por olhar;
   so o toque (d<=1, sempre) e o barulho entregam. Entrada vista = CORR 2:
   caça normal. Voltar para sala zera (CORR 0). Com a coroa o cheiro segue
-  dando a posicao (`smell` separado do `eyes`): ela CAÇA ate o toque, mas o
-  olhar continua morto — farol, nao raio-X. Andar sem salas registradas
-  (`RN == 0`) nao tem corredor para esconder. Espelho em `AI_DBG[8]`.
+  dando a posicao — em PULSOS (fase 7, `smell` separado do `eyes`): ela
+  CAÇA ate o toque, mas o olhar continua morto — farol, nao raio-X. Andar
+  sem salas registradas (`RN == 0`) nao tem corredor para esconder. Espelho
+  em `AI_DBG[8]`.
 - **Ruido por rota** (`noise`): BFS no mapa real dela ATE a fonte (distancia
   de rota, nao chebyshev); cada porta fechada na linha engole -3 (max 2) e
   escombro engole -3. Ruido ALTO (correr r=15, abrir porta r=13, ou
@@ -929,7 +972,11 @@ Pilares (constantes tunáveis no topo de `src/consts.rs`, prefixo `FEAR_`/`PH_`)
   `rnd`/`rndn` aqui moveria TODA a aleatoriedade do mundo a partir do
   pulso — no gate, a bancada fear_bench desandou de 4/40 para 1/40 de
   vitórias até o remédio (a MESMA stream própria do sibilo) entrar.
-  `STATS[20] = SHARD || CROWN` é o espelho pro HUD/testes.
+  `STATS[20] = SHARD || CROWN` é o espelho pro HUD/testes. **Fase 7**: o
+  pulso galopa enquanto o ping do material está fresco (`PING_L > 0`,
+  `HEART_MIN_T` 4 ticks) — o disparo do ping zera `HEART_T`, então a
+  primeira batida é a do ping; entre os pulsos o coração volta à cadência
+  pela distância (seção 3.1.4).
 
 ### 3.7. A voz do personagem (os pensamentos)
 
@@ -1106,7 +1153,10 @@ Ultima atualizacao: 2026-11-23
   sibilo), portanto e o pior caso do gameplay: se o bot vence, humano vence.
 - **Sombra** (`,`) — tile que esconde: imovel = visao dela 2 tiles; andando = 4;
   no claro = 8. Com a coroa: andar em sombra = farol; imovel em sombra = o
-  basilisco persegue sua ultima posicao conhecida, nao voce.
+  basilisco persegue sua ultima posicao conhecida, nao voce. Na fase 7 o
+  farol virou PING: durante o frescor (`PING_L`) a posicao exata e entregue;
+  entre os pulsos ela caca onde voce estava. O fragmento nao respeita a
+  sombra (o material errado chia onde esta); a coroa respeita (secao 3.1.4).
 - **Falso `B` / coroa-fantasma / fantasma** (`o`): alucinações do medo (seção
   3.6) — rendem apenas no GRID de render; `pfb_debug_fear(f)` injeta medo e
   `pfb_debug_fear_ptr()` publica o espelho `[FEAR, nivel, n fantasmas, fake B,

@@ -988,5 +988,9 @@ pub(crate) fn sync_stats() {
         AI_DBG[9] = HB as usize;   // fase 4: o dono da caça (0 ladrão · 1 saqueador)
         AI_DBG[10] = HI;           // o NPC caçado
         AI_DBG[11] = NH_T.max(0) as usize; // o prazo restante da caça de NPC
+        AI_DBG[12] = PING_L.max(0) as usize; // fase 7: o frescor do ping (0 = expirado)
+        AI_DBG[13] = PING_T.max(0) as usize; // ticks até o próximo ping
+        AI_DBG[14] = LX;           // a posição que ela recebeu (a prova do tile certo)
+        AI_DBG[15] = LY;
     }
 }

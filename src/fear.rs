@@ -142,8 +142,13 @@ pub(crate) fn heart_tick() {
         let span = HEART_MAX_T - HEART_MIN_T;
         // desliza linear entre os pisos e treme miúdo (±1 tick: pulso vivo,
         // não metrônomo) — sorteio na stream PRÓPRIA `rheart`
-        HEART_T = (HEART_MIN_T + (d * span + HEART_FAR_D / 2) / HEART_FAR_D + (rheart() % 3) as i32 - 1)
+        let mut per = (HEART_MIN_T + (d * span + HEART_FAR_D / 2) / HEART_FAR_D + (rheart() % 3) as i32 - 1)
             .clamp(HEART_MIN_T, HEART_MAX_T);
+        // fase 7: durante o ping o coração GALOPA no piso — o material trai e
+        // o corpo sabe; o traidor e o peito batem juntos. O `ping_tick` já
+        // zerou o relógio no disparo, então a primeira batida é a do ping
+        if PING_L > 0 { per = HEART_MIN_T; }
+        HEART_T = per;
         push_event(EV_HEART);
     }
 }

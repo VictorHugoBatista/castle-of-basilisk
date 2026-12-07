@@ -1013,6 +1013,14 @@ function playEvent(ev, pan) {
       blip({ type: 'sawtooth', f0: 1450, f1: 640, dur: 0.24, vol: 0.06, delay: 0.01 });
       break;
     }
+    case 38: { // EV_PING: o material chia — a sua posição exata foi entregue a ela
+      // (fase 7). Curto, frio e metálico: o chiado não é seu, é da peça. O
+      // coração galopa no mesmo tick (o peito acelera junto com o traidor).
+      blip({ type: 'sine', f0: 2480, f1: 1660, dur: 0.1, vol: 0.06 });
+      noiseBurst({ dur: 0.05, vol: 0.035, f: 6400, q: 8, delay: 0.01 });
+      blip({ type: 'triangle', f0: 430, f1: 180, dur: 0.28, vol: 0.035, delay: 0.04 });
+      break;
+    }
   }
 }
 
