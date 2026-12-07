@@ -30,13 +30,13 @@ pub(crate) static mut DEPTH: u8 = 1;
 pub(crate) static mut CROWN: bool = false;
 pub(crate) static mut SHARD: bool = false; // o Fragmento Sombrio: carrega-o e o SEU peito
                                            // pulsa com a distância dela (a coroa também liga)
-pub(crate) static mut BAG: u8 = 0;         // a SACOLA: relíquias comuns carregadas (0..BAG_MAX;
+pub(crate) static mut BAG: u8 = 0;         // a SACOLA: relíquias comuns carregadas (0..BAG_TOTAL;
                                            // cada 2 = passo +1 de raio — o jingle das moedas).
                                            // Morte queima; extração em STATS[22]
 pub(crate) static mut MAX_DEPTH: u8 = 1;   // andar mais FUNDO alcançado na run (em STATS[23]):
                                            // o rastro da descida, queimado na morte como todo
-                                           // o resto — sobe na extração (o título da fase 5
-                                           // lista o saque por andar de origem)
+                                           // o resto — a estante lista o saque por andar de
+                                           // origem na tela de loadout, não o MAX_DEPTH
 pub(crate) static mut BAG_O: [u8; BAG_TOTAL] = [0; BAG_TOTAL]; // o andar de ORIGEM de cada
                                                // relíquia da sacola (1..8; 0 = slot
                                                // vazio; STATS[30..45]) — cada tipo

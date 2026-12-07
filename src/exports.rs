@@ -184,6 +184,12 @@ pub extern "C" fn pfb_menu(input: u32) {
                 IN_UP => { KONSEL = (KONSEL + 7) % 8; render(); }
                 IN_DOWN => { KONSEL = (KONSEL + 1) % 8; render(); }
                 IN_CONFIRM => {
+                    // o salto do segredo nasce com o PRÓPRIO do ladrão: a
+                    // tela de loadout (fase 5) é a única porta que veste a
+                    // estante — escolher um andar não pode herdar a arma de
+                    // uma run morta (a morte queima o loadout)
+                    WPN = W_STILETTO;
+                    ARM = AR_THIEF;
                     jump_floor(KONSEL + 1);
                 }
                 IN_MENU_BACK => { STATE = ST_CONTROLS; render(); }
@@ -204,7 +210,7 @@ pub extern "C" fn pfb_menu(input: u32) {
                     // você decidiu aqui
                     WPN = LO_WPN;
                     ARM = LO_ARM;
-                    loadout_take_cargo();
+                    loadout_take();
                     start_run();
                 }
                 IN_MENU_BACK => { STATE = ST_TITLE; render(); }
@@ -335,12 +341,18 @@ pub extern "C" fn pfb_debug_give_shard() {
     }
 }
 
-/// [DEBUG] enche a sacola direto (clamp em BAG_MAX) — os cenários do smoke
-/// provam o jingle e a sacola cheia sem atravessar o andar inteiro a pé.
+/// [DEBUG] enche a sacola direto (clamp no TETO FÍSICO, BAG_TOTAL) — os
+/// cenários do smoke provam o jingle e a sacola cheia sem atravessar o andar
+/// inteiro a pé. A origem dos slots que nascem aqui é o andar atual (o
+/// absorve da estante não descarta o que o dev tool deu).
 #[no_mangle]
 pub extern "C" fn pfb_debug_bag(n: u32) {
     unsafe {
-        BAG = (n as usize).min(BAG_TOTAL) as u8;
+        let n = (n as usize).min(BAG_TOTAL);
+        BAG = n as u8;
+        for k in 0..n {
+            if BAG_O[k] == 0 { BAG_O[k] = DEPTH; }
+        }
         sync_stats();
     }
 }

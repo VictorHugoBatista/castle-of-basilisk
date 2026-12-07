@@ -60,7 +60,7 @@ zero alocacao se mantem.
    v  keyboard (WASD/setas/ESPACO/ENTER)
 [game.js] --fetch--> [castle_of_basilisk.wasm] --instantiate--> memoria linear
    ^  ^                    |  exports: pfb_init/new_game/step/diff/ack/pop_event/...
-   |  | rAF loop           |  memoria: grid (88x48 MAX x2B, dims por andar) | stats (32B)
+   |  | rAF loop           |  memoria: grid (88x48 MAX x2B, dims por andar) | stats (48B)
    |  +--- tick 140ms ---->|  eventos: ring buffer u32[16]   · diff: bitmap 224B
    |
 [CRT CSS]  <--- canvas --- render diff por celula
@@ -288,20 +288,24 @@ O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
   `localStorage` (`cob_estante`) guardou no boot (`pfb_shelf_set`) e
   persiste o espelho (`pfb_shelf_ptr`) a cada mudança dele: o RT é a
   verdade da SESSÃO, o navegador é a memória entre sessões.
-- **O ciclo**: o confirmar da tela de loadout tira da estante a CARGA
-  escolhida (do andar mais RASO primeiro, determinístico) e crava a origem
-  de cada relíquia em `BAG_O`; a extração e a vitória DEVOLVEM o que estava
-  na sacola (com a origem de cada uma) e a peça de DROP vestida ao sair
-  (`shelf_absorb`) — as relíquias voltam, o desfecho de morte não passa por
-  lá: a carga queimou e a estante amanhece menor. As peças PRÓPRIAS do
-  ladrão (mãos, estilete, roupas de ladrão) nunca moram na estante: ele
-  sempre as tem — por isso a estante de primeira viagem ainda arma.
+- **O ciclo**: o confirmar da tela de loadout tira da estante TUDO que o
+  ladrão vai levar — a arma e a armadura escolhidas e a CARGA de relíquias
+  (do andar mais RASO primeiro, determinístico) — e crava a origem de cada
+  relíquia em `BAG_O`. A extração e a vitória DEVOLVEM o que estava na
+  sacola (com a origem de cada uma) e a peça na mão ao sair — a da estante
+  ou o DROP que ele vestiu no caminho — (`shelf_absorb`). O desfecho de
+  morte não passa por lá: a carga e o loadout queimaram, e a estante
+  amanhece menor (princípio 6: morte queima o loadout da run). As peças
+  PRÓPRIAS do ladrão (mãos, estilete, roupas de ladrão) nunca moram na
+  estante: ele sempre as tem — por isso a estante de primeira viagem ainda
+  arma.
 - **A tela de loadout** (`ST_LOADOUT` 7, `render_loadout`): três campos com
   cursor igual ao da escolha de andar (ARMA · PELE · CARGA), os ciclos
   girando ENTRE as peças disponíveis (o próprio sempre; o que a estante
   fornece quando fornece), uma linha de lore por peça (ITENS.md §2/§3) e a
-  LISTA da estante em duas linhas (por tema com nome e por andar de origem
-  — a pedido do dono, a estante fala SÓ nesta tela: o título ficou limpo).
+  LISTA da estante em até duas linhas por lista — por tema com nome e por
+  andar de origem (a estante cheia não cabe numa linha de 56; a pedido do
+  dono, a estante fala SÓ nesta tela: o título ficou limpo).
   A sacola não carrega mais que a estante
   forneceu — sair pesado é sair barulhento (a régua do PLANO: o jingle das
   moedas nasce no primeiro passo).

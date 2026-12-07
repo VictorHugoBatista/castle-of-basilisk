@@ -3311,7 +3311,25 @@ const loadRow = (r) => { let s = ''; for (let x = 0; x < Wd; x++) { const c = gr
 // peças dela aparecem), ESC volta ao título e ENTER sai com o padrão
 const loadoutMenu = scenario('fase 5: menu do loadout — campos, ciclos da estante, ESC e confirmar', () => {
   w.pfb_init();
-  w.pfb_shelf_set(T_W, T_A, T_R);
+  // a estante CHEIA não pode ser cortada pela linha de 56: 4 tipos com 2
+  // dígitos e 8 andares não cabem numa linha — a tela quebra em duas por
+  // lista (rows 18/19 e 20/21)
+  w.pfb_shelf_set(0b111111, 0b1111, 0xFFFFFFFF);
+  w.pfb_loadout_open(1);
+  const full = loadRow(18).includes('moeda 15') && loadRow(19).includes('osso 45')
+    && loadRow(20).includes('1x15') && loadRow(21).includes('8x15');
+  if (!full) return false;
+  // estante VAZIA: o ciclo da PELE não inventa a couraça — sem peça, o
+  // ciclo volta ao próprio (o bug: 3 passos de 0 paravam no id 3 e o
+  // confirmar vestia uma armadura que a estante não tinha)
+  w.pfb_shelf_set(0, 0, 0);
+  w.pfb_loadout_open(2);
+  w.pfb_menu(LMENU.down); // campo PELE
+  for (let k = 0; k < 4; k++) w.pfb_menu(LMENU.right);
+  if (!loadRow(13).includes('ROUPAS DE LADRAO')) return false;
+  w.pfb_menu(LMENU.ok);
+  if (stats[0] !== 1 || stats[26] !== 0) return false;
+  w.pfb_shelf_set(T_W, T_A, T_R); // a estante de teste do menu (re-renderiza)
   w.pfb_loadout_open(1234);
   if (stats[0] !== 7) return false;
   const base = loadRow(10).includes('ESTILETE') && loadRow(13).includes('ROUPAS DE LADRAO')
@@ -3325,6 +3343,12 @@ const loadoutMenu = scenario('fase 5: menu do loadout — campos, ciclos da esta
   w.pfb_menu(LMENU.back);
   const esc = stats[0] === 0;
   if (!(base && f1 && f2 && esc)) return false;
+  // o LIMITE DE CARGA da tela: a estante só empresta 4 — 5 direitas param
+  // em 4 (a régua "não carrega mais que a estante forneceu")
+  w.pfb_loadout_open(1234);
+  w.pfb_menu(LMENU.down); w.pfb_menu(LMENU.down);
+  for (let k = 0; k < 5; k++) w.pfb_menu(LMENU.right);
+  if (grid[(16 * Wd + 18) * 2] !== 0x34) return false; // '4'
   // de novo: 1 direita leva o estilete ao SABRE (o ciclo pula o que a
   // estante não fornece) e o confirmar nasce na run com ele na mão
   w.pfb_loadout_open(1234);
@@ -3335,7 +3359,8 @@ const loadoutMenu = scenario('fase 5: menu do loadout — campos, ciclos da esta
 });
 
 // 5b. a run nasce com o loadout escolhido e a CARGA da estante na sacola —
-// com a ORIGEM de cada relíquia cravada (a rasa primeiro) e a estante menor
+// com a ORIGEM de cada relíquia cravada (a rasa primeiro) e a estante
+// MENOR enquanto o loadout está na mão; sair vivo devolve tudo ao lugar
 const loadoutRun = scenario('fase 5: a run nasce com o loadout da estante e a carga com origem cravada', () => {
   w.pfb_init();
   w.pfb_shelf_set(T_W, T_A, T_R);
@@ -3351,14 +3376,29 @@ const loadoutRun = scenario('fase 5: a run nasce com o loadout da estante e a ca
   if (stats[0] !== 1) return false;
   const okLoad = stats[25] === 4 && stats[26] === 3 && stats[22] === 2
     && stats[30] === 1 && stats[31] === 4; // andar 1 primeiro, o 4 depois
-  const s = shv();
-  const okShelf = s[8] === 0 && s[11] === 1 && s[13] === 1; // 1,4,6 → 0,1,1
-  return okLoad && okShelf;
+  let s = shv();
+  // o loadout SAIU da estante: sabre(4) e couraça(3) não estão mais lá;
+  // as relíquias 1,4,6 → 0,1,1 (a carga foi entregue)
+  const okShelf = s[8] === 0 && s[11] === 1 && s[13] === 1
+    && (s[0] & (1 << 4)) === 0 && (s[4] & (1 << 3)) === 0;
+  if (!(okLoad && okShelf)) return false;
+  // --- o portão do térreo devolve o loadout e a carga à estante: tudo
+  // volta com a MESMA origem, como se a run nunca tivesse saído dela
+  const gate = findTile(0x3C);
+  const gn = gate >= 0 ? walkNeighbor(gate) : null;
+  if (!gn) return false;
+  keepAwayFrom(gate);
+  place(gn.x, gn.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate)); pump();
+  if (stats[0] !== 6) return false;
+  s = shv();
+  return s[0] === T_W && s[4] === T_A && s[8] === 1 && s[11] === 2 && s[13] === 1;
 });
 
 // 5c. o ciclo: extração enche a estante (relíquia COM origem e a peça de
-// drop vestida ao sair), a morte queima a carga e a estante sobrevive a ela
-const estanteCiclo = scenario('fase 5: extração enche a estante, morte queima a carga e ela sobrevive', () => {
+// drop vestida ao sair), a morte queima a carga E o loadout e a estante
+// sobrevive a ela
+const estanteCiclo = scenario('fase 5: extração enche a estante, morte queima a carga e o loadout', () => {
   w.pfb_init();
   w.pfb_shelf_set(0, 0, 0); // estante vazia: só o próprio ladrão
   // --- extração: pega um ¢ de verdade (a origem crava), veste o drop
@@ -3387,28 +3427,39 @@ const estanteCiclo = scenario('fase 5: extração enche a estante, morte queima 
   let s = shv();
   const grew = s[9] === 1 && s[0] === 16 && s[4] === 2; // ¢ do andar 2 · sabre · manto
   if (!grew) return false;
-  // --- morte com carga da estante: ela foi entregue, o ladrão morreu —
-  // queima: nada volta, a estante amanhece menor no próximo destino
+  // --- morte com CARGA e LOADOUT da estante: os dois saíram da estante,
+  // o ladrão morreu — queima (princípio 6): nada volta, nem as relíquias
+  // nem o sabre/manto que ele levou; a estante amanhece menor
   w.pfb_init();
-  w.pfb_shelf_set(0, 0, 3 | (1 << 4)); // andar 1 ×3 · andar 2 ×1
+  w.pfb_shelf_set(T_W, T_A, 3 | (1 << 4)); // sabre+clava · manto+couraça · andar 1 ×3 · andar 2 ×1
   w.pfb_loadout_open(4321);
-  w.pfb_menu(LMENU.down); w.pfb_menu(LMENU.down); // campo CARGA
-  w.pfb_menu(LMENU.right); w.pfb_menu(LMENU.right); // 2 relíquias
+  w.pfb_menu(LMENU.right); // arma: estilete → sabre
+  w.pfb_menu(LMENU.down); w.pfb_menu(LMENU.right); // pele: roupas → manto
+  w.pfb_menu(LMENU.down); w.pfb_menu(LMENU.right); w.pfb_menu(LMENU.right); // carga: 2
   w.pfb_menu(LMENU.ok);
-  if (stats[0] !== 1 || stats[22] !== 2) return false;
+  if (stats[0] !== 1 || stats[22] !== 2 || stats[25] !== 4 || stats[26] !== 1) return false;
+  s = shv();
+  const gearTaken = (s[0] & (1 << 4)) === 0 && (s[0] & (1 << 5)) !== 0 // o sabre saiu, a clava ficou
+    && (s[4] & (1 << 1)) === 0 && (s[4] & (1 << 3)) !== 0;            // o manto saiu, a couraça ficou
+  if (!gearTaken) return false;
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
   const c = findCell((p) => (p & 1) && ((p >> 2) === 1));
   if (!c) return false;
   place(c.x, c.y);
   w.pfb_step(0); pump();
-  if (stats[0] !== 2) return false; // morreu com a sacola cheia da estante
+  if (stats[0] !== 2) return false; // morreu com a sacola e o loadout da estante
   s = shv();
-  const burned = s[8] === 1 && s[9] === 1; // a carga queimou: andar 1 ficou com 1, o andar 2 nunca voltou
+  // a carga queimou (andar 1 ficou com 1, o andar 2 nunca voltou) e o
+  // loadout queimou junto (sabre/manto não voltam; o que ficou fica)
+  const burned = s[8] === 1 && s[9] === 1
+    && (s[0] & (1 << 4)) === 0 && (s[0] & (1 << 5)) !== 0
+    && (s[4] & (1 << 1)) === 0 && (s[4] & (1 << 3)) !== 0;
+  if (!burned) return false;
   // --- e a estante sobrevive à morte: nova run vê ela INTEIRA
   w.pfb_loadout_open(999);
   if (stats[0] !== 7) return false;
   s = shv();
-  return burned && s[8] === 1 && s[9] === 1;
+  return s[8] === 1 && s[9] === 1;
 });
 
 const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo].every(Boolean);

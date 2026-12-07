@@ -216,13 +216,16 @@ pub(crate) fn start_run() {
     }
 }
 
-// o CARGO da estante: o CONFIRMAR da tela de loadout tira da estante a
-// carga escolhida (a sacola não carrega mais que ela forneceu) e crava a
-// origem de cada relíquia — do andar MAIS RASO primeiro (o mais antigo sai
-// primeiro; determinístico e sem sorteio). A RELÍQUIA da estante que morre
-// na run QUEIMA (morte queima o que estava em cima); a que sobrevive volta
-// na extração, com a MESMA origem.
-pub(crate) fn loadout_take_cargo() {
+// o LOADOUT da estante: o CONFIRMAR da tela tira da estante TUDO que o
+// ladrão vai levar — a arma e a armadura escolhidas e a CARGA de relíquias
+// (a sacola não carrega mais que ela forneceu) — e crava a origem de cada
+// relíquia, do andar MAIS RASO primeiro (o mais antigo sai primeiro;
+// determinístico e sem sorteio). É o que faz a morte queimar o loadout:
+// a peça que saiu da estante e não voltou na extração/vitória está
+// PERDIDA (princípio 6). As próprias do ladrão (mãos, estilete, roupas)
+// nunca saem: ele sempre as tem, e é por isso que a estante vazia ainda
+// arma.
+pub(crate) fn loadout_take() {
     unsafe {
         let mut want = LO_BAG as usize;
         BAG = 0;
@@ -236,14 +239,19 @@ pub(crate) fn loadout_take_cargo() {
                 want -= 1;
             }
         }
+        // a peça da estante sai junto com a carga (bit 0/1 e bit 0 são o
+        // próprio ladrão: não moram na estante)
+        if LO_WPN >= 2 { shelf_wmask_set(shelf_wmask() & !(1u32 << LO_WPN)); }
+        if LO_ARM >= 1 { shelf_amask_set(shelf_amask() & !(1u32 << LO_ARM)); }
     }
 }
 
 // o ABSORVE da estante: o desfecho do ladrão que SOBREVIVEU. O que estava
-// na sacola volta com a ORIGEM de cada relíquia; a arma/armadura de DROP
-// vestida ao sair entra como peça que a estante fornece (os próprios do
-// ladrão — mãos, estilete, roupas — não moram na estante: o ladrão sempre
-// os tem). A MORTE não chama: queima tudo que estava em cima.
+// na sacola volta com a ORIGEM de cada relíquia; a arma/armadura na mão ao
+// sair — a peça da estante que saiu com ele ou o DROP que ele vestiu no
+// caminho — entra como peça que a estante fornece (os próprios do ladrão
+// — mãos, estilete, roupas — não moram na estante: o ladrão sempre os
+// tem). A MORTE não chama: o loadout que estava em cima queima.
 pub(crate) fn shelf_absorb() {
     unsafe {
         for k in 0..BAG as usize {
@@ -277,7 +285,10 @@ pub(crate) fn loadout_cycle(dir: i32) {
             1 => {
                 let m = shelf_amask();
                 let mut id = LO_ARM as i32;
-                for _ in 0..3 {
+                // 4 passos: 0..3 e VOLTA ao próprio — sem isso, a estante
+                // de armadura vazia (m = 0) parava na couraça (id 3) e o
+                // confirmar vestia uma peça que a estante não tem
+                for _ in 0..4 {
                     id = (id + dir + 4) % 4;
                     if id == 0 || (m & (1u32 << id)) != 0 { break; }
                 }

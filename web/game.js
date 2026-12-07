@@ -1045,15 +1045,25 @@ function saveEstante() {
 }
 loadEstante(); // a estante amanhece com o que as runs de antes deixaram
 
+// a ESTANTE acabou de abrir: o ENTER que abriu a tela (ou o repeat dele)
+// não pode confirmar o loadout sem o jogador ver a estante — a tecla tem
+// que ser SOLTA antes do próximo confirmar
+let loadoutWaitRelease = false;
+
 function openLoadout() {
   held.clear();
   runHeld.clear();
+  loadoutWaitRelease = true; // soltar o ENTER que abriu a estante
   w.pfb_loadout_open((Date.now() & 0x7fffffff) | 1); // deterministic xorshift32 seed
 }
 
 function menuStep(e) {
   const code = MENU_CODES[e.code];
   if (code === undefined) return false;
+  if (stats[0] === 7 && code === 16 && loadoutWaitRelease) {
+    e.preventDefault();
+    return true; // o ENTER de abertura não escolhe: solte e aperte de novo
+  }
   w.pfb_menu(code);
   if (stats[13] === 1) openLoadout(); // menu confirmou "Iniciar": a estante arma o ladrão antes
   forceRedraw();
@@ -1155,6 +1165,8 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('pointerdown', wakeAudio); // o clique que foca a página também acorda o castelo
 window.addEventListener('keyup', (e) => {
+  // soltar o confirmar libera o ENTER da estante (o de abertura não escolhe)
+  if (e.code === 'Enter' || e.code === 'Space') loadoutWaitRelease = false;
   const bit = KEYMAP[e.code];
   if (bit !== undefined) { held.delete(bit); return; }
   if (e.code === 'Space') held.delete(IN_WAIT);
@@ -1959,7 +1971,7 @@ function drawHUD() {
   const boxes = hudBoxes();
   if (boxes.length) {
     const n = boxes.length;
-    const ix = pw - 18; // o quadro encosta na borda direita com folga de 5
+    const ix = hx + pw - 17; // o quadro (12px) encosta na borda direita com folga de 5
     // a coluna CENTRALIZA na altura da placa (5 quadros não cabem nas 57
     // de sempre — a placa cresce no hudH e os quadros respiram no meio)
     const iy0 = hy + Math.max(5, (hh - (n * 15 - 2)) / 2);
@@ -2087,9 +2099,13 @@ function frame(nowMs) {
   }
   // a estante fala com o navegador: o RT é a verdade da sessão (o confirmar
   // do loadout CONSOME o que saiu dela, o desfecho sobrevivido DEVOLVE) —
-  // o espelho vai para o localStorage nas transições onde ele mudou
-  if (st !== lastState && (st === 1 || st === 3 || st === 6)) safe(saveEstante, 'estante');
-  lastState = stats[0];
+  // o espelho vai para o localStorage nas transições onde ele mudou. O
+  // estado lido é o do FIM do frame: a extração/vitória nasce DENTRO do
+  // passo (no topo do frame ainda é 1) e o absorve tem que persistir JÁ
+  // neste frame — senão recarregar na tela do desfecho perde o saque
+  const stEnd = stats[0];
+  if (stEnd !== lastState && (stEnd === 1 || stEnd === 3 || stEnd === 6)) safe(saveEstante, 'estante');
+  lastState = stEnd;
 
   safe(() => render(nowMs), 'render');
   safe(() => fearScreen(nowMs), 'tremor do medo');
