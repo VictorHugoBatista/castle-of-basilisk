@@ -3,11 +3,11 @@
 > **Documento interno.** Vive em `worldbuilding/SAQUEADORES.md` — o mapa da
 > pasta é o índice em `worldbuilding/README.md`. Nada aqui aparece
 > integralmente ao jogador: é a verdade inteira que os autores conhecem,
-> para que o jogo possa MENTIR melhor. Status: **pendente** — canon de
-> estória amarrado a implementação futura; o plano mecânico que o realiza
-> é o [`PLANO.md`](../PLANO.md) (na raiz), e o canon geral segue o
-> `LORE.md` (regras de tela: §9). Se o jogo vier a contradizer algo aqui,
-> o jogo vence e este documento é alterado no mesmo commit.
+> para que o jogo possa MENTIR melhor. Status: **canon** — as telas e a
+> mecânica dos quatro grupos rodam (fases 3–8 do [`PLANO.md`](../PLANO.md),
+> na raiz), e o canon geral segue o `LORE.md` (regras de tela: §9). Se o
+> jogo vier a contradizer algo aqui, o jogo vence e este documento é
+> alterado no mesmo commit.
 
 ---
 
@@ -34,7 +34,7 @@ o que querem e como morrem.
 | Os Cova | `c` | 2–3 | neutra até agravada | pá, manto |
 | A Guarda Afogada | `g` | 4–5 | alta sempre | sabre, couraça |
 | Os Devotos | `d` | 6–8 | de fé: não caçam, não saqueiam (reagem como corpo a quem tocar a fé) | foice, túnica |
-| Os Beira-rio | `r` | 1–8 | dinâmica pelo que o ladrão carrega | clava |
+| Os Beira-rio | `r` | 1–8 | dinâmica pelo que o ladrão carrega | clava, roupas gastas |
 
 Hostilidades cruzadas (o ecossistema por trás): a Guarda prende ou mata
 qualquer forasteiro, Cova incluído; os Cova saqueiam drop alheio — de
@@ -42,9 +42,13 @@ Guarda, de Beira-rio e de ladrão; os Devotos ignoram todos os grupos e
 são ignorados por todos — não caçam o ladrão e não saqueiam; a única
 coisa que os tira do peregrinar é alguém tocando a fé: golpe num
 devoto ou mão na oferenda, e a procissão inteira responde como corpo.
-Os Beira-rio evitam a Guarda, disputam drop com Cova e disputam
-*relíquia* com o ladrão (não têm armadura que valha drop: a clava é o
-que deixam). Grupos brigam entre si — e toda briga é ruído alto.
+Os Beira-rio evitam a Guarda e leem o que o ladrão carrega: de mãos
+vazias são colegas; com três relíquias em cima, caçadores — não pegam a
+relíquia do chão, mas a carga em cima do ladrão é o crime que se cobre.
+Não disputam drop (quem saqueia é a Cova), e não têm armadura de guerra:
+o corpo entrega a clava e as roupas gastas que ele vestia. A Guarda dá em
+quem encontra, e toda briga é ruído alto; os outros grupos não iniciam
+briga entre si.
 
 ### os Cova (`c`, andares 2–3)
 
@@ -130,16 +134,17 @@ O **assentamento** — a morte de um Devoto — é a cena mais silenciosa do
 jogo: nenhum grito, um fôlego longo e um tom baixo que resolve
 (evento de som próprio, o oposto do stinger), e um `¶` novo em postura
 de quem se abaixou sozinho, a oferenda ao lado. Se ela alcança a
-procissão inteira, o sino vai morrendo de longe para perto e o rastro
-de `¶` com sinos mudos é a ilustração do que eles acreditavam: virou
-verdade, só não do jeito que imaginavam. A fé deles lê o acervo como
-promessa (`LORE.md` lacuna 8: ela não come — LEVA —; os Devotos leem o
-levar como coroar, a beira lê como despacho; nenhuma leitura fecha).
+procissão inteira, os sinos calam um a um — o rastro de `¶` com sinos
+mudos é a ilustração do que eles acreditavam: virou verdade, só não do
+jeito que imaginavam. A fé deles lê o acervo como promessa (`LORE.md`
+lacuna 8: ela não come — LEVA —; os Devotos leem o levar como coroar, a
+beira lê como despacho; nenhuma leitura fecha).
 
 NPC morto por ela vira `¶` do acervo com o attr do grupo, e o que
-carregava cai ao lado — **relíquias comuns, jamais as raras**: as raras
-nascem no mapa, não em corpos (o loot mais barato do jogo não pode
-matar a decisão de lutar, que já é a pior decisão possível).
+carregava cai ao lado — a arma na morte, a armadura quando o corpo é
+saqueado; **relíquias comuns, jamais as raras**: as raras nascem no
+mapa, não em corpos (o loot mais barato do jogo não pode matar a
+decisão de lutar, que já é a pior decisão possível).
 
 ## 4. em tela (como cada grupo chega ao jogador)
 
@@ -154,29 +159,35 @@ matar a decisão de lutar, que já é a pior decisão possível).
 - **Sons por grupo**: a pá na terra dos Cova; a passada pesada da
   couraça; o sino da procissão (que cessa — e o cessar é o evento); o
   grito r15 dos Beira-rio.
-- **O nome na tela**: o jogo não nomeia grupo nenhum na UI — o nome
-  vive no códice (fase 6 do plano), conquistado por primeira vista e
-  primeira lore lida.
+- **O nome na tela**: não há página de grupo no códice — o que o códice
+  guarda são relíquias, armas e armaduras. O nome do grupo aparece só como
+  POSSE nas peças ("pa dos cova", "sabre da guarda", "foice dos devotos",
+  "clava dos beira-rio") e como ofício na voz da cabeça na primeira vista
+  ("coveiros. com pás."); o nome de grupo, em si, é do autor, não da tela.
 
 ## 5. pílulas candidatas (o loot que conta história)
 
 Seguem a regra de sempre (`LORE.md` §7): pílula confirma **imagem**,
-jamais mecanismo — e nenhuma entrega resposta que lacuna reserva.
+jamais mecanismo — e nenhuma entrega resposta que lacuna reserva. Três
+entraram no jogo como relíquias (as raras que nascem 1–2 por run nos
+andares que a seed sorteia, e a comum de cada andar):
 
-1. **Pá quebrada no corredor do altar (andar 8), ao lado de riscos de
-   unha para baixo:** o instrumento chegou mais fundo que nenhum
-   olho. O dono dela: o saqueador que quase conseguiu — a pá parou
-   onde ele parou, e não há corpo em lugar nenhum.
-2. **Moedas velhas espalhadas nos salões, cunhadas com um perfil que
+1. **A pá quebrada (uma das raras), ao lado de riscos de unha para
+   baixo:** o instrumento chegou mais fundo que nenhum olho. O dono
+   dela: o saqueador que quase conseguiu — a pá parou onde ele parou, e
+   não há corpo em lugar nenhum.
+2. **A moeda velha (a comum do tema do andar — moeda no 1, insígnia no
+   2–3, cunha no 4–5, botão no 6–8), cunhada com um perfil que
    não existe em livro nenhum:** o mesmo adiantado do ladrão — pago a
    quem desceu antes e nunca voltou para gastar. (Não fecha a lacuna
    9: quem pagou, o jogo nunca diz.)
 3. **Sino de procissão sem badalo, pendurado numa beira de canal:** a
-   marca do silêncio — quem o pendurou quis que ele não soasse mais,
-   e não há leitura que diga por quê.
-4. **Rota riscada na parede de uma cela aberta, cortada por cima por
-   outro risco mais recente:** o caderno da ladrã não é a única rota
-   escrita — e rotas concorrentes se riscam.
+   marca do silêncio — quem o pendurou quis que ele não soasse mais, e
+   não há leitura que diga por quê.
+
+A quarta candidata (a rota riscada na parede de uma cela, cortada por
+outro risco) não entrou no jogo: fica como ideia para quando a geração
+souber escrever em parede sem inventar mecânica.
 
 ## 6. o que este documento não fecha
 

@@ -4,7 +4,7 @@
 > branch própria, smoke verde e PR (AGENTS.md vale integralmente). A lore
 > do universo novo é canon em
 > [`worldbuilding/SAQUEADORES.md`](worldbuilding/SAQUEADORES.md)
-> (status: pendente) — nada entra em tela contra o tabu de `LORE.md` §9.
+> (status: canon) — nada entra em tela contra o tabu de `LORE.md` §9.
 >
 > Status: plano aprovado em discussão. Os números abaixo são **alvos de
 > balanceamento** até a fase 8 revisá-los com bench — e os cenários de
@@ -38,7 +38,9 @@
 - **Ruído**: passo claro r5 · sombra r3 · porta r12 · corrida r15 (os
   valores existentes não mudam). Golpes: r6–r14 conforme arma.
 - **Armas**: dano 1 (comum) / 2 (boa); alcance 1, sabre 2. Estilete:
-  golpe nas costas/dormindo mata de uma vez, com ruído de passo.
+  golpe nas costas mata de uma vez, com ruído de passo (o "dormindo" da
+  régua espera um estado de descanso que nenhum grupo tem — só as costas
+  existem hoje).
 - **Armaduras**: absorção 0/1/2 — a couraça (2) paga passos +1 de raio;
   a túnica é armadura SOCIAL (os Devotos te lerem como irmão; ela mata
   com ela vestida igual).
@@ -316,6 +318,39 @@ o faça (canon: SAQUEADORES.md §3).
   `pendente` para `canon` quando a última tela dele existir.
 - **Done when**: smoke verde inteiro, bench com números no PR, canon
   sem contradição em tela.
+
+- Notas do que foi implementado: o bench ganhou os 5 modos (`normal`,
+  `extrator`, `cacado`, `briga`, `exame`) — o `briga` monta a Guarda x Cova
+  no salão mais aberto e mede o susto e a chegada dela; o `exame` pisa a
+  rara a 6–10 de rota e lê com o mundo vivo; o `cacado` golpeia todo NPC
+  encostado em vez de desviar. O ruído de passo foi acertado na régua: a
+  sombra engole o eco (`SHADOW_NOISE` r3) e a porta virou r12 (era 13).
+  O loadout de NASCIMENTO do NPC virou o canon (`drop_wpn`: Guarda sabre,
+  Devoto foice) — a dívida da fase 6; o sabre de alcance 2 derrubava o
+  playthrough do bot e o reequilíbrio foi o **leash da Guarda 10 → 6**
+  (`GUARD_LEASH`: a leva de plantão não persegue além do posto). O corpo
+  do Beira-rio continua entregando as roupas gastas (o `AR_THIEF`): é o
+  caminho natural da lore 15 ("roupas de ladrão") e o canon foi acertado a
+  isso — "não têm armadura de guerra: o corpo entrega a clava e as roupas
+  gastas que ele vestia". O `corpse_spawn` grava o registro e o passo passou
+  a sacar pelo `corpse_loot` no `game_step` (o `¶` era só overlay e pisar num
+  corpo morto não largava armadura nenhuma — em chão nenhum; o cenário do
+  estilete agora pisa o ¶, prova a armadura ao lado, a segunda pisada sem
+  nada e a lore 15 abrindo na peça). Bench 40 jogos,
+  antes → depois: normal
+  0/40, mortes 27 → 28 {13,8,6}→{13,7,8}, travados 13 → 12, nv2+ 14/40 →
+  13/40; extrator 20/40 → 22/40 extrações, 12 → 12 mortes {7,5}→{5,7};
+  `cacado` 23/40 e 11 mortes {4,7} — a régua "lutar custa mais" NÃO se
+  confirma (o lutador escapa mais e morre um a menos): fica para o ajuste
+  fino; `briga` ela escolhe o brigão em 26/40, chega em 21/40, chegada
+  mediana 16 ticks, pico mediano 98 (régua do susto e da janela 10–40
+  confirmada); `exame` abre 40/40, lê tudo em 32/40, 8 mortes. Smoke +2
+  cenários (`passoNaSombra`, `nascimentoCanon`). **SAQUEADORES.md** virou
+  canon com o texto acertado ao que roda (os cinco pontos que o
+  contradiziam: o códice não tem página de grupo, o Beira-rio não disputa
+  drop, só a Guarda inicia briga, o sino CALA em vez de morrer de longe
+  para perto, e as pílulas 1/2/3 ganharam a forma que o jogo entrega — a 4
+  não entrou no jogo).
 
 ---
 

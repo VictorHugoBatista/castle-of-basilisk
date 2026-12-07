@@ -103,15 +103,12 @@ pub(crate) fn npc_spawn(g: u8, x: usize, y: usize) -> Option<usize> {
         NPCS[base + 7] = 0;                              // cooldown do golpe
         NPCS[base + 8] = NT_NONE;
         NPCS[base + 9] = 0;
-        // TODO(fase 8): o loadout INICIAL do NPC ainda usa a ordem antiga
-        // (Guarda foice · Devoto sabre). O DROP já é o canon (pá/sabre/
-        // foice/clava — ITENS §2) e a armadura também; trocar a arma do
-        // spawn agora derruba o playthrough do bot (o sabre de alcance 2
-        // e dano 2 na Guarda é o muro que a fase 8 reequilibra). A lore da
-        // fase 6 lê o DROP, então o jogador pega o tipo certo.
-        NPCS[base + 12] = g + 2;
-        NPCS[base + 13] = drop_arm(g); // a armadura já segue o canon
-                                       // (Guarda couraça · Devoto túnica)
+        // o loadout de NASCIMENTO segue o canon (fase 8): a Guarda nasce de
+        // sabre (alcance 2) e o Devoto de foice (cooldown 1) — o DROP já era
+        // esta tabela (drop_wpn/drop_arm, ITENS §2/§3). O g+2 antigo dava a
+        // arma trocada e a dívida foi paga com bench (ver PLANO fase 8).
+        NPCS[base + 12] = drop_wpn(g);
+        NPCS[base + 13] = drop_arm(g); // a armadura também segue o canon
         NPCS[base + 15] = npc_roll(&mut R_NPC) as u8 & 1; // fase de cadência (duplas andam de prova)
         NPCS[base + 18] = x as u8; // de onde veio: o próprio tile de nascimento
         NPCS[base + 19] = y as u8; // (a fila da procissão lê ISTO no primeiro passo do líder)
@@ -550,7 +547,7 @@ pub(crate) fn drop_arm(g: u8) -> u8 {
         0 => 1,  // Cova: manto
         1 => 3,  // Guarda: couraça afogada
         2 => 2,  // Devoto: túnica
-        _ => AR_THIEF, // Beira-rio não tem armadura que valha
+        _ => AR_THIEF, // Beira-rio: os trapos (a peça-base — e o caminho da lore 15)
     }
 }
 // o caminho de volta: arma/armadura na mão → o grupo que o tile conta
@@ -564,6 +561,9 @@ pub(crate) fn arm_group(a: u8) -> u8 {
 // o CORPO saqueável UMA vez
 fn corpse_spawn(x: usize, y: usize, g: u8) {
     unsafe {
+        // o corpo é REGISTRO + overlay (o render desenha o ¶ de CORPSES):
+        // o MAP não muda, então a sombra/o item/qualquer chão do tile
+        // continuam valendo. O passo sacia pelo `corpse_loot` (flow.rs)
         for i in 0..NC_MAX {
             if CORPSES[nc(i)] == 0 {
                 CORPSES[nc(i)] = 1;
@@ -589,7 +589,10 @@ pub(crate) fn corpse_at(x: usize, y: usize) -> Option<usize> {
 }
 
 // SAQUEAR O CORPO (pisar no ¶ pela primeira vez): a armadura que vestia
-// cai ao lado e o corpo vira decoração do acervo (nunca mais saqueável)
+// cai ao lado e o corpo vira decoração do acervo (nunca mais saqueável).
+// O Beira-rio cai no AR_THIEF (não tem armadura de guerra): o corpo entrega
+// as roupas gastas — a MESMA peça-base do ladrão, que também é o único
+// caminho natural para a lore 15 ("roupas de ladrão")
 pub(crate) fn corpse_loot(x: usize, y: usize) {
     if let Some(i) = corpse_at(x, y) {
         unsafe {
@@ -1262,11 +1265,14 @@ pub(crate) fn npc_die(i: usize) {
         if NPCS[base] != 1 { return; }
         let g = NPCS[base + 1];
         let (x, y) = (npc_x(i), npc_y(i));
-        // a oferenda morre com o devoto (canon ITENS.md §7)
+        // a oferenda morre com o devoto (canon ITENS.md §7). O off é
+        // x | y<<8 (0 = sem): desempacota nas DUAS coordenadas antes do
+        // índice — o byte cru nunca é índice de MAP
         let off = (NPCS[base + 20] as usize) | ((NPCS[base + 21] as usize) << 8);
-        if g == G_DEVOTO && off != 0xFFFF {
-            let oi = off.min(N_MAX - 1);
-            if MAP[oi] == T_OFFER { MAP[oi] = T_FLOOR; }
+        if g == G_DEVOTO && off != 0 {
+            let ox = (off & 0xFF) as usize;
+            let oy = ((off >> 8) & 0xFF) as usize;
+            if ox < W() && oy < H() && MAP[idx(ox, oy)] == T_OFFER { MAP[idx(ox, oy)] = T_FLOOR; }
         }
         NPCS[base] = 0;
         corpse_spawn(x, y, g);

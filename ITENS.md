@@ -42,9 +42,9 @@ Cooldown padrão 2 ticks. HP do alvo: 3.
 
 | arma | dano | alcance | ruído do golpe | especial | origem | lore de tela (primeira vez) |
 |---|---|---|---|---|---|---|
-| Estilete de ladrão | 1 | 1 | r6 | golpe nas costas/dormindo mata de uma vez, com ruído de passo | loadout inicial | `feito para o que nao se conta.` |
+| Estilete de ladrão | 1 | 1 | r6 | golpe nas costas mata de uma vez (ruído de passo; "dormindo" espera um estado de descanso que nenhum grupo tem) | loadout inicial | `feito para o que nao se conta.` |
 | Mãos | 1 | 1 | r0 (só o passo) | sempre disponível | — | `o que sobra quando tudo falta.` |
-| Pá dos Cova | 2 | 1 | r12 | empurra `¥`/`¶` do caminho | drop dos Cova | `pa de cova. cava. corta. empurra o osso.` |
+| Pá dos Cova | 2 | 1 | r12 | empurra o osso do acervo (`¥`/`¶`) do caminho | drop dos Cova | `pa de cova. cava. corta. empurra o osso.` |
 | Foice dos Devotos | 1 | 1 | r8 | cooldown 1 tick (golpe rápido) | drop dos Devotos | `foice de procissao. colhe o que nao e trigo.` |
 | Sabre da Guarda Afogada | 2 | **2** | r10 | o único de alcance 2 | drop da Guarda | `sabre de guarda. alcance de quem nao chega perto.` |
 | Clava dos Beira-rio | 2 | 1 | r14 | alvo atordoado +2 ticks | drop dos Beira-rio | `clava de beira. o atordoado para dois passos.` |
@@ -60,7 +60,7 @@ da peça equipada fica na placa do HUD (fase 6).
 
 | peça | absorção | custo | origem | lore de tela (primeira vez) |
 |---|---|---|---|---|
-| Roupas de ladrão | 0 | nenhum | loadout inicial | `roupa de ladrao. seca. silenciosa.` |
+| Roupas de ladrão | 0 | nenhum | loadout inicial + corpo do Beira-rio | `roupa de ladrao. seca. silenciosa.` |
 | Manto dos Cova | 1 | nenhum | drop dos Cova | `manto de terra. cheira a cova vazia.` |
 | Túnica dos Devotos | 1 | **armadura social**: os Devotos te lerem como irmão (não te caçam, te deixam na procissão); atacar quebra o disfarce para sempre | drop dos Devotos | `tunica palida. os irmaos nao olham duas vezes.` |
 | Couraça Afogada | 2 | passos **+1 de raio**, sempre | drop da Guarda | `couraca afogada. pesa o peito e o passo.` |

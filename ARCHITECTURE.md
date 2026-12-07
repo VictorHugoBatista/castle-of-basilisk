@@ -235,14 +235,24 @@ A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
   golpe [8]alvo (0 nada · 1 ladrão · 2 outro NPC · 3 drop) [9]índice do
   alvo [10]tx [11]ty [12]arma [13]armadura [14]par (índice+1; 0 = só)
   [15]fase do par [16]fôlego do estado [17]atordoado [18]pvx [19]pvy
-  [20]off_lo [21]off_hi [22..23] folga — o off é o índice do tile da
-  oferenda ligada (0xFFFF = sem; morre com o devoto). O par da Guarda é o
-  mesmo byte nos dois (a caça de um é a caça do outro).
+  [20]off_lo [21]off_hi [22]posto x [23]posto y — o tile onde a Guarda
+  nasceu; o leash (`GUARD_LEASH`) mede a caça a partir dele e, passado o
+  limite, a Guarda LARGA a caça e volta a patrulhar dali (não ruma de
+  volta: a patrulha recomeça onde ela parou). O off é o tile da oferenda
+  ligada como `x | y<<8` (0 = sem; (0,0) é parede, nunca oferta; morre com
+  o devoto). O par da Guarda é o mesmo byte nos dois (a caça de um é a
+  caça do outro).
 - **`DROPS: u8[D_MAX * 6]`**: `[on, x, y, kind (0 arma · 1 armadura),
   grupo, folga]` — o glifo no MAP é o chão, o REGISTRO é a identidade (a
   cor do grupo É a arma/armadura).
 - **`CORPSES: u8[NC_MAX * 8]`**: `[on, x, y, grupo, saqueável, folga]` —
-  o `¶` do acervo que ELA traz nunca mora aqui (não é saqueável).
+  o corpo de um NPC morto é REGISTRO + overlay (o render desenha o `¶` de
+  `CORPSES`; o MAP não muda). O passo no tile saca UMA vez (`corpse_loot`
+  no `game_step`, fase 8): a armadura cai ao lado (a arma já caiu na morte)
+  e o registro vira decoração — em qualquer chão (piso, sombra, água,
+  escombro, item), sem apagar o que estava ali. Antes da fase 8 o passo
+  nunca sacava: o `¶` era só overlay e nenhum tile chamava o saque.
+  O `¶` do acervo que ELA traz nunca mora aqui (não é saqueável).
 - **`ALARM: u8[4]`**: o alarme POR GRUPO — a família dos Cova responde ao
   primeiro golpe, a fé dos Devotos ao toque da oferenda (canon §2). Run-scoped.
 - **`DISF`**: o disfarce da túnica — vestindo-a, os Devotos leem o ladrão
@@ -374,13 +384,16 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
 - **Textos**: ASCII sem acento (LORE §9.3), 1–2 páginas para as comuns,
   2–4 para as raras, 1 para a peça; o `assert!` de `lore.rs` quebra o build
   se alguma página nascer vazia, torta ou fora das 54 colunas.
-- **Dívida da fase 8**: o loadout INICIAL dos NPCs ainda usa a ordem antiga
-  (Guarda foice · Devoto sabre) porque o sabre de alcance 2/dano 2 no spawn
-  derruba o playthrough do bot; o DROP e a armadura já seguem o canon
-  (pá/sabre/foice/clava; manto/couraça/túnica), e o `npc_pick_drop` já usa
-  o drop canônico (uma Cova que pega o sabre da Guarda passa a bater com
-  ele). A lore da fase 6 lê o drop, então o jogador pega o tipo certo; a
-  arma de NASCIMENTO do NPC é da régua da fase 8.
+- **Fase 8 (dívida paga)**: o loadout INICIAL do NPC passa a ser o canon —
+  `npc_spawn` usa `drop_wpn` (Cova pá · Guarda sabre · Devoto foice ·
+  Beira-rio clava), os MESMOS ids que o DROP entrega, e `drop_arm` segue
+  manto/couraça/túnica (o Beira-rio cai no `AR_THIEF`: o corpo entrega as
+  roupas gastas e a clava — é o caminho natural da lore 15). O sabre de
+  alcance 2/dano 2 na Guarda derrubava o playthrough do bot; o reequilíbrio
+  da fase 8 foi o **leash da Guarda 10 → 6** — a leva de plantão não
+  persegue o forasteiro além do posto (`GUARD_LEASH`), e o gate voltou verde
+  (o bench está na §3.6). A lore da fase 6 lê o drop, então o jogador pega o
+  tipo certo; agora o NPC carrega o tipo certo também.
 
 ### 3.1.4. O ping do que chia (fase 7)
 
@@ -626,7 +639,11 @@ de perigo (LOS<=9 ou dist<=3), replanejamento a cada 6 passos, esquiva
 geometrica com eixo travado, desvio do tile quando o alvo esta sob os pes.
 O fear_bench roda o mesmo bot com telemetria por tick do medo (nivel, pico,
 alucinacoes nascidas/evaporadas) — e a prova numerica de que um ajuste de
-balance torna o medo VISIVEL sem matar o bot (ver secao 3.6).
+balance torna o medo VISIVEL sem matar o bot (ver secao 3.6). Desde a fase 8
+ele tem cinco cenarios: `normal` (o playthrough da coroa), `extrator` (o loop
+da extracao parcial), `cacado` (o extrator que luta todo NPC encostado),
+`briga` (a Guarda x Cova chamando ELA) e `exame` (o leitor da rara) —
+`node scripts/fear_bench.mjs 40 <modo>`.
 
 Nota sobre o cenario do sibilo (evento 22): a GEOMETRIA E COMANDADA por
 design — teletransporte discreto dela a 3 tiles (debug_bas_place nao ticka o
@@ -710,7 +727,7 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   em `AI_DBG[8]`.
 - **Ruido por rota** (`noise`): BFS no mapa real dela ATE a fonte (distancia
   de rota, nao chebyshev); cada porta fechada na linha engole -3 (max 2) e
-  escombro engole -3. Ruido ALTO (correr r=15, abrir porta r=13, ou
+  escombro engole -3. Ruido ALTO (correr r=15, abrir porta r=12, ou
   efeito>=10) entrega coordenada exata; ruido curto entrega so a VIZINHANCA:
   o centro da sala mais proxima — e em CORREDOR, a BOCA: o tile caminhavel
   da sala mais proxima ao som (minimo do DMAP no interior dela; andar sem
@@ -955,6 +972,22 @@ Pilares (constantes tunáveis no topo de `src/consts.rs`, prefixo `FEAR_`/`PH_`)
   bot sao exclusivamente dela (gaze/toque; o motivo 3 foi removido: o medo
   nunca mata). 4 jogos ficam TRAVADOS no dodge infinito do bot surdo (bancada
   apenas: o contador `travados` os segrega — o jogador humano não os vê).
+
+- **A bancada da fase 8** (os cenários novos, 40 jogos cada no binário
+  final): `normal` 0/40, 28 mortes {13 olhar, 7 toque, 8 aço}, 12 travados,
+  nv2+ 13/40, pico mediano 29; `extrator` 22/40 extrações, 12 mortes
+  {5 olhar, 7 aço}; `cacado` 23/40 extrações, 11 mortes {4, 7} — a régua
+  "lutar no caminho custa mais" NÃO se confirma neste número (o bot que
+  luta escapa mais: 23 vs 22, e morre menos: 11 vs 12), fica para o ajuste
+  fino do dono; `briga` (Guarda x Cova no salão mais aberto, o ladrão a
+  7–9 de rota) ela escolhe o brigão em 26/40, chega (cheb ≤ 4) em 21/40,
+  chegada mediana 16 ticks, 58 mortes de NPC e pico de medo mediano 98 — a
+  régua do susto (≥ 1 nível) e da janela de 10–40 ticks se confirma;
+  `exame` (a rara a 6–10 de rota dela) abre 40/40, lê todas as páginas em
+  32/40 e 8 mortes de leitor — ler parado na casa em movimento custa.
+  O ruído de passo da fase 8 (sombra r3 · porta r12 · passo claro r5) e o
+  nascimento canônico do NPC têm cenário próprio no smoke (`passoNaSombra`,
+  `nascimentoCanon`).
 
 - **O pulso** (`heart_tick`, fear.rs; EV_HEART=24): o SIÊNCIO é a linha de
   base do castelo — sem artefato (`SHARD || CROWN`), nenhum pulso NUNCA.

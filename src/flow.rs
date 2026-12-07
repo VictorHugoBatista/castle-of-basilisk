@@ -442,9 +442,10 @@ pub(crate) fn game_step(mut input: u32) {
                 if DUMMY_ON && nx == DUMMY_X && ny == DUMMY_Y { break; }
                 if npc_at(nx, ny) { break; }
                 // A PÁ EMPURRA o osso do caminho (ITENS.md §2): o ¥/¶ anda um
-                // tile no rumo do passo e o passo SE CONSOME no empurrão
+                // tile no rumo do passo e o passo SE CONSOME no empurrão.
+                // O osso está no TILE DE DESTINO (nx,ny), não no do jogador.
                 if (t == T_SKULL || t == T_CORPSE) && WPN == 2 && k == 0 {
-                    if push_bone(PX, PY, dx, dy) { break; }
+                    if push_bone(nx, ny, dx, dy) { break; }
                 }
                 if t == T_DOOR && !door_open(DEPTH as usize, ni) {
                     // a porta consome o passo — e o eco dela denuncia
@@ -486,6 +487,13 @@ pub(crate) fn game_step(mut input: u32) {
                     NOISEL = 3;
                 }
                 if k == 0 { push_event(EV_STEP); }
+                // O CORPO de um NPC morto (fase 8): o ¶ é registro+overlay,
+                // não tile — o passo saca UMA vez em qualquer chão (piso,
+                // sombra, água, escombro, item) sem apagar o que estava ali.
+                // Saca no meio do dash também (k=0) e no pouso (k=1): o
+                // '§'/'¤' interrompe o dash antes do tile, o corpo não — o
+                // pouso sobre um ¶ não pode sair de cima sem sacar
+                corpse_loot(PX, PY);
                 match t {
                     // SEM return cedo: o mapa mudou de andar, mas o tick termina
                     // normal (FOV/render/sync) — senão o bot/JS vê stats velhos
@@ -607,7 +615,10 @@ pub(crate) fn game_step(mut input: u32) {
                 noise(PX, PY, SNEAK_NOISE + jingle + coat, false, NPC_MAX);
                 NOISEL = 1;
             } else {
-                noise(PX, PY, WALK_NOISE + jingle + coat, false, NPC_MAX);
+                // o passo no CLARO rende r5; na sombra o chão engole o eco
+                // (r3) — a tabela de audição do README/PLANO
+                let step = if tile_at(PX, PY) == T_SHADOW { SHADOW_NOISE } else { WALK_NOISE };
+                noise(PX, PY, step + jingle + coat, false, NPC_MAX);
                 NOISEL = 2;
             }
         }

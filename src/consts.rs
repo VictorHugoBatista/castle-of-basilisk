@@ -283,9 +283,10 @@ pub(crate) const ARM_ABS: [i32; 4] = [0, 1, 1, 2];
 pub(crate) const AR_THIEF: u8 = 0; // roupas de ladrão: o loadout da fase 2
 
 // ---- fase 3: os saqueadores (PLANO.md; canon SAQUEADORES.md §2) ----
-// As drops NOMEIAM os ids: a arma do grupo C é id C+2 (a tabela WPN_* já
-// nasceu nessa ordem) e a armadura id C+1 (ARM_ABS idem) — o tile '!'/'']' no
-// chão carrega SÓ a cor do grupo, e a cor É a identidade do item.
+// As drops NOMEIAM os ids no `drop_wpn`/`drop_arm` (groups.rs) — a ordem
+// dos GRUPOS não é a das armas (pá, foice, sabre, clava) e o spawn de
+// nascimento usa a MESMA tabela desde a fase 8. O tile '!'/']' no chão
+// carrega SÓ a cor do grupo, e a cor É a identidade do item.
 pub(crate) const G_COVA: u8 = 0;    // 'c' · andares 2-3 · neutra (agravada por golpe;
                                     // caça o ladrão carregado) · pá + manto
 pub(crate) const G_GUARDA: u8 = 1;  // 'g' · andares 4-5 · hostil sempre · patrulha
@@ -350,7 +351,7 @@ pub(crate) const BAS_REACT_R: i32 = 4;
 pub(crate) const NPC_HUNT_T: i32 = 24;
 // o leash da guarda: até onde ela segue o forasteiro antes de voltar ao
 // posto (SAQUEADORES §2 — a leva de plantão não persegue pelo andar inteiro)
-pub(crate) const GUARD_LEASH: i32 = 10;
+pub(crate) const GUARD_LEASH: i32 = 6;
 // o prazo da FAREJADA de NPC (invest): sem chegar (ou sem o alvo chegar a
 // ele) em ~20 ticks, larga — e o piso de farejo no ponto é 8 ticks
 pub(crate) const NPC_INVEST_T: i32 = 20;
@@ -454,8 +455,9 @@ pub(crate) const KONAMI: [u32; 10] =
 // ---- ruído: o eco do castelo vazio ----
 pub(crate) const RUN_NOISE: i32 = 15;   // correr: ouvida de quase todo o andar
 pub(crate) const WALK_NOISE: i32 = 5;
+pub(crate) const SHADOW_NOISE: i32 = 3; // passo no claro r5; a sombra engole o eco (r3)
 pub(crate) const SNEAK_NOISE: i32 = 1;
-pub(crate) const DOOR_NOISE: i32 = 13;  // abrir porta: barulho forte e exato
+pub(crate) const DOOR_NOISE: i32 = 12;  // abrir porta: barulho forte e exato
 pub(crate) const PANT_NOISE: i32 = 8;   // falta de fôlego: rugido involuntário
 pub(crate) const DOOR_PENALTY: i32 = 3; // cada porta fechada entre você e ela engole som
 pub(crate) const RUB_PENALTY: i32 = 3;  // o escombro também engole

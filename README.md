@@ -240,8 +240,8 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   (`pa de cova. cava. corta. empurra o osso.`); depois, o glifo da peça
   equipada fica na **placa do HUD** (`!`/`]` na cor do grupo) — o glifo é o
   nome em jogo, a frase é do códice. A pá é dos Cova, a foice dos Devotos, o
-  sabre da Guarda (alcance 2) e a clava dos Beira-rio; o manto, a túnica e a
-  couraça vêm dos corpos.
+  sabre da Guarda (alcance 2) e a clava dos Beira-rio; o manto, a túnica, a
+  couraça e as roupas gastas do Beira-rio vêm dos corpos.
 
 ## o golpe (a vida do ladrão)
 
@@ -299,8 +299,8 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
 - **o disfarce da túnica** (`]`): vestindo-a, os Devotos te leem como
   irmão — até a fé ser tocada (golpe num devoto, mão na oferenda `ª`).
   Quebra PARA SEMPRE na run, e a procissão inteira sabe;
-- **o morto deixa**: o corpo `¶` saqueável uma vez, e a arma/armadura do
-  morto caem ao lado (`!` / `]` na cor do grupo) — o loadout da casa à
+- **o morto deixa**: o corpo `¶` saqueável uma vez, e a arma e a armadura
+  do morto caem ao lado (`!` / `]` na cor do grupo) — o loadout da casa à
   disposição de quem sobreviveu a ela.
 
 ## o ecossistema dela (a casa também é caça)
@@ -415,6 +415,7 @@ web/wasm/*.wasm            binário (~27 KB)
 build.sh                   cargo build --release + copy para web/wasm
 scripts/smoke.mjs          gate de testes headless (roda o jogo no Node)
 scripts/debug6.mjs         bancada do bot playthrough
+scripts/fear_bench.mjs     bancada do medo: 5 cenários (normal · extrator · caçado · briga · exame)
 bin/back-to-master.sh      volta para master e faz pull — rode sempre após mergear um PR no GitHub
 ```
 
@@ -507,6 +508,17 @@ mais o drone ambiente do castelo (engorda enquanto o corpo dela está visível).
 
 ```
 node scripts/smoke.mjs
+```
+
+A **bancada do medo** roda o mesmo bot em 40 jogos por cenário e imprime os
+números do balanceamento:
+
+```
+node scripts/fear_bench.mjs 40            # o playthrough da coroa
+node scripts/fear_bench.mjs 40 extrator   # o loop da extração parcial
+node scripts/fear_bench.mjs 40 cacado     # o extrator que luta no caminho
+node scripts/fear_bench.mjs 40 briga      # a briga da casa chamando ELA
+node scripts/fear_bench.mjs 40 exame      # o leitor da rara
 ```
 
 O **CI roda o gate inteiro automaticamente** (`.github/workflows/ci.yml`):
