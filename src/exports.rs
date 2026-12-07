@@ -177,7 +177,10 @@ pub extern "C" fn pfb_menu(input: u32) {
             match input {
                 IN_UP => { CODE_SEL = codex_step(CODE_SEL, -1); render(); }
                 IN_DOWN => { CODE_SEL = codex_step(CODE_SEL, 1); render(); }
-                IN_CONFIRM | IN_MENU_BACK => { STATE = ST_TITLE; render(); }
+                // só ESC: o ENTER que abriu a tela pode repetir, e um
+                // toggle title<->CODICE com a tecla presa seria o bug do
+                // loadout outra vez
+                IN_MENU_BACK => { STATE = ST_TITLE; render(); }
                 _ => {}
             }
         } else if STATE == ST_CONTROLS {
