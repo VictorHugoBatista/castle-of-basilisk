@@ -150,6 +150,8 @@ pub(crate) fn reset_run_state(seed: u32) {
         EXAM_ID = 0;
         EXAM_PG = 0;
         EXAM_T = 0;
+        EXAM_Q = [0; 4];
+        EXAM_QN = 0;
         CODE_SEL = 0;              // o cursor do código volta ao primeiro lido
         DEPTH = 1;
         TICK = 0;

@@ -197,7 +197,7 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   **botão de osso** no acervo dela (âmbar do tema em tela). Pisa para pegar.
   Nasce em punhado por andar — **quanto mais fundo, mais saque** (3..7 por
   andar). Na **primeira** pega de cada tipo, a voz da cabeça abre a lore da
-  relíquia; depois ela entra calada (o texto fica no códice).
+  relíquia; o códice lembra entre runs, então a próxima vez entra calada.
 - **A sacola**: cada **tipo de moeda tem o próprio contador** no HUD (¢ na
   cor da origem: âmbar do tema, pálido, chumbo, osso — o pegar de um tipo
   nunca trava o outro). O pegar falha só no **teto físico de 16** (baque
@@ -222,11 +222,12 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   vez, **sem pausar o tick** — o mundo, ela e a casa continuam andando
   enquanto você lê. No fundo da Bocarra, ler é o gênero puro.
 - **O exame paga em memória, não em moeda**: o texto lido entra no **códice**
-  e a página nunca mais se perde — **morte não apaga o que você leu**. A
-  relíquia em si fica no mapa; o valor é a história.
+  (nome + primeira página; as páginas do exame vivem na run) — **morte não
+  apaga o que você leu**. A rara não ocupa a sacola: o tile é consumido no
+  exame, e o valor é a história.
 - **`CODICE` no título** lista o que você leu (só o lido, em duas colunas) e
   mostra a primeira página do texto selecionado. **W/S** anda entre os
-  textos, **ESC/ENTER** volta. Ele mora no `localStorage` do navegador: uma
+  textos, **ESC** volta. Ele mora no `localStorage` do navegador: uma
   relíquia lida numa run perdida continua no códice para sempre.
 - **A primeira pega de uma arma/armadura dropada** abre a frase do tipo
   (`pa de cova. cava. corta. empurra o osso.`); depois, o glifo da peça

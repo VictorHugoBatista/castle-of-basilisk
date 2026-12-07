@@ -491,6 +491,15 @@ pub extern "C" fn pfb_debug_npc(g: u32, px: u32, py: u32) {
 #[no_mangle]
 pub extern "C" fn pfb_debug_npc_ptr() -> u32 { unsafe { NPCS.as_ptr() as u32 } }
 
+/// [DEBUG] limpa a casa inteira (NPCs, drops, corpos e alarme) — o smoke
+/// isola um palco de drop/lore sem a procissão atravessando o teste.
+#[no_mangle]
+pub extern "C" fn pfb_debug_npc_clear() {
+    npc_clear();
+    render();
+    sync_stats();
+}
+
 /// [DEBUG] os corpos (¶ saqueável): o render os desenha como OVERLAY do
 /// array CORPSES — nunca entram no MAP, então o smoke lê a fonte aqui.
 #[no_mangle]
@@ -614,6 +623,8 @@ pub extern "C" fn pfb_debug_codex_clear() {
         EXAM_ID = 0;
         EXAM_PG = 0;
         EXAM_T = 0;
+        EXAM_Q = [0; 4];
+        EXAM_QN = 0;
         RARE_TAKEN = 0;
         CODE_SEL = 0;
         render();

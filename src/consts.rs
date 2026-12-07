@@ -201,7 +201,8 @@ pub const ST_LOADOUT: u8 = 7;
 pub const ST_CODEX: u8 = 8;
 
 // a leitura é automática para o mundo NÃO parar (o bot lê andando): cada
-// página do exame fica 24 ticks (~3.4 s) na linha da voz
+// página fica EXAM_HOLD ticks de hold e a virada cai no tick seguinte
+// (~3.5 s por página)
 pub(crate) const EXAM_HOLD: i32 = 24;
 
 // ---- fase 5: nomes e lore de tela das peças (ITENS.md §2/§3; tabu LORE §9.3:
@@ -222,6 +223,17 @@ pub(crate) const ARM_LORE: [&str; 4] =
      "manto de terra. cheira a cova vazia.",
      "tunica palida. os irmaos nao olham duas vezes.",
      "couraca afogada. pesa o peito e o passo."];
+// o write_center corta acima de W0=56; a régua das linhas de tela é 54
+// (o mesmo teto dos pensamentos e do exame) — o build quebra se voltar
+const fn tela_cabe(lines: &[&str]) -> bool {
+    let mut k = 0;
+    while k < lines.len() {
+        if lines[k].is_empty() || lines[k].len() > 54 { return false; }
+        k += 1;
+    }
+    true
+}
+const _: () = assert!(tela_cabe(&WPN_LORE) && tela_cabe(&ARM_LORE));
 // nome da relíquia por tema (moeda 1 · insígnia 2-3 · cunha 4-5 · botão de
 // osso 6-8 — ITENS §4) na linha da estante na tela de loadout
 pub(crate) const REL_NAME: [&str; 4] = ["moeda", "insignia", "cunha", "osso"];

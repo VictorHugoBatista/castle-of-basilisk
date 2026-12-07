@@ -31,8 +31,9 @@
   estante forneceu").
 - **Morte queima tudo que estava em cima** (loadout + sacola). Só o
   extraído em runs anteriores persiste (`localStorage` no JS).
-- **HUD**: qualquer item carregado abre o quadro da placa (hoje
-  `§`/`¤`); o nome chega pela lore, o glifo é o nome em jogo.
+- **HUD**: §/¤ e as relíquias comuns abrem o quadro da placa; a arma/
+  armadura equipada entra depois da primeira lore do tipo (fase 6). O
+  nome chega pela lore, o glifo é o nome em jogo.
 
 ## 2. armas (melee, fase 2; drops na fase 3)
 
@@ -72,7 +73,8 @@ ouvir. A túnica é social: conserva vida na descida, jamais contra ELA
 
 Um tipo por tema, spawn na geração (raridade cresce com a
 profundidade), 1 slot, glifo `¢` com attr âmbar do tema. A **primeira**
-pega de cada tipo na run abre a lore no códice (a segunda entra calada).
+pega de cada tipo abre a lore no códice (o códice persiste entre runs; a
+próxima pega do mesmo tipo já entra calada).
 
 | relíquia | andar | lore de tela (códice) |
 |---|---|---|

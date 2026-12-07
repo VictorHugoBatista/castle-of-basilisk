@@ -255,10 +255,11 @@ o faça (canon: SAQUEADORES.md §3).
   persiste o retorno (`pfb_codex_get`) no instante da leitura; a tela
   `ST_CODEX` (8, item CODICE no título) lista só o lido e a 1ª página do
   selecionado. Eventos 32 (exame) e 33 (página); STATS[46]/[47] carregam
-  id/página. **Rodou**: smoke +6 cenários (a rara 1–2 por run nos andares
+  id/página. **Rodou**: smoke +7 cenários (a rara 1–2 por run nos andares
   do plano; o tile abre o tipo do andar e consome; as 3 páginas da pá
-  quebrada chegam com o jogador ANDANDO e o mundo vivo; a comum abre uma
-  vez por tipo; a arma/armadura do grupo abre na primeira pega e não
+  quebrada chegam com o jogador ANDANDO e o mundo vivo; um texto novo
+  pego LENDO fica na fila e não rouba as páginas da rara; a comum abre
+  uma vez por tipo; a arma/armadura do grupo abre na primeira pega e não
   reabre; o códice sobrevive à run nova e ao reload simulado com a tela
   do título). **Dívida da fase 8**: o loadout INICIAL dos NPCs ainda usa
   a ordem antiga (Guarda foice · Devoto sabre) — o DROP e a armadura já

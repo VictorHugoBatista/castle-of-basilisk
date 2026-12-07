@@ -182,7 +182,10 @@ fn lore_mark(id: u8) {
 
 // Abre o exame na primeira página. O id entra no CODEX NA HORA (a página
 // aparece no render do mesmo tick; a morte depois não apaga o que foi lido).
-pub(crate) fn lore_open(id: u8) {
+// Se JÁ há uma sessão, o texto novo entra na FILA: pegar um '¢'/'!'/']'
+// lendo nunca rouba as páginas que faltam de uma rara (o tile dela já foi
+// consumido — perder a cena seria perder o saque).
+fn exam_start(id: u8) {
     if lore_pages(id).is_empty() { return; }
     unsafe {
         EXAM_ON = true;
@@ -194,14 +197,58 @@ pub(crate) fn lore_open(id: u8) {
     push_event(EV_EXAM);
 }
 
+fn exam_pending(id: u8) -> bool {
+    unsafe {
+        for k in 0..EXAM_QN {
+            if EXAM_Q[k] == id { return true; }
+        }
+    }
+    false
+}
+
+fn exam_queue_push(id: u8) {
+    unsafe {
+        if EXAM_QN < EXAM_Q.len() {
+            EXAM_Q[EXAM_QN] = id;
+            EXAM_QN += 1;
+        } else {
+            // fila cheia: a MAIS ANTIGA cai (a nova pega é a que o jogador
+            // acabou de fazer; o mundo não para para ler tudo)
+            for k in 1..EXAM_Q.len() { EXAM_Q[k - 1] = EXAM_Q[k]; }
+            EXAM_Q[EXAM_Q.len() - 1] = id;
+        }
+    }
+}
+
+fn exam_queue_pop() -> u8 {
+    unsafe {
+        if EXAM_QN == 0 { return 0; }
+        let id = EXAM_Q[0];
+        for k in 1..EXAM_QN { EXAM_Q[k - 1] = EXAM_Q[k]; }
+        EXAM_QN -= 1;
+        id
+    }
+}
+
+pub(crate) fn lore_open(id: u8) {
+    if lore_pages(id).is_empty() { return; }
+    if unsafe { EXAM_ON } {
+        exam_queue_push(id);
+        return;
+    }
+    exam_start(id);
+}
+
 // Primeira pega de arma/armadura/comum: abre só se o tipo ainda não está no
-// códice. Uma relíquia rara abre SEMPRE (o objeto é a cena, mesmo já lida).
+// códice NEM na fila. Uma relíquia rara abre SEMPRE (o objeto é a cena,
+// mesmo já lida).
 pub(crate) fn lore_open_new(id: u8) {
-    if !lore_seen(id) { lore_open(id); }
+    if !lore_seen(id) && !exam_pending(id) { lore_open(id); }
 }
 
 // A virada de página é automática (o mundo não espera): cada página fica
-// EXAM_HOLD ticks; a última também, e então o exame fecha sozinho.
+// EXAM_HOLD ticks de hold; a virada cai no tick seguinte, e a última página
+// também fecha sozinha (ou abre o próximo da fila, na mesma hora).
 pub(crate) fn exam_tick() {
     unsafe {
         if !EXAM_ON { return; }
@@ -215,6 +262,8 @@ pub(crate) fn exam_tick() {
             EXAM_ON = false;
             EXAM_ID = 0;
             EXAM_PG = 0;
+            let next = exam_queue_pop();
+            if next != 0 { exam_start(next); }
         }
     }
 }

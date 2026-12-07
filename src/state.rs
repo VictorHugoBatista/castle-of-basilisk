@@ -13,11 +13,12 @@ pub(crate) static mut DIMH: usize = H0;
 pub(crate) static mut GRID: [u8; N_MAX * 2] = [0; N_MAX * 2];
 // STATS: 48 bytes — [18] medo (0..100), [19] nível do medo (0..4), [21] tema
 // (índice de paleta JS 0..3), [22] sacola (0..16), [23] MAX_DEPTH da run,
-// [24] HP, [25] arma, [26] armadura, [27] cooldown do golpe.
+// [24] HP, [25] arma, [26] armadura, [27] cooldown do golpe, [46] id do
+// exame (0 = nenhum), [47] página do exame.
 // Mudança ADITIVA: os índices [0..21] seguem idênticos; o JS só re-dimensiona
 // a view (a janela [22..23] é o contrato da extração — PLANO.md fase 1; a
 // [24..27] é o da vida e do golpe — PLANO.md fase 2; a [30..45] é o da
-// ESTANTE — PLANO.md fase 5).
+// ESTANTE — PLANO.md fase 5; a [46..47] é a do EXAME — PLANO.md fase 6).
 pub(crate) static mut STATS: [u8; 48] = [0; 48];
 pub(crate) static mut AUD: [u32; 16] = [0; 16];
 pub(crate) static mut AUD_H: usize = 0;
@@ -83,6 +84,11 @@ pub(crate) static mut EXAM_ON: bool = false; // há uma página na barra?
 pub(crate) static mut EXAM_ID: u8 = 0;       // id da lore lida (STATS[46]; 0 = nada)
 pub(crate) static mut EXAM_PG: u8 = 0;       // página corrente (STATS[47]; 0-based)
 pub(crate) static mut EXAM_T: i32 = 0;       // ticks restantes da página
+// A FILA do exame: pegar um '¢'/'!'/']' novo LENDO não pode roubar a rara
+// (o tile dela já foi consumido). O que chega fica na fila e abre quando a
+// sessão corrente fecha — no máximo 4; cheia, a mais antiga cai.
+pub(crate) static mut EXAM_Q: [u8; 4] = [0; 4];
+pub(crate) static mut EXAM_QN: usize = 0;
 // O CÓDICE é a memória ENTRE RUNS: bits 1..18 dos textos lidos. A verdade
 // entre sessões é o localStorage do JS; o RT recebe o espelho no boot
 // (pfb_codex_set) e o devolve ao JS a cada leitura (pfb_codex_get) — a

@@ -140,10 +140,11 @@ w.pfb_init();
 // armadura, [27] cooldown do golpe restante, [28] corpos da casa em pé,
 // [29] o disfarce da túnica (1 intacto), [30..45] a ORIGEM de cada relíquia
 // da sacola (cada tipo de moeda tem contador próprio no HUD, por tema de
-// origem). O WASM publica o bloco; os [0..21] seguem idênticos ao contrato
-// antigo (mudança ADITIVA — janela [22..23] da extração, PLANO.md fase 1;
-// [24..27] da vida e do golpe, PLANO.md fase 2; [28..29] da casa habitada,
-// PLANO.md fase 3; [30..45] da estante, PLANO.md fase 5).
+// origem), [46] id do exame (0 = nenhum), [47] página do exame. O WASM
+// publica o bloco; os [0..21] seguem idênticos ao contrato antigo (mudança
+// ADITIVA — janela [22..23] da extração, PLANO.md fase 1; [24..27] da vida
+// e do golpe, PLANO.md fase 2; [28..29] da casa habitada, PLANO.md fase 3;
+// [30..45] da estante, PLANO.md fase 5; [46..47] do exame, PLANO.md fase 6).
 const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 48);
 const N_MAX = w.pfb_max_n();
 const grid = new Uint8Array(w.memory.buffer, w.pfb_grid_ptr(), N_MAX * 2);
@@ -180,20 +181,26 @@ function hudKinds() {
 // o ladrão JÁ leu — o glifo é o nome em jogo, a cor é o grupo.
 let codexMask = 0;
 const codexHas = (id) => ((codexMask >>> id) & 1) === 1;
+// a cor da peça é do GRUPO, não do id da peça (a ordem dos ids não é a
+// ordem dos grupos: a foice é Devoto e o sabre é Guarda; ITENS §2/§3).
+// 17 = material de ladrão (estilete/roupas); 18 Cova · 19 Guarda ·
+// 20 Devoto · 21 Beira-rio.
+const WPN_ATTR = [17, 17, 18, 20, 19, 21]; // mãos/estilete/pá/foice/sabre/clava
+const ARM_ATTR = [17, 18, 20, 19];         // roupas/manto/túnica/couraça
 function hudBoxes() {
   const list = [];
   if (stats[8] === 1) list.push({ g: 0xA7, kind: -1, a: 5 });       // § coroa
   else if (stats[20] === 1) list.push({ g: 0xA4, kind: -1, a: 5 }); // ¤ fragmento (enquanto é ELE)
   // fase 6: a arma/armadura equipada de cujo TIPO o ladrão já leu a frase
-  // (as próprias do ladrão só entram se ele largar e pegar de volta — a
-  // lore da primeira pega é do que o castelo deu)
+  // (as próprias do ladrão entram se ele largar e pegar de volta; as
+  // roupas também, porque o `]` de um Beira devolve AR_THIEF)
   const wpn = stats[25] || 0;
   if (wpn > 0 && codexHas(9 + wpn)) {
-    list.push({ g: 0x21, kind: -2, a: wpn >= 2 ? 18 + (wpn - 2) : 17 }); // '!'
+    list.push({ g: 0x21, kind: -2, a: WPN_ATTR[wpn] }); // '!'
   }
   const arm = stats[26] || 0;
-  if (arm > 0 && codexHas(15 + arm)) {
-    list.push({ g: 0x5D, kind: -2, a: 18 + (arm - 1) }); // ']' na cor do grupo
+  if (codexHas(15 + arm)) {
+    list.push({ g: 0x5D, kind: -2, a: ARM_ATTR[arm] }); // ']' na cor do grupo
   }
   const kinds = hudKinds();
   for (let t = 0; t < 4; t++) if (kinds[t] > 0) list.push({ g: 0xA2, kind: t, n: kinds[t] });

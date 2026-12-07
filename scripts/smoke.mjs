@@ -836,14 +836,14 @@ function npcGroupCount(g) {
 // desvio do tile quando já está parado sobre o alvo.
 const pass = (i) => {
   const t = wmap[i];
-  return (t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x21 || t === 0x5D || t === 0xAA) // 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado) · 0xA2 = relíquia '¢' (pisável, o saque) · 0x21/0x5D = drop '!'/']' (pisável, troca) · 0xAA = oferenda 'ª' (pisável — pisar é tocar a fé: o avoid desvia, o fallback aceita)
+  return (t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x2A || t === 0x21 || t === 0x5D || t === 0xAA) // 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado) · 0xA2 = relíquia '¢' (pisável, o saque) · 0x2A = rara '*' (pisável, exame) · 0x21/0x5D = drop '!'/']' (pisável, troca) · 0xAA = oferenda 'ª' (pisável — pisar é tocar a fé: o avoid desvia, o fallback aceita)
     && !npcAt(i % Wd, (i / Wd) | 0); // a casa habitada: NENHUM corpo deixa passar (o bot não luta)
 };
 // o TERRENO só (o plano desesperado empurra o corpo — o NPC anda e o
 // engarrafamento se desfaz; parado esperando era stall de 9000 ticks)
 const passT = (i) => {
   const t = wmap[i];
-  return t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x21 || t === 0x5D || t === 0xAA;
+  return t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x2A || t === 0x21 || t === 0x5D || t === 0xAA;
 };
 // o NPC naquele tile (fase 3: stride 24 — layout no ARCHITECTURE)
 var npcV = null;
@@ -3539,10 +3539,12 @@ function plainPair() {
     for (let x = 2; x < Wd - 2; x++) {
       if (wmap[y * Wd + x] !== 46 || !(w.pfb_debug_probe(x, y) & 1)) continue;
       if (x === stats[3] && y === stats[4]) continue;
+      if (npcAt(x, y)) continue;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, ny = y + dy;
         if (nx < 1 || ny < 1 || nx >= Wd - 1 || ny >= Hd - 1) continue;
         if (wmap[ny * Wd + nx] !== 46 || !(w.pfb_debug_probe(nx, ny) & 1)) continue;
+        if (npcAt(nx, ny)) continue;
         // a direção do passo é do VIZINHO de volta para o palco
         const dir = dx === 1 ? 4 : dx === -1 ? 8 : dy === 1 ? 1 : 2;
         return { x, y, nx, ny, dir };
@@ -3574,7 +3576,29 @@ const rareSpawn = scenario('fase 6: a rara nasce 1-2 por run, nos andares do pla
     for (const d of floors) if (!planned.includes(d)) return false;
     for (const d of planned) if (!floors.includes(d)) return false;
   }
-  return true;
+  // os tipos dos CANAIS (id 7) e do FUNDO (id 8) também passam pelo tile
+  w.pfb_new_game(777);
+  w.pfb_debug_codex_clear();
+  w.pfb_debug_rare_plan(5, 8);
+  w.pfb_debug_floor(5);
+  ensureViews();
+  let at = findTile(0x2A);
+  let nb = at >= 0 ? walkNeighbor(at) : null;
+  if (!nb) return false;
+  keepAwayFrom(at);
+  place(nb.x, nb.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, at)); pump();
+  if (stats[46] !== 7) return false;
+  w.pfb_debug_codex_clear();
+  w.pfb_debug_floor(8);
+  ensureViews();
+  at = findTile(0x2A);
+  nb = at >= 0 ? walkNeighbor(at) : null;
+  if (!nb) return false;
+  keepAwayFrom(at);
+  place(nb.x, nb.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, at)); pump();
+  return stats[46] === 8;
 });
 
 // o 'ª' do exame: a rara pisada abre o tipo do ANDAR (id 5 no térreo)
@@ -3592,10 +3616,14 @@ const rareTile = scenario('fase 6: pisar a rara abre o exame certo e consome o t
   const ev0 = evSeen[32] || 0;
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, at));
   pump();
-  return stats[0] === 1 && stats[46] === 5 && stats[47] === 0
+  const opened = stats[0] === 1 && stats[46] === 5 && stats[47] === 0
     && wmap[at] === 0x2E
     && (evSeen[32] || 0) > ev0
     && uiText().includes('o capitao da porta');
+  // voltar ao andar não rebrota a cena (RARE_TAKEN): a rara lida fica lida
+  w.pfb_debug_floor(1);
+  ensureViews();
+  return opened && findTile(0x2A) < 0;
 });
 
 // O EXAME NÃO PAUSA: a página vira, o jogador ANDA e o mundo continua. A pá
@@ -3647,6 +3675,26 @@ const examPages = scenario('fase 6: exame pagina inteiro e o mundo nao pausa', (
     && stats[0] === 1 && stats[24] === 3;
 });
 
+// A FILA do exame: pegar um tipo NOVO enquanto a rara corre não rouba as
+// páginas que faltam — a rara termina e o novo texto abre depois.
+const examQueue = scenario('fase 6: a rara em curso nao e roubada por um texto novo', () => {
+  w.pfb_new_game(777);
+  ensureViews();
+  w.pfb_debug_codex_clear();
+  keepAwayFrom(stats[3] + stats[4] * Wd);
+  w.pfb_debug_lore(8); // pá quebrada (3 páginas)
+  if (stats[46] !== 8) return false;
+  w.pfb_debug_lore(1); // a moeda chega na fila, não mata a rara
+  if (stats[46] !== 8) return false;
+  for (let k = 0; k < 90; k++) {
+    keepAwayFrom(stats[3] + stats[4] * Wd);
+    w.pfb_step(0); pump();
+    if (stats[46] === 1) break;
+    if (stats[46] !== 8) return false;
+  }
+  return stats[46] === 1 && stats[47] === 0 && uiText().includes('moeda velha');
+});
+
 // a comum abre a lore UMA vez por tipo: a segunda moeda do térreo entra na
 // sacola sem reabrir a página
 const relicLore = scenario('fase 6: a comum abre a lore na primeira pega (uma vez por tipo)', () => {
@@ -3679,7 +3727,7 @@ const gearLore = scenario('fase 6: a primeira pega da arma/armadura do grupo abr
   w.pfb_new_game(777);
   ensureViews();
   w.pfb_debug_codex_clear();
-  for (let j = 0; j < 16; j++) w.pfb_debug_npc_hp(j, 0); // a casa não apanha o drop
+  w.pfb_debug_npc_clear(); // o palco é do drop: a casa não atravessa o teste
   for (let k = 0; k < 20; k++) { w.pfb_step(0); pump(); }
   w.pfb_debug_hold(0); // de MÃOS: a peça anterior não existe e não deixa "fantasma"
   let spot = plainPair();
@@ -3740,9 +3788,11 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
   // a máscara do espelho é só bits 1..18: lixo acima não entra no contador
   w.pfb_codex_set(0xFFFFFFFF);
   if ((w.pfb_codex_get() >>> 0) !== 0x7FFFE) return false;
+  // boot real: pfb_init primeiro, o load do localStorage depois
   w.pfb_codex_set(0);
   w.pfb_init();
   ensureViews();
+  w.pfb_codex_set(0);
   // códice vazio: a tela abre e diz que nada foi lido
   w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
   if (stats[0] !== 8 || !gridText().includes('nada lido ainda')) return false;
@@ -3766,10 +3816,11 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
   ensureViews();
   if (((w.pfb_codex_get() >>> 7) & 1) !== 1) return false;
   // reload simulado: o RT perde os statics, o JS reinjeta o localStorage
+  // na ordem real do boot (pfb_init -> loadCodice/pfb_codex_set)
   w.pfb_codex_set(0);
-  w.pfb_codex_set(mask);
   w.pfb_init();
   ensureViews();
+  w.pfb_codex_set(mask);
   w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
   if (stats[0] !== 8) return false;
   const g = gridText();
@@ -3779,6 +3830,6 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo, rareSpawn, rareTile, examPages, relicLore, gearLore, codexPersist].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);
