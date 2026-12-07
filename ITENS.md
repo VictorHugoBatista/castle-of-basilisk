@@ -16,8 +16,8 @@
 
 - **Itens são tiles**: `[char][attr]` no grid; pegar = virar `T_FLOOR`
   ao pisar (`src/flow.rs`, mecânica provada de `§`/`¤`). Zero alocação.
-- **Não há moeda**: o valor do saque é a **estante** (origem, no título)
-  e o **códice** (lore lida). Valor, aqui, não é número — quanto mais
+- **Não há moeda**: o valor do saque é a **estante** (origem, na tela de
+  loadout) e o **códice** (lore lida). Valor, aqui, não é número — quanto mais
   fundo o andar de origem, mais raro o spawn e mais funda a história.
 - **Sacola**: cada **tipo de relíquia comum tem contador próprio** (o pegar
   de um tipo nunca trava o outro — a mudança do dono: o poço único de 4

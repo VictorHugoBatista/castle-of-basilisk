@@ -3466,6 +3466,47 @@ const estanteCiclo = scenario('fase 5: extração enche a estante, morte queima 
   return s[8] === 1 && s[9] === 1;
 });
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo].every(Boolean);
+// 5d. a VITÓRIA também absorve (win() chama shelf_absorb): a sacola com
+// origem e a peça vestida voltam à estante, como na extração
+const vitoriaEstante = scenario('fase 5: a vitória também devolve o loadout e a sacola à estante', () => {
+  w.pfb_init();
+  ensureViews();
+  w.pfb_shelf_set(0, 0, 0);
+  w.pfb_new_game(777);
+  ensureViews();
+  w.pfb_debug_hold(4); // sabre na mão
+  w.pfb_debug_wear(1); // manto
+  w.pfb_debug_bag(2);  // a origem crava no andar atual (1)
+  w.pfb_debug_give_crown();
+  const gate = findTile(0x3C); // '<' do térreo
+  const gn = gate >= 0 ? walkNeighbor(gate) : null;
+  if (!gn) return false;
+  keepAwayFrom(gate);
+  place(gn.x, gn.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate)); pump();
+  if (stats[0] !== 3) return false; // ST_WIN (a coroa)
+  const s = shv();
+  return (s[0] & (1 << 4)) !== 0 && (s[4] & (1 << 1)) !== 0 && s[8] === 2;
+});
+
+// 5e. o salto do KONAMI é uma RUN NOVA: a sacola da run anterior não
+// atravessa e a estante fica (ela é entre runs)
+const konamiNovo = scenario('fase 5: o salto do konami zera a run e preserva a estante', () => {
+  w.pfb_init();
+  w.pfb_shelf_set(1 << 4, 0, 1); // sabre + 1 relíquia do andar 1
+  w.pfb_debug_bag(3); // sacola suja de uma "run anterior"
+  w.pfb_menu(km.down); w.pfb_menu(km.ok); // CONTROLES
+  for (const b of [km.up, km.up, km.down, km.down, km.left, km.right, km.left, km.right, km.b, km.a]) {
+    w.pfb_menu(b);
+  }
+  if (stats[0] !== 5) return false; // a ESCOLHA DE ANDAR
+  w.pfb_menu(km.down); // cursor no andar 2
+  w.pfb_menu(km.ok);
+  if (stats[0] !== 1 || stats[2] !== 2) return false;
+  const s = shv();
+  return stats[22] === 0 && s[0] === 16 && s[8] === 1;
+});
+
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

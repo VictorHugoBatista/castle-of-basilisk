@@ -1867,7 +1867,7 @@ function render(nowMs) {
 // contador, §/¤ com os seus).
 // A placa mora no CANTO INFERIOR ESQUERDO, junto da barra de texto, com
 // margem própria (2px) — 100% visível dentro do canvas, nada a corta.
-// CADA RÉGUA LEVA O RÓTULO dela em 7px (a indicação que faltava: sem saber
+// CADA RÉGUA LEVA O RÓTULO dela em 8px (a indicação que faltava: sem saber
 // o que a barra mede, ela é só decoração).
 function drawHUD() {
   if (stats[0] !== 1) return;
@@ -1887,12 +1887,17 @@ function drawHUD() {
   ctx.lineWidth = 1;
   ctx.strokeRect(hx + 0.5, hy + 0.5, pw - 1, hh - 1);
   // o rótulo da régua: 8px âmbar VIVO, à ESQUERDA da régua dele, alinhado à
-  // direita (encosta na régua — o olho lê o nome antes da medida)
+  // direita (encosta na régua — o olho lê o nome antes da medida). O
+  // save/restore devolve o alinhamento do contexto: o render por células do
+  // frame seguinte conta com textAlign 'left' (sem isso, todo glifo do grid
+  // era puxado para a esquerda e invadia a célula vizinha)
   const label = (s, y) => {
+    ctx.save();
     ctx.font = 'bold 8px monospace';
     ctx.fillStyle = '#ffb000';
     ctx.textAlign = 'right';
     ctx.fillText(s, 34, y);
+    ctx.restore();
   };
 
   // ---- SOM: 3 casas grossas, acende com o nível (o quanto te ouviam AGORA) ----
@@ -2001,6 +2006,7 @@ function drawHUD() {
       ctx.restore();
     }
   }
+  ctx.textAlign = 'left'; // o render por células do próximo frame conta com ele
   ctx.font = 'bold 15px monospace'; // restaura: o render por células conta com ele
 }
 

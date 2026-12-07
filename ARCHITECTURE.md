@@ -933,9 +933,13 @@ a voz muda com o medo; na volta, só fuga (attr 16)".
 
 ## 4. Armazenamento
 
-Nao existe: o jogo nao persiste nada (nem localStorage) — PoC sem save.
-No futuro, serializar o estado (grid/stats/seeds) num ArrayBuffer e guardar
-em localStorage.
+A **ESTANTE** da fase 5 persiste em `localStorage` (`cob_estante`): o JS
+publica no boot (`pfb_shelf_set`) e espelha o `SHELF` (16 bytes) nas
+transições de estado 1/3/6 (`pfb_shelf_ptr`). O estado da RUN em si
+(grid/stats/seeds) **não** persiste: morrer ou recarregar no meio queima a
+run como sempre — a estante é a única memória entre runs. No futuro, se o
+save completo da run entrar, serializar o estado num `ArrayBuffer` e
+guardar no mesmo `localStorage` (seção 9).
 
 ## 5. Integracoes Externas
 
@@ -1000,7 +1004,7 @@ estados impossiveis.
   proprio ao entrar no esgoto).
 - Modularizar `game.js` por dominio (audio/render/input), como ja feito no
   Rust (ver secao 1).
-- Save em localStorage (ver secao 4).
+- Save do estado da RUN em localStorage (a estante já persiste — seção 4).
 - `wasm-opt` (binaryen) se o binario crescer; strip ja vem do cargo.
 
 ## 10. Identificacao do Projeto
@@ -1112,12 +1116,16 @@ Ultima atualizacao: 2026-11-23
   camera, nao o mapa).
 - **ESCOLHA DE ANDAR (ST_SELECT, estado 5)**: o konami é rastreado em
   `pfb_menu` (bits 32/512 para as letras; o progresso mora em `KONAMI_I`,
-  zero em `pfb_new_game`): passos do código são CONSUMIDOS (as setas dele
+  zero no `reset_run_state` — o prologue comum do new_game direto e do
+  loadout): passos do código são CONSUMIDOS (as setas dele
   não alternam o esquema; o A solto FORA do código segue alternando p/
   WASD), o final abre o menu — 8
-  andares; CONFIRMAR salta por `jump_floor(N)` (o MESMO caminho de
-  `pfb_debug_floor`): seeds por andar, GRACE e o CRACO do medo valem
-  (pousar no 8 nasce em COLAPSO). Cursor em `KONSEL`, envolve (8 -> 1);
+  andares; CONFIRMAR faz uma **RUN NOVA** (`reset_run_state`) e salta por
+  `jump_floor(N)`: seeds por andar, GRACE e o CRACO do medo valem
+  (pousar no 8 nasce em COLAPSO), a sacola/HP/estados da run anterior não
+  atravessam e a estante fica (o salto NÃO veste a estante: o ladrão
+  nasce com o próprio). O `pfb_debug_floor` continua o salto de estado
+  (dev tool). Cursor em `KONSEL`, envolve (8 -> 1);
   ESC volta às CONTROLES. A abertura SÓ nas CONTROLES (fora, o rastro não
   anda — e os passos errados resetam no próprio lugar).
 - **ARRIV**: tick da chegada no andar; os primeiros 18 ticks exibem
