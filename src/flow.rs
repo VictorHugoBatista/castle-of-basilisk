@@ -607,7 +607,10 @@ pub(crate) fn game_step(mut input: u32) {
                 noise(PX, PY, SNEAK_NOISE + jingle + coat, false, NPC_MAX);
                 NOISEL = 1;
             } else {
-                noise(PX, PY, WALK_NOISE + jingle + coat, false, NPC_MAX);
+                // o passo no CLARO rende r5; na sombra o chão engole o eco
+                // (r3) — a tabela de audição do README/PLANO
+                let step = if tile_at(PX, PY) == T_SHADOW { SHADOW_NOISE } else { WALK_NOISE };
+                noise(PX, PY, step + jingle + coat, false, NPC_MAX);
                 NOISEL = 2;
             }
         }

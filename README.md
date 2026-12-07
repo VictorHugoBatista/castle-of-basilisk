@@ -415,6 +415,7 @@ web/wasm/*.wasm            binário (~27 KB)
 build.sh                   cargo build --release + copy para web/wasm
 scripts/smoke.mjs          gate de testes headless (roda o jogo no Node)
 scripts/debug6.mjs         bancada do bot playthrough
+scripts/fear_bench.mjs     bancada do medo: 5 cenários (normal · extrator · caçado · briga · exame)
 bin/back-to-master.sh      volta para master e faz pull — rode sempre após mergear um PR no GitHub
 ```
 
@@ -507,6 +508,17 @@ mais o drone ambiente do castelo (engorda enquanto o corpo dela está visível).
 
 ```
 node scripts/smoke.mjs
+```
+
+A **bancada do medo** roda o mesmo bot em 40 jogos por cenário e imprime os
+números do balanceamento:
+
+```
+node scripts/fear_bench.mjs 40            # o playthrough da coroa
+node scripts/fear_bench.mjs 40 extrator   # o loop da extração parcial
+node scripts/fear_bench.mjs 40 cacado     # o extrator que luta no caminho
+node scripts/fear_bench.mjs 40 briga      # a briga da casa chamando ELA
+node scripts/fear_bench.mjs 40 exame      # o leitor da rara
 ```
 
 O **CI roda o gate inteiro automaticamente** (`.github/workflows/ci.yml`):

@@ -42,7 +42,7 @@ Cooldown padrão 2 ticks. HP do alvo: 3.
 
 | arma | dano | alcance | ruído do golpe | especial | origem | lore de tela (primeira vez) |
 |---|---|---|---|---|---|---|
-| Estilete de ladrão | 1 | 1 | r6 | golpe nas costas/dormindo mata de uma vez, com ruído de passo | loadout inicial | `feito para o que nao se conta.` |
+| Estilete de ladrão | 1 | 1 | r6 | golpe nas costas mata de uma vez (ruído de passo; "dormindo" espera um estado de descanso que nenhum grupo tem) | loadout inicial | `feito para o que nao se conta.` |
 | Mãos | 1 | 1 | r0 (só o passo) | sempre disponível | — | `o que sobra quando tudo falta.` |
 | Pá dos Cova | 2 | 1 | r12 | empurra `¥`/`¶` do caminho | drop dos Cova | `pa de cova. cava. corta. empurra o osso.` |
 | Foice dos Devotos | 1 | 1 | r8 | cooldown 1 tick (golpe rápido) | drop dos Devotos | `foice de procissao. colhe o que nao e trigo.` |

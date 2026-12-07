@@ -122,7 +122,7 @@ dono. A exceção prova a regra: as ossadas das celas são as únicas do
 castelo, porque morreram de FOME — sem toque, sem olhar — não eram
 vítimas; eram resto de mundo. A coisa só colhe o que é dela.
 
-**A casa habitada (pendente — `SAQUEADORES.md`).** A conta de toda boca,
+**A casa habitada (canon — `SAQUEADORES.md`).** A conta de toda boca,
 em cem anos: quem tocou o castelo parou nas masmorras. A conta continua
 boa — e ainda assim há gente andando lá dentro agora: coveiros de
 geração nas celas, uma guarda que diz não ter saído do plantão, gente

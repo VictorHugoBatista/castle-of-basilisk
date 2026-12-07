@@ -1411,6 +1411,10 @@ while (attempts < 40 && !playthroughOK) {
         const gx = npcV[i * STRIDE + 2], gy = npcV[i * STRIDE + 3];
         if (Math.max(Math.abs(gx - stats[3]), Math.abs(gy - stats[4])) !== 1) continue;
         if (npcV[i * STRIDE + 5] === 2) continue;
+        // o sabre da Guarda (fase 8, arma de NASCIMENTO canônica) devolve
+        // 2 no golpe: abordar de costas custa HP que o bot não tem — o guarda
+        // de sabre é CONTORNADO, nunca é o alvo do estilete
+        if (npcV[i * STRIDE + 12] === 4 && stats[24] <= 2) continue;
         const gd = npcV[i * STRIDE + 6];
         const fdx = gd === 2 ? -1 : gd === 3 ? 1 : 0;
         const fdy = gd === 0 ? -1 : gd === 1 ? 1 : 0;
@@ -1508,14 +1512,17 @@ while (attempts < 40 && !playthroughOK) {
     // o caçador da casa mais perto (estado de caça OU alvo no ladrão)
     const cacador = (() => {
       if (!npcV) return null;
-      let bx = -1, by = -1, bd = 99;
+      let bx = -1, by = -1, bd = 99, reach = 1;
       for (let i = 0; i < 16; i++) {
         if (npcV[i * STRIDE] !== 1) continue;
         if (npcV[i * STRIDE + 5] !== 2 && npcV[i * STRIDE + 8] !== 1) continue;
         const d = Math.max(Math.abs(npcV[i * STRIDE + 2] - stats[3]), Math.abs(npcV[i * STRIDE + 3] - stats[4]));
-        if (d < bd) { bd = d; bx = npcV[i * STRIDE + 2]; by = npcV[i * STRIDE + 3]; }
+        if (d < bd) {
+          bd = d; bx = npcV[i * STRIDE + 2]; by = npcV[i * STRIDE + 3];
+          reach = npcV[i * STRIDE + 12] === 4 ? 2 : 1; // o sabre da Guarda alcança 2 (ITENS §2)
+        }
       }
-      return bd <= 12 ? { x: bx, y: by, d: bd } : null;
+      return bd <= 12 ? { x: bx, y: by, d: bd, reach } : null;
     })();
     // a vista DELE sobre mim: 6 na terra clara, 3 na sombra/escombro
     const escuro = wmap[posTile] === 0x25 || wmap[posTile] === 0x2C;
@@ -1548,7 +1555,7 @@ while (attempts < 40 && !playthroughOK) {
       const dashPreso = posCoroaPrev === pos && (lastMv & 64) !== 0 && (lastMv & 7) === dirC;
       mvBit = dirC | ((retoC && !isStair(nxt) && !dashPreso) ? 64 : 32);
       posCoroaPrev = pos;
-    } else if (cacador && (cacador.d <= 2 || cacadorVe)) {
+    } else if (cacador && (cacador.d <= cacador.reach + 1 || cacadorVe)) {
       // GRAU 2b: o aço da casa — sair do OLHO DELE em dash. Quebrou a
       // vista: o alvo deles congela no tile onde quebrou e NPC_HUNT_T (24)
       // expira sem renovação — a casa volta a patrulhar
@@ -2567,7 +2574,7 @@ const attackKill = (() => {
         }
       }
     }
-  if (!spot) return false;
+  if (!spot) { console.log("  ps: sem L/S/N"); return false; }
   keepAwayFrom(spot.y * Wd + spot.x); // ela longe do par: o teste é do golpe
   place(spot.x, spot.y);
   w.pfb_debug_dummy(spot.nx, spot.ny);
@@ -2613,8 +2620,68 @@ const attackMiss = (() => {
   return ok;
 })();
 
-// o GOLPE faz o ruído certo: o estilete é r6 — atrás do pilar, na rota <= 6,
-// ela ACORDA (EV_ALERT -> INVEST) sem ver você
+// O PASSO na sombra é r3 (o claro é r5) — a tabela de audição do README e
+// do PLANO. A MESMA distância de rota (4) que o passo no claro entrega a ela
+// não é alcançada pelo passo no escuro: o chão engole o eco.
+const passoNaSombra = (() => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  // o palácio/andar que tiver a geometria certa: piso claro '.' e sombra ','
+  // vizinhos, o bot pisando a sombra e voltando ao claro, e ELA a rota 4
+  // SEM LOS (quem decide é o ouvido, não a vista). Os andares variam.
+  let geo = null;
+  for (const floor of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    if (floor > 1) { w.pfb_debug_floor(floor); ensureViews(); }
+    const m = new Uint8Array(w.memory.buffer, w.pfb_debug_map_ptr(), Wd * Hd);
+    let spot = null;
+    outer: for (let y = 2; y < Hd - 2; y++)
+      for (let x = 2; x < Wd - 2; x++) {
+        if (m[y * Wd + x] !== 46) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const sx = x + dx, sy = y + dy;
+          if (sx < 1 || sy < 1 || sx >= Wd - 1 || sy >= Hd - 1) continue;
+          if (m[sy * Wd + sx] !== 44) continue;
+          const nx = sx + dx, ny = sy + dy;
+          if (nx < 1 || ny < 1 || nx >= Wd - 1 || ny >= Hd - 1) continue;
+          if (m[ny * Wd + nx] !== 46 && m[ny * Wd + nx] !== 44) continue;
+          spot = { L: { x, y }, S: { x: sx, y: sy }, N: { x: nx, y: ny } };
+          break outer;
+        }
+      }
+    if (!spot) continue;
+    for (let y = 1; y < Hd - 1 && !geo; y++)
+      for (let x = 1; x < Wd - 1 && !geo; x++) {
+        if (m[y * Wd + x] !== 46 && m[y * Wd + x] !== 44) continue;
+        const rs = routeDist(spot.S, { x, y });
+        if (rs !== 4) continue;                        // r3 não alcança 4
+        const rl = routeDist(spot.L, { x, y });
+        if (rl < 3 || rl > 5) continue;                // r5 alcança
+        w.pfb_debug_bas_place(x, y);
+        const pl = w.pfb_debug_probe(spot.L.x, spot.L.y);
+        const ps = w.pfb_debug_probe(spot.S.x, spot.S.y);
+        if ((pl & 2) || (ps & 2)) continue;            // a vista decidiria
+        if ((ps >> 2) <= 2) continue;                  // perto demais: o hálito dela
+        geo = { spot, floor };
+      }
+    if (geo) break;
+  }
+  if (!geo) { console.log('  ps: sem geometria'); return false; }
+  const { spot } = geo;
+  if (stats[7] !== 0) { console.log(`  ps: bst=${stats[7]}`); return false; } // ela em patrulha
+  place(spot.N.x, spot.N.y);
+  const a0 = evSeen[10] || 0, b0 = stats[7];
+  w.pfb_step(dirBit({ dx: spot.S.x - spot.N.x, dy: spot.S.y - spot.N.y })); pump();
+  const sombraCala = stats[0] === 1 && stats[7] === b0 && (evSeen[10] || 0) === a0;
+  const a1 = evSeen[10] || 0;
+  w.pfb_step(dirBit({ dx: spot.L.x - spot.S.x, dy: spot.L.y - spot.S.y })); pump();
+  const claroAcorda = (evSeen[10] || 0) > a1 || stats[7] === 1;
+  console.log(sombraCala && claroAcorda
+    ? 'PASS - o passo na sombra é r3 (cala a rota 4) e o passo no claro é r5 (acorda)'
+    : `FAIL - passo (sombra cala=${sombraCala}, claro acorda=${claroAcorda}, BST=${stats[7]})`);
+  return sombraCala && claroAcorda;
+})();
+
+
 const attackNoise = (() => {
   w.pfb_new_game(777);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
@@ -2748,6 +2815,33 @@ const guardaDupla = scenario('guarda: o par entra na caca do lider e o aco human
   // a luta: o sabre (dano 2, roupas 0) — o aço humano matando
   for (let k = 0; k < 120 && stats[0] === 1 && stats[24] > 0; k++) { w.pfb_step(0); pump(); }
   return stats[0] === 2 && stats[1] === 3;
+});
+
+// FASE 8: o loadout de NASCIMENTO do NPC é o canon (a dívida das fases 3/6
+// paga) — a Guarda nasce de sabre (alcance 2) e o Devoto de foice (cooldown
+// 1), os mesmos ids que o DROP entrega (drop_wpn). O Cova e o Beira-rio
+// continuam pá e clava.
+const nascimentoCanon = scenario('fase 8: o NPC nasce com a arma do canon (sabre na Guarda, foice no Devoto)', () => {
+  w.pfb_new_game(777);
+  for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+  const nasce = (g, floor, esperado) => {
+    w.pfb_debug_npc_clear();
+    w.pfb_debug_floor(floor);
+    ensureViews();
+    w.pfb_debug_npc_clear();
+    const p = plainPair();
+    if (!p) return false;
+    place(p.nx, p.ny);
+    w.pfb_debug_npc(g, p.x, p.y);
+    const i = npcIndexAt(p.x, p.y);
+    if (i < 0) return false;
+    return npcView()[i * STRIDE + 12] === esperado;
+  };
+  const ok = nasce(0, 2, 2) && nasce(1, 4, 4) && nasce(2, 6, 3) && nasce(3, 1, 5);
+  console.log(ok
+    ? 'PASS - o NPC nasce com a arma do canon: Cova pá, Guarda sabre, Devoto foice, Beira-rio clava'
+    : 'FAIL - nascimento fora do canon');
+  return ok;
 });
 
 // 5c. a PROCISSÃO devota existe no acervo (6-8): 3 corpos em fila ligada,
@@ -4015,6 +4109,6 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, passoNaSombra, nascimentoCanon].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

@@ -103,15 +103,12 @@ pub(crate) fn npc_spawn(g: u8, x: usize, y: usize) -> Option<usize> {
         NPCS[base + 7] = 0;                              // cooldown do golpe
         NPCS[base + 8] = NT_NONE;
         NPCS[base + 9] = 0;
-        // TODO(fase 8): o loadout INICIAL do NPC ainda usa a ordem antiga
-        // (Guarda foice · Devoto sabre). O DROP já é o canon (pá/sabre/
-        // foice/clava — ITENS §2) e a armadura também; trocar a arma do
-        // spawn agora derruba o playthrough do bot (o sabre de alcance 2
-        // e dano 2 na Guarda é o muro que a fase 8 reequilibra). A lore da
-        // fase 6 lê o DROP, então o jogador pega o tipo certo.
-        NPCS[base + 12] = g + 2;
-        NPCS[base + 13] = drop_arm(g); // a armadura já segue o canon
-                                       // (Guarda couraça · Devoto túnica)
+        // o loadout de NASCIMENTO segue o canon (fase 8): a Guarda nasce de
+        // sabre (alcance 2) e o Devoto de foice (cooldown 1) — o DROP já era
+        // esta tabela (drop_wpn/drop_arm, ITENS §2/§3). O g+2 antigo dava a
+        // arma trocada e a dívida foi paga com bench (ver PLANO fase 8).
+        NPCS[base + 12] = drop_wpn(g);
+        NPCS[base + 13] = drop_arm(g); // a armadura também segue o canon
         NPCS[base + 15] = npc_roll(&mut R_NPC) as u8 & 1; // fase de cadência (duplas andam de prova)
         NPCS[base + 18] = x as u8; // de onde veio: o próprio tile de nascimento
         NPCS[base + 19] = y as u8; // (a fila da procissão lê ISTO no primeiro passo do líder)
@@ -589,12 +586,15 @@ pub(crate) fn corpse_at(x: usize, y: usize) -> Option<usize> {
 }
 
 // SAQUEAR O CORPO (pisar no ¶ pela primeira vez): a armadura que vestia
-// cai ao lado e o corpo vira decoração do acervo (nunca mais saqueável)
+// cai ao lado e o corpo vira decoração do acervo (nunca mais saqueável).
+// O Beira-rio não tem armadura que valha (drop_arm = roupas de ladrão): o
+// corpo dele entrega só a clava, que já caiu na morte — nada a saquear
 pub(crate) fn corpse_loot(x: usize, y: usize) {
     if let Some(i) = corpse_at(x, y) {
         unsafe {
             if CORPSES[nc(i) + 4] == 1 {
-                drop_beside(x, y, 1, CORPSES[nc(i) + 3]);
+                let g = CORPSES[nc(i) + 3];
+                if drop_arm(g) != AR_THIEF { drop_beside(x, y, 1, g); }
                 CORPSES[nc(i) + 4] = 0;
             }
         }
