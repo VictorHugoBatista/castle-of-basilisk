@@ -332,10 +332,11 @@ o faça (canon: SAQUEADORES.md §3).
   do Beira-rio continua entregando as roupas gastas (o `AR_THIEF`): é o
   caminho natural da lore 15 ("roupas de ladrão") e o canon foi acertado a
   isso — "não têm armadura de guerra: o corpo entrega a clava e as roupas
-  gastas que ele vestia". O `corpse_spawn` passou a gravar o `T_CORPSE` no
-  MAP (o `¶` era só overlay e pisar num corpo morto não largava armadura
-  nenhuma — o cenário do estilete agora pisa o ¶, prova a armadura ao lado
-  e abre a lore 15). Bench 40 jogos,
+  gastas que ele vestia". O `corpse_spawn` grava o registro e o passo passou
+  a sacar pelo `corpse_loot` no `game_step` (o `¶` era só overlay e pisar num
+  corpo morto não largava armadura nenhuma — em chão nenhum; o cenário do
+  estilete agora pisa o ¶, prova a armadura ao lado, a segunda pisada sem
+  nada e a lore 15 abrindo na peça). Bench 40 jogos,
   antes → depois: normal
   0/40, mortes 27 → 28 {13,8,6}→{13,7,8}, travados 13 → 12, nv2+ 14/40 →
   13/40; extrator 20/40 → 22/40 extrações, 12 → 12 mortes {7,5}→{5,7};

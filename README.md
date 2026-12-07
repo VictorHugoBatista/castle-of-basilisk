@@ -240,8 +240,8 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   (`pa de cova. cava. corta. empurra o osso.`); depois, o glifo da peça
   equipada fica na **placa do HUD** (`!`/`]` na cor do grupo) — o glifo é o
   nome em jogo, a frase é do códice. A pá é dos Cova, a foice dos Devotos, o
-  sabre da Guarda (alcance 2) e a clava dos Beira-rio; o manto, a túnica e a
-  couraça vêm dos corpos.
+  sabre da Guarda (alcance 2) e a clava dos Beira-rio; o manto, a túnica, a
+  couraça e as roupas gastas do Beira-rio vêm dos corpos.
 
 ## o golpe (a vida do ladrão)
 

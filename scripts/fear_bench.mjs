@@ -124,7 +124,10 @@ function setupBriga() {
   w.pfb_debug_bas_place(dela % W, (dela / W) | 0);
   w.pfb_debug_npc(1, briga.x, briga.y);     // a Guarda (hostil sempre)
   w.pfb_debug_npc(0, briga.x, briga.y + 1); // a Cova ao lado (a briga)
-  return { at: briga.y * W + briga.x, guard: npcIndexAt(briga.x, briga.y) };
+  const guard = npcIndexAt(briga.x, briga.y);
+  const cova = npcIndexAt(briga.x, briga.y + 1);
+  if (guard < 0 || cova < 0) return null; // o palco não encenou: sem medida
+  return { at: briga.y * W + briga.x, guard };
 }
 
 // leitor de exame: piso comum limpo, o '*' e um vizinho pisável; o ladrão

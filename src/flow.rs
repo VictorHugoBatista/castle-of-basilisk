@@ -442,9 +442,10 @@ pub(crate) fn game_step(mut input: u32) {
                 if DUMMY_ON && nx == DUMMY_X && ny == DUMMY_Y { break; }
                 if npc_at(nx, ny) { break; }
                 // A PÁ EMPURRA o osso do caminho (ITENS.md §2): o ¥/¶ anda um
-                // tile no rumo do passo e o passo SE CONSOME no empurrão
+                // tile no rumo do passo e o passo SE CONSOME no empurrão.
+                // O osso está no TILE DE DESTINO (nx,ny), não no do jogador.
                 if (t == T_SKULL || t == T_CORPSE) && WPN == 2 && k == 0 {
-                    if push_bone(PX, PY, dx, dy) { break; }
+                    if push_bone(nx, ny, dx, dy) { break; }
                 }
                 if t == T_DOOR && !door_open(DEPTH as usize, ni) {
                     // a porta consome o passo — e o eco dela denuncia
@@ -486,6 +487,10 @@ pub(crate) fn game_step(mut input: u32) {
                     NOISEL = 3;
                 }
                 if k == 0 { push_event(EV_STEP); }
+                // O CORPO de um NPC morto (fase 8): o ¶ é registro+overlay,
+                // não tile — o passo saca UMA vez em qualquer chão (piso,
+                // sombra, água, escombro, item) sem apagar o que estava ali
+                if k == 0 { corpse_loot(PX, PY); }
                 match t {
                     // SEM return cedo: o mapa mudou de andar, mas o tick termina
                     // normal (FOV/render/sync) — senão o bot/JS vê stats velhos

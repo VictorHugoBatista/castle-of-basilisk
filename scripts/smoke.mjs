@@ -2680,6 +2680,102 @@ const passoNaSombra = (() => {
 })();
 
 
+// A PÁ empurra o osso do caminho (ITENS §2): o ¥/¶ anda um tile no rumo do
+// passo e o passo SE CONSOME no empurrão — o jogador fica onde estava.
+const paEmpurra = scenario('fase 8: a pá empurra o osso e o passo se consome', () => {
+  w.pfb_new_game(777);
+  w.pfb_debug_floor(8); // a Bocarra é feita de osso
+  ensureViews();
+  w.pfb_debug_npc_clear();
+  const ch = (x, y) => x > 0 && y > 0 && x < Wd - 1 && y < Hd - 1 && [46, 44].includes(wmap[y * Wd + x]);
+  let spot = null;
+  outer: for (let y = 2; y < Hd - 2; y++)
+    for (let x = 2; x < Wd - 2; x++) {
+      if (wmap[y * Wd + x] !== 0xA5) continue; // a caveira ¥
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const bx = x + dx, by = y + dy, px = x - dx, py = y - dy;
+        if (!ch(bx, by) || !ch(px, py)) continue;
+        if (npcIndexAt(bx, by) >= 0 || npcIndexAt(px, py) >= 0) continue;
+        if (Math.max(Math.abs(x - stats[5]), Math.abs(y - stats[6])) <= 6) continue; // longe DELA
+        spot = { x, y, bx, by, px, py, dir: dx === 1 ? 8 : dx === -1 ? 4 : dy === 1 ? 2 : 1 };
+        break outer;
+      }
+    }
+  if (!spot) { console.log('  pa: sem osso empurravel'); return false; }
+  w.pfb_debug_hold(2); // a pá na mão
+  place(spot.px, spot.py);
+  const antes = stats[3] + stats[4] * Wd;
+  w.pfb_step(spot.dir); pump();
+  const parou = stats[0] === 1 && stats[3] + stats[4] * Wd === antes;
+  const moveu = wmap[spot.by * Wd + spot.bx] === 0xA5 && wmap[spot.y * Wd + spot.x] !== 0xA5;
+  console.log(parou && moveu
+    ? 'PASS - a pá empurra o osso e o passo se consome'
+    : `FAIL - pá (parou=${parou}, ossoMoveu=${moveu})`);
+  return parou && moveu;
+});
+
+// O DEVOTO morto pelo ladrão leva a oferenda: o npc_die lê o tile gravado
+// (x | y<<8) como ÍNDICE — antes o min() caía num índice qualquer e a ª
+// ficava no mapa para sempre.
+const oferendaMorre = scenario('fase 8: o devoto morto pelo ladrão leva a oferenda', () => {
+  w.pfb_new_game(777);
+  ensureViews();
+  w.pfb_debug_npc_clear();
+  const ch = (x, y) => x > 0 && y > 0 && x < Wd - 1 && y < Hd - 1 && [46, 44].includes(wmap[y * Wd + x]);
+  const relG = (g) => { const v = npcView(); for (let i = 0; i < 16; i++) if (v[i * STRIDE] === 1 && v[i * STRIDE + 1] === g) return i; return -1; };
+  const contaOferenda = () => { let n = 0; for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0xAA) n++; return n; };
+  const aberto3 = (x, y) => {
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (!ch(nx, ny) || npcIndexAt(nx, ny) >= 0 || wmap[ny * Wd + nx] === 0xAA) return false;
+      }
+    return true;
+  };
+  // um 3x3 de piso limpo no palácio: o devoto nasce com espaço para o cerco
+  let base = null;
+  for (let y = 3; y < Hd - 3 && !base; y++)
+    for (let x = 3; x < Wd - 3 && !base; x++)
+      if (aberto3(x, y) && !(Math.abs(x - stats[3]) <= 1 && Math.abs(y - stats[4]) <= 1)) base = { x, y };
+  if (!base) { console.log('  of: sem 3x3'); return false; }
+  const antes = contaOferenda();
+  w.pfb_debug_npc(2, base.x, base.y);
+  const i = npcIndexAt(base.x, base.y);
+  if (i < 0) { console.log(`  of: spawn falhou em ${base.x},${base.y}`); return false; }
+  if (contaOferenda() !== antes + 1) { console.log('  of: sem oferenda no spawn'); return false; }
+  // o golpe nas costas: o ladrão encara o devoto que olha na direção dele
+  const dirNum = (d) => d === 8 ? 3 : d === 2 ? 1 : d === 4 ? 2 : 0;
+  let morto = false;
+  for (let tent = 0; tent < 10 && !morto; tent++) {
+    const j = relG(2);
+    if (j < 0) { morto = true; break; }
+    const dx = npcView()[j * STRIDE + 2], dy = npcView()[j * STRIDE + 3];
+    let from = null;
+    for (const [ddx, ddy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = dx + ddx, ny = dy + ddy;
+      if (!ch(nx, ny) || npcIndexAt(nx, ny) >= 0 || wmap[ny * Wd + nx] === 0xAA) continue;
+      from = { x: nx, y: ny, dir: ddx === 1 ? 4 : ddx === -1 ? 8 : ddy === 1 ? 1 : 2 }; // o passo vai DO jogador PARA o devoto
+      break;
+    }
+    if (!from) { console.log(`  of: sem vizinho livre em ${dx},${dy}`); return false; }
+    place(from.x, from.y);
+    w.pfb_debug_npc_dir(j, dirNum(from.dir)); // ele olha na direção do aço: costas
+    w.pfb_step(from.dir); pump(); // vira (o passo nele não anda)
+    const k = relG(2);
+    if (k >= 0 && npcView()[k * STRIDE + 2] === dx && npcView()[k * STRIDE + 3] === dy) {
+      w.pfb_debug_npc_dir(k, dirNum(from.dir));
+      w.pfb_step(128); pump(); // o estilete pelas costas
+    } else w.pfb_step(0), pump();
+    morto = relG(2) < 0;
+  }
+  if (!morto) { console.log('  of: o devoto nao morreu'); return false; }
+  const depois = contaOferenda();
+  console.log(depois === antes
+    ? 'PASS - o devoto morto pelo ladrão leva a oferenda (a ª sai)'
+    : `FAIL - oferenda ficou (antes=${antes}, depois=${depois})`);
+  return depois === antes;
+});
+
 const attackNoise = (() => {
   w.pfb_new_game(777);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
@@ -3073,6 +3169,7 @@ const dropPickup = scenario('drop: arma cai ao lado do morto e pisar troca (a an
 // 5g. o GOLPE NAS COSTAS do estilete: o aço entra na direção que o alvo
 // OLHA e mata de UMA vez, com o ruído de um passo (a régua do plano)
 const backstab = scenario('estilete de costas: mata de uma vez (o frontal fere e custa os 3 HP)', () => {
+  w.pfb_debug_codex_clear(); // a lore 15 do saque abaixo nasce limpa
   w.pfb_new_game(777);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
   // par encostado com o beira-rio (arm 0: o frontal fere 1, sem armadura)
@@ -3169,16 +3266,15 @@ const backstab = scenario('estilete de costas: mata de uma vez (o frontal fere e
     return false;
   }
   if (!((evSeen[30] || 0) > d0)) { console.log('  bs: sem evento 30 d0=' + d0); return false; }
-  // FASE 8: o corpo É tile — pisar o ¶ UMA vez larga a armadura ao lado
-  // (o Beira-rio entrega os trapos, AR_THIEF) e a segunda pisada não rende
-  // mais nada; a peça no chão abre a lore 15 ("roupas de ladrão")
+  // FASE 8: o corpo é registro+overlay — pisar o ¶ UMA vez larga a
+  // armadura ao lado (o Beira-rio entrega os trapos, AR_THIEF) e a segunda
+  // pisada não rende mais nada; a peça no chão abre a lore 15
   const lootavel = (x, y) => {
     const cv = new Uint8Array(w.memory.buffer, w.pfb_debug_corpse_ptr(), NC_MAX * NC_STRIDE);
     for (let k = 0; k < NC_MAX; k++)
       if (cv[k * NC_STRIDE] === 1 && cv[k * NC_STRIDE + 1] === x && cv[k * NC_STRIDE + 2] === y) return cv[k * NC_STRIDE + 4] === 1;
     return false;
   };
-  w.pfb_debug_codex_clear();
   w.pfb_step(spot.dir); pump(); // pisa o corpo
   if (lootavel(spot.nx, spot.ny)) { console.log('  bs: o corpo continua saqueavel'); return false; }
   let armTile = -1;
@@ -3191,6 +3287,14 @@ const backstab = scenario('estilete de costas: mata de uma vez (o frontal fere e
   w.pfb_step(dirTo(spot.nx + spot.ny * Wd, armTile)); pump();
   if (stats[46] !== 15 || stats[26] !== 0) {
     console.log(`  bs: lore/trapos errados lore=${stats[46]} arm=${stats[26]}`);
+    return false;
+  }
+  // a SEGUNDA pisada no corpo (agora voltando da peça) não rende nada
+  w.pfb_step(dirTo(armTile, spot.nx + spot.ny * Wd)); pump();
+  let armAfter = 0;
+  for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0x5D) armAfter++;
+  if (armAfter !== 0 || lootavel(spot.nx, spot.ny)) {
+    console.log(`  bs: segunda pisada rendeu (arm=${armAfter}, saqueavel=${lootavel(spot.nx, spot.ny)})`);
     return false;
   }
   return true;
@@ -4131,6 +4235,6 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, passoNaSombra, nascimentoCanon].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

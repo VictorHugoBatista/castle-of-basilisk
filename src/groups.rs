@@ -561,9 +561,9 @@ pub(crate) fn arm_group(a: u8) -> u8 {
 // o CORPO saqueável UMA vez
 fn corpse_spawn(x: usize, y: usize, g: u8) {
     unsafe {
-        // o corpo É um tile (T_CORPSE, transitável): é o que faz o passo
-        // saquear — sem o MAP o ¶ era só overlay e a armadura nunca caía
-        if MAP[idx(x, y)] == T_FLOOR || MAP[idx(x, y)] == T_SHADOW { MAP[idx(x, y)] = T_CORPSE; }
+        // o corpo é REGISTRO + overlay (o render desenha o ¶ de CORPSES):
+        // o MAP não muda, então a sombra/o item/qualquer chão do tile
+        // continuam valendo. O passo sacia pelo `corpse_loot` (flow.rs)
         for i in 0..NC_MAX {
             if CORPSES[nc(i)] == 0 {
                 CORPSES[nc(i)] = 1;
@@ -1268,8 +1268,10 @@ pub(crate) fn npc_die(i: usize) {
         // a oferenda morre com o devoto (canon ITENS.md §7)
         let off = (NPCS[base + 20] as usize) | ((NPCS[base + 21] as usize) << 8);
         if g == G_DEVOTO && off != 0xFFFF {
-            let oi = off.min(N_MAX - 1);
-            if MAP[oi] == T_OFFER { MAP[oi] = T_FLOOR; }
+            // off = x | y<<8 (o registro do tile da oferenda): vira ÍNDICE
+            let ox = (off & 0xFF) as usize;
+            let oy = ((off >> 8) & 0xFF) as usize;
+            if ox < W() && oy < H() && MAP[idx(ox, oy)] == T_OFFER { MAP[idx(ox, oy)] = T_FLOOR; }
         }
         NPCS[base] = 0;
         corpse_spawn(x, y, g);

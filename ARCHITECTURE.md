@@ -245,9 +245,12 @@ A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
   grupo, folga]` — o glifo no MAP é o chão, o REGISTRO é a identidade (a
   cor do grupo É a arma/armadura).
 - **`CORPSES: u8[NC_MAX * 8]`**: `[on, x, y, grupo, saqueável, folga]` —
-  o corpo É um tile `T_CORPSE` no MAP (transitável) desde a fase 8: pisar
-  uma vez larga a armadura ao lado (a arma já caiu na morte) e o registro
-  vira decoração; sem o tile o `¶` era só overlay e a armadura nunca caía.
+  o corpo de um NPC morto é REGISTRO + overlay (o render desenha o `¶` de
+  `CORPSES`; o MAP não muda). O passo no tile saca UMA vez (`corpse_loot`
+  no `game_step`, fase 8): a armadura cai ao lado (a arma já caiu na morte)
+  e o registro vira decoração — em qualquer chão (piso, sombra, água,
+  escombro, item), sem apagar o que estava ali. Antes da fase 8 o passo
+  nunca sacava: o `¶` era só overlay e nenhum tile chamava o saque.
   O `¶` do acervo que ELA traz nunca mora aqui (não é saqueável).
 - **`ALARM: u8[4]`**: o alarme POR GRUPO — a família dos Cova responde ao
   primeiro golpe, a fé dos Devotos ao toque da oferenda (canon §2). Run-scoped.
