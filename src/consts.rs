@@ -213,7 +213,7 @@ pub(crate) const WPN_LORE: [&str; 6] =
      "feito para o que nao se conta.",
      "pa de cova. cava. corta. empurra o osso.",
      "foice de procissao. colhe o que nao e trigo.",
-     "sabre de guarda. alcance de quem nao quer chegar perto.",
+     "sabre de guarda. alcance de quem nao chega perto.",
      "clava de beira. o atordoado para dois passos."];
 pub(crate) const ARM_NAMES: [&str; 4] =
     ["ROUPAS DE LADRAO", "MANTO DOS COVA", "TUNICA DOS DEVOTOS", "COURACA AFOGADA"];
