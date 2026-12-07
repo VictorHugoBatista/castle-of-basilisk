@@ -3582,6 +3582,7 @@ const rareSpawn = scenario('fase 6: a rara nasce 1-2 por run, nos andares do pla
   w.pfb_debug_rare_plan(5, 8);
   w.pfb_debug_floor(5);
   ensureViews();
+  w.pfb_debug_npc_clear();
   let at = findTile(0x2A);
   let nb = at >= 0 ? walkNeighbor(at) : null;
   if (!nb) return false;
@@ -3592,6 +3593,7 @@ const rareSpawn = scenario('fase 6: a rara nasce 1-2 por run, nos andares do pla
   w.pfb_debug_codex_clear();
   w.pfb_debug_floor(8);
   ensureViews();
+  w.pfb_debug_npc_clear();
   at = findTile(0x2A);
   nb = at >= 0 ? walkNeighbor(at) : null;
   if (!nb) return false;
@@ -3608,6 +3610,7 @@ const rareTile = scenario('fase 6: pisar a rara abre o exame certo e consome o t
   w.pfb_debug_rare_plan(1, 0);
   w.pfb_debug_floor(1);
   ensureViews();
+  w.pfb_debug_npc_clear(); // ninguém em cima do '*'
   const at = findTile(0x2A);
   const nb = at >= 0 ? walkNeighbor(at) : null;
   if (!nb) return false;
@@ -3702,6 +3705,7 @@ const relicLore = scenario('fase 6: a comum abre a lore na primeira pega (uma ve
   ensureViews();
   w.pfb_debug_codex_clear();
   for (let k = 0; k < 25; k++) { w.pfb_step(0); pump(); }
+  w.pfb_debug_npc_clear(); // a casa não ocupa o '¢' do palco
   const at = findTile(0xA2);
   const nb = at >= 0 ? walkNeighbor(at) : null;
   if (!nb) return false;
