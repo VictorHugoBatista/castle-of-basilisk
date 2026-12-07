@@ -494,15 +494,20 @@ pub(crate) fn render_title() {
     // tela própria, render_loadout).
     unsafe {
         let items = [("INICIAR", 22), ("CONTROLES", 24), ("CODICE", 26)];
+        // os três itens nascem no MESMO x: o menu é um bloco centrado pelo
+        // rótulo mais longo (CONTROLES), não três rótulos centralizados
+        // cada um no próprio tamanho — o CODICE de 6 letras nascia um char
+        // à direita do INICIAR (e dois do CONTROLES)
+        let maxn = items.iter().map(|(l, _)| l.chars().count()).max().unwrap_or(0);
+        let x0 = (W() - maxn) / 2;
         for (k, (label, y)) in items.iter().enumerate() {
             let sel = MENU_SEL == k as u8;
             let a = if sel { A_TITLE } else { A_UI };
             let n = label.chars().count();
-            let x = (W() - n) / 2;
-            write_str(x, *y, label, a);
+            write_str(x0, *y, label, a);
             if sel {
-                write_str(x - 2, *y, "> ", a);
-                write_str(x + n + 1, *y, "<", a);
+                write_str(x0 - 2, *y, "> ", a);
+                write_str(x0 + n + 1, *y, "<", a);
             }
         }
     }
