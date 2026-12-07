@@ -186,13 +186,16 @@ pub extern "C" fn pfb_menu(input: u32) {
                 IN_UP => { KONSEL = (KONSEL + 7) % 8; render(); }
                 IN_DOWN => { KONSEL = (KONSEL + 1) % 8; render(); }
                 IN_CONFIRM => {
-                    // o salto do segredo nasce com o PRÓPRIO do ladrão: a
-                    // tela de loadout (fase 5) é a única porta que veste a
-                    // estante — escolher um andar não pode herdar a arma de
-                    // uma run morta (a morte queima o loadout)
+                    // o salto do segredo é uma RUN NOVA: o prologue zera a
+                    // sacola/HP/estados da run morta (a morte queima — não
+                    // herda), a estante fica (ela é entre runs) e o andar
+                    // escolhido nasce com o próprio do ladrão (a tela de
+                    // loadout é a única porta que veste a estante)
+                    let depth = KONSEL + 1;
+                    reset_run_state(R32 | 1);
                     WPN = W_STILETTO;
                     ARM = AR_THIEF;
-                    jump_floor(KONSEL + 1);
+                    jump_floor(depth);
                 }
                 IN_MENU_BACK => { STATE = ST_CONTROLS; render(); }
                 _ => {}
