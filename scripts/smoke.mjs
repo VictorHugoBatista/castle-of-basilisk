@@ -2151,14 +2151,17 @@ const pingFragmento = scenario('fase 7: o ping do fragmento liga, dura, expira e
     w.pfb_step(0); pump();
     if ((evSeen[24] || 0) > href) { href = evSeen[24] || 0; if (pingL() > 0) fast++; }
   }
-  // DURA: o ping entrega a posição VIVA, não o retrato do disparo
-  let durou = 0;
+  // DURA: o ping entrega a posição VIVA, não o retrato do disparo — e o
+  // teste exige que o jogador ANDE (um vizinho pisável) para não passar
+  // com a posição parada
+  let durou = 0, moveu = 0;
   for (let k = 0; k < 4 && pingL() > 0; k++) {
     const px = stats[3], py = stats[4];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = px + dx, ny = py + dy;
       if (nx > 0 && ny > 0 && nx < Wd - 1 && ny < Hd - 1 && (w.pfb_debug_probe(nx, ny) & 1)) {
         place(nx, ny);
+        moveu++;
         break;
       }
     }
@@ -2171,6 +2174,7 @@ const pingFragmento = scenario('fase 7: o ping do fragmento liga, dura, expira e
     w.pfb_debug_bas_place(cell.x, cell.y);
     w.pfb_step(0); pump();
   }
+  if (stats[0] !== 1) return false;
   const velhoX = stats[3], velhoY = stats[4];
   let mudou = false;
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -2193,8 +2197,8 @@ const pingFragmento = scenario('fase 7: o ping do fragmento liga, dura, expira e
     w.pfb_step(0); pump();
     if ((evSeen[24] || 0) > href) { href = evSeen[24] || 0; if (pingL() === 0) slow++; }
   }
-  console.log(`  ping frag: liga ${fired ? 'OK' : 'FALHOU'} · tile ${tileCerto ? 'OK' : 'FALHOU'} · sombra ${naSombra ? 'OK' : 'FALHOU'} · dura ${durou}/4 · expira ${expirou ? 'OK' : 'FALHOU'} · coração ${fast} vs ${slow}`);
-  return fired && tileCerto && naSombra && durou >= 3 && expirou && fast >= 3 && slow < fast;
+  console.log(`  ping frag: liga ${fired ? 'OK' : 'FALHOU'} · tile ${tileCerto ? 'OK' : 'FALHOU'} · sombra ${naSombra ? 'OK' : 'FALHOU'} · dura ${durou}/4 (andou ${moveu}) · expira ${expirou ? 'OK' : 'FALHOU'} · coração ${fast} vs ${slow}`);
+  return fired && tileCerto && naSombra && durou >= 3 && moveu >= 3 && expirou && fast >= 3 && slow < fast;
 });
 
 const pingCoroa = scenario('fase 7: a coroa pinga no dobro, re-acende a caçada e a sombra a cala', () => {
@@ -2222,6 +2226,7 @@ const pingCoroa = scenario('fase 7: a coroa pinga no dobro, re-acende a caçada 
     w.pfb_debug_bas_place(cell.x, cell.y);
     w.pfb_step(0); pump();
   }
+  if (stats[0] !== 1) return false;
   const velhoX = stats[3], velhoY = stats[4];
   let mudou = false;
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -2249,6 +2254,7 @@ const pingCoroa = scenario('fase 7: a coroa pinga no dobro, re-acende a caçada 
     w.pfb_debug_bas_place(cell.x, cell.y);
     w.pfb_step(0); pump();
   }
+  if (stats[0] !== 1) return false;
   w.pfb_debug_bas_place(cell.x, cell.y);
   const evP2 = evSeen[38] || 0;
   w.pfb_step(0); pump();

@@ -467,7 +467,8 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   confirma com o ack
 - `pfb_state()` — 0 título, 1 jogando, 2 morto, 3 vitória, 4 controles,
   5 escolha de andar (o konami), 6 extração parcial (o portão do térreo
-  com saque; a vitória continua só a coroa), 7 loadout (a estante)
+  com saque; a vitória continua só a coroa), 7 loadout (a estante),
+  8 códice (a memória do que foi lido)
 - `pfb_debug_*` — ferramentas dos testes (place/bas_place/map/**dmap**/probe/body_ptr/
   ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/**dummy**/fear/fear_ptr/floor)
 
@@ -486,14 +487,20 @@ coroa/medo e o silêncio proposital de ~1 em 3; volume/pan/brilho pela
 proximidade ficam no JS) · `23` o achado (o açoite frio de pegar o `¤`) ·
 `24` o pulso do seu coração (DECISÃO no WASM, `heart_tick`: intervalo pela
 distância chebyshev até ela — 0.6 s colado e nunca mais devagar que
-~1.7 s além da visão (o pulso é contínuo) — só
+~1.7 s além da visão (o pulso é contínuo) — e, durante o ping do material
+(fase 7), ele galopa no piso de 4 ticks; só
 com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) ·
 `25` o jingle pequeno do `¢` entrando na sacola ·
 `26` sacola cheia (o pegar falha: baque surdo de slot negado) ·
 `27` o golpe ACERTA (o metal rasga) · `28` o golpe erra (só o ar: o eco que ELA ouve) ·
 `29` a armadura cede (absorveu e quebrou) · `30` o baque do NPC morto ·
-`34` a pá na terra (os Cova cavam) · `35` a passada de couraça (a Guarda) ·
-`36` o sino da procissão (os Devotos) · `37` o grito de fuga (os Beira-rio) —
+`31` o assentamento (o devoto ajoelhado morre em silêncio: fôlego longo +
+tom baixo que resolve, o oposto do stinger) · `32` o exame da rara abre
+(vidro fino + respiração de papel) · `33` a página virou (papel seco/pedra
+raspando) · `34` a pá na terra (os Cova cavam) · `35` a passada de couraça
+(a Guarda) · `36` o sino da procissão (os Devotos) · `37` o grito de fuga
+(os Beira-rio) · `38` o ping do que chia (o fragmento/coroa entrega a sua
+posição exata: chiado metálico curto, e o coração galopa no mesmo tick) —
 mais o drone ambiente do castelo (engorda enquanto o corpo dela está visível).
 
 ## smoke test (headless)
@@ -537,7 +544,9 @@ todo `¤` em piso pisável)** e **o PULSO — cadência pela distância (mediana
 do intervalo entre batidas: colada ~7-8 ticks, longe 12-13 — contínuo),
 o pulso nasce na
 mão ao pegar, o peito CALADO sem material nenhum e a coroa sozinha liga o
-mesmo pulso**
+mesmo pulso** e **O PING DA FASE 7 — o fragmento entrega o tile exato (a
+sombra não o cala), dura, expira e o coração galopa; a coroa pinga no
+dobro, re-acende a caçada e a sombra a cala**
 e **O GOLPE DA FASE 2 — 3 acertos matam o boneco do dev tool
 (cooldown 2 provado com 5 tentativas), errar é evento próprio, o r6 do
 estilete acorda ela atrás do pilar e o TOQUE DELA com a vida CHEIA mata
