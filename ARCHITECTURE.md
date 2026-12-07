@@ -20,6 +20,7 @@ castle-of-basilisc/
 │   ├── fear.rs             # Medo/loucura e alucinações
 │   ├── flow.rs             # Fluxo do tick: jogador, subir/descer, morte, vitória
 │   ├── thoughts.rs         # A VOZ DO PERSONAGEM: tabelas de pensamento por contexto/medo/volta + rotação
+│   ├── lore.rs             # Relíquias raras e códice: tabela de textos + exame paginado
 │   ├── ui.rs               # Barra de UI, FOV e render
 │   └── exports.rs          # ABI `#[no_mangle]` pub extern "C" + dev tools do smoke
 ├── web/
@@ -100,17 +101,19 @@ Exports (contrato publico — nao quebrar):
 | `pfb_loadout_open` | `(seed: u32)`             | reset completo de run pendente + a TELA DE LOADOUT (estado 7): a estante arma o ladrão, o confirmar semeia a run com a semente guardada |
 | `pfb_shelf_set` | `(wmask: u32, amask: u32, rels: u32)` | a ESTANTE (fase 5): o JS publica o que o localStorage guardou — bit id = peça que ela fornece (armas 2..5 · armaduras 1..3) e 8 nibbles de relíquias por andar de origem (nibble k = andar k+1, teto 15) |
 | `pfb_shelf_ptr` | `() u32`                     | espelho da estante (u8[16]: [0..3] máscara LE das armas · [4..7] das armaduras · [8..15] relíquias por andar) para o JS persistir |
+| `pfb_codex_set` | `(mask: u32)`                | o CÓDICE (fase 6): o JS publica no boot o que o localStorage guardou — bits 1..18 dos textos lidos; o RT usa o espelho para a tela do título e para não repetir a primeira leitura de uma peça/comum já conhecida |
+| `pfb_codex_get` | `() u32`                     | espelho do códice para o JS persistir (bits 1..18; a verdade entre sessões é o localStorage) |
 | `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN, **128 ATACAR — o golpe consome o tick quando dispara; o cooldown conta no RT**) |
-| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**) |
-| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa), 7 loadout (a tela da estante) |
+| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**; no CODICE (estado 8), W/S andam SÓ entre os textos lidos e ESC volta — o ENTER que abriu a tela pode repetir e não pode virar toggle) |
+| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa), 7 loadout (a tela da estante), 8 códice (a memória do que foi lido) |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
-| `pfb_ui_ptr`    | `() u32`                     | barra de UI fabricada (W0 celulas x [char,attr]): dica contextual / nome do andar / pensamentos (attr 16) |
+| `pfb_ui_ptr`    | `() u32`                     | barra de UI fabricada (W0 celulas x [char,attr]): dica contextual / nome do andar / pensamentos (attr 16) / página do exame (attr 23) |
 | `pfb_stats_ptr` | `() u32`                     | ponteiro do bloco de stats |
 | `pfb_pop_event` | `() u32`                     | consome fila de audio (0 = vazia) |
 | `pfb_diff_ptr`  | `() u32`                     | diff de render (bit0 = repinte integral, [1] camX, [2] camY, [3..227] bitmap de celulas de TELA mudadas) |
 | `pfb_diff_ack`  | `()`                         | confirmacao do consumo: zera flags + bitmap |
-| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/**dummy**/**npc**/npc_ptr/fear/fear_ptr/floor | somente para testes headless (`pfb_debug_dummy(x,y)` põe o boneco de treino HP 3 no tile — o alvo do golpe nos cenários pré-fase 3; `pfb_debug_dummy_ptr` espelha `[on, x, y, hp]`; `pfb_debug_npc(g,x,y)` nasce um saqueador do grupo dado num tile pisável e livre — o smoke é dono da geometria, porque a hostilidade de cada grupo depende de ONDE cada um está; guarda de dev tool encostada em guarda nasce em DUPLA e devoto ganha a oferenda ao lado; `pfb_debug_npc_ptr` devolve o endereço do array `NPCS`) |
+| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/**dummy**/**npc**/npc_ptr/**npc_clear**/fear/fear_ptr/floor/**rare**/rare_plan/rare_flags/lore/codex_clear/**drop** | somente para testes headless (`pfb_debug_dummy(x,y)` põe o boneco de treino HP 3 no tile — o alvo do golpe nos cenários pré-fase 3; `pfb_debug_dummy_ptr` espelha `[on, x, y, hp]`; `pfb_debug_npc(g,x,y)` nasce um saqueador do grupo dado num tile pisável e livre — o smoke é dono da geometria, porque a hostilidade de cada grupo depende de ONDE cada um está; guarda de dev tool encostada em guarda nasce em DUPLA e devoto ganha a oferenda ao lado; `pfb_debug_npc_ptr` devolve o endereço do array `NPCS`; `pfb_debug_npc_clear` limpa a casa inteira; `pfb_debug_rare(x,y)` põe a rara no tile, `pfb_debug_rare_plan(f0,f1)` força os andares do plano, `pfb_debug_lore(id)` abre um exame, `pfb_debug_drop(x,y,kind,g)` planta arma/armadura do grupo) |
 
 Layout de memoria:
 - **Grid**: buffer maximo `W_MAX x H_MAX` (88x48) celulas x `[char: u8, attr: u8]`,
@@ -120,11 +123,14 @@ Layout de memoria:
   latin-1), agua = `'='` (0x3D), caveira = `0xA5` ('¥'), corpo do acervo =
   `0xB6` ('¶'), fundura = `0xF7` ('÷'), fragmento sombrio = `0xA4` ('¤',
   pega-se ao pisar), relíquia comum do saque = `0xA2` ('¢', um tipo por
-  tema — ITENS.md §4; pega-se ao pisar para a sacola). Attr = indice da
-  paleta (0..17) OU `0x80 | indice` quando o tile e "lembrado" (fog of war) e
-  escurece no render. O 16 (`A_THOUGHT`) e aditivo e mora SO na UIROW — o
-  pensamento nunca desenha no grid. O 17 (`A_RELIC`) e aditivo no GRID
-  (âmbar do tema: uma entrada 17 em cada uma das 4 paletas JS).
+  tema — ITENS.md §4; pega-se ao pisar para a sacola), relíquia rara =
+  `0x2A` ('*', 1-2 por run — pisar abre o exame de lore, ITENS.md §5). Attr
+  = indice da paleta (0..23) OU `0x80 | indice` quando o tile e "lembrado"
+  (fog of war) e escurece no render. O 16 (`A_THOUGHT`) e aditivo e mora SO
+  na UIROW — o pensamento nunca desenha no grid. O 17 (`A_RELIC`) e aditivo
+  no GRID (âmbar do tema: uma entrada 17 em cada uma das 4 paletas JS). O
+  23 (`A_LORE`) é o pálido frio da rara e da página do exame (uma entrada
+  23 em cada paleta JS).
 - **Stats** (u8[48]): `[0] estado`, `[1] motivo de morte (1 olhar, 2 toque —
   o medo nunca mata)`,
   `[2] profundidade`, `[3] px`, `[4] py`, `[5] bx`, `[6] by`,
@@ -132,7 +138,8 @@ Layout de memoria:
   `[9] segmentos do corpo visíveis` (o JS usa para "engordar" o drone),
   `[10] nivel de ruido do tick (0..3, alimenta o HUD)`, `[11] folego (0..100)`,
   `[12] jogador esta em escombro (0/1)`, `[13] pedido de iniciar (menu -> JS
-  abre o loadout e limpa)`, `[14] cursor do menu (0 INICIAR, 1 CONTROLES)`,
+  abre o loadout e limpa)`, `[14] cursor do menu (0 INICIAR, 1 CONTROLES,
+  2 CODICE)`,
   `[15] modo de teclas (0 WASD, 1 SETAS — o J S usa para filtrar a tecla de
   corrida X/K)`, `[16] largura do andar atual`, `[17] altura do andar atual`,
   `[18] medo (0..100)`, `[19] nivel do medo (0..4; 4 = COLAPSO, efeitos
@@ -162,7 +169,12 @@ Layout de memoria:
   vazio; 16 slots, BAG_O — o HUD agrega o contador POR TEMA de origem
   (moeda/insignia/cunha/osso, um quadro por tipo) e a estante absorve por
   origem: a moeda do térreo e o botão da Bocarra não são o mesmo troféu;
-  a cravação é no pegar, a entrega é no absorve da extração/vitória)`.
+  a cravação é no pegar, a entrega é no absorve da extração/vitória)`,
+  `[46] id do texto do exame sendo lido (0 = nenhum; 1..18 = tabela de
+  lore.rs) e [47] página corrente (0-based) — o JS persiste o espelho de
+  bits do CÓDICE (`pfb_codex_get`); o par id/página é a telemetria do
+  smoke e o som vem dos eventos 32/33. O WORLD continua correndo: o exame
+  não é um STATE`.
   **REGRA DE OURO**: qualquer funcao que mude estado (morte/vitoria/eventos)
   DEVE chamar `sync_stats()`. (Dois bugs ja nasceram de stats obsoletos —
   o terceiro: `return` cedo apos descer de andar deixava o bot do smoke
@@ -191,7 +203,10 @@ Layout de memoria:
   ela — e o assentamento do devoto, morto POR ELA, tem id próprio e
   silêncio) · `31` EV_ASSENT (o assentamento: o devoto ajoelhado morre sem
   um som — um fôlego longo e um tom baixo que resolve, case 31, o OPOSTO
-  do stinger). `34` EV_DIG (a pá
+  do stinger) · `32` EV_EXAM (o exame da rara abre: um vidro fino e uma
+  respiração de papel, case 32 — a lore não é pensamento) · `33` EV_PAGE
+  (a página virou: papel seco/pedra raspando, case 33; a virada é
+  automática a cada 24 ticks para o mundo não parar). `34` EV_DIG (a pá
   na terra: os Cova cavam onde andam) · `35` EV_PLATE (a passada de
   couraça: a Guarda anda em dupla) · `36` EV_BELL (o sino da procissão:
   os Devotos caminham — o devoto no PAR não toca, o par é silêncio) ·
@@ -305,7 +320,8 @@ O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
   fornece quando fornece), uma linha de lore por peça (ITENS.md §2/§3) e a
   LISTA da estante em até duas linhas por lista — por tema com nome e por
   andar de origem (a estante cheia não cabe numa linha de 56; a pedido do
-  dono, a estante fala SÓ nesta tela: o título ficou limpo).
+  dono, a LISTA da estante fala SÓ nesta tela — o título ganhou o CODICE na
+  fase 6, mas a estante continua sem lista lá).
   A sacola não carrega mais que a estante
   forneceu — sair pesado é sair barulhento (a régua do PLANO: o jingle das
   moedas nasce no primeiro passo).
@@ -313,6 +329,53 @@ O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
   o loadout fixo de sempre: a bench e os cenários de gate de antes não
   mudam um byte de comportamento (a ORDEM das rolagens é a mesma —
   `reset_run_state` + `start_run` reproduzem o prologue de sempre).
+
+### 3.1.3. As relíquias raras e o códice (fase 6)
+
+A lore vira saque que ninguém tira (PLANO.md fase 6). Nada aloca: a tabela
+de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
+`thoughts.rs`), o estado é `static mut` e o exame não cria STATE novo.
+
+- **A rara** é o tile `*` (`T_RARE`, 0x2A) com `A_LORE` (attr 23, pálido
+  frio — a lore não é pensamento nem fé; uma entrada 23 em cada paleta JS).
+  Nasce 1–2 por run, em andares sorteados por `rare_plan(seed)` (`RARE_FL`:
+  até duas categorias distintas — térreo, masmorras 2–3, canais 4–5,
+  Bocarra 8). `spawn_rare` roda depois do `¢` e usa stream própria, zona
+  3×3, rota ≥ 6 e as salas de escada fora quando há escolha. `RARE_TAKEN`
+  marca o andar cuja rara já foi lida: voltar ao andar não rebrota a cena
+  (o `¢` comum rebrota).
+- **O exame** abre ao pisar (`flow.rs`, branch `T_RARE`), consome o tile e
+  começa a sessão `EXAM_ON`/`EXAM_ID`/`EXAM_PG`/`EXAM_T`. O tick NÃO para:
+  `exam_tick()` roda no topo de `game_step`, a página vira sozinha a cada
+  24 ticks de hold (a virada cai no tick seguinte, ~3.5 s) e o mundo (ela,
+  grupos, medo) continua. O render dá prioridade à página sobre o anúncio
+  de andar e a voz da cabeça; a página sai em `pfb_ui_ptr` com `A_LORE`.
+  Eventos 32 (abre) e 33 (vira). Se um texto NOVO chega enquanto a sessão
+  corre (um `¢`/`!`/`]` pego lendo), ele entra na fila `EXAM_Q` (até 4) e
+  abre quando a sessão fecha — a rara nunca perde as páginas que faltam.
+- **A primeira pega** de uma comum (`¢`), de uma arma dropada (`!`) ou de
+  uma armadura dropada (`]`) abre a frase do tipo — `lore_open_new` só
+  abre se o id ainda não está no CÓDICE nem na fila. A partir daí o glifo
+  da peça equipada mora na placa do HUD (`hudBoxes` no JS: `!`/`]` na cor
+  do grupo), e o nome em palavras fica no códice.
+- **O CÓDICE** é a memória entre runs: bits 1..18 dos textos lidos. O JS
+  guarda em `localStorage` (`cob_codice`), publica o espelho no boot
+  (`pfb_codex_set`) e persiste o espelho de bits (`pfb_codex_get`) quando
+  ele muda — a morte e o reload não apagam a lore lida. `STATS[46]/[47]`
+  (id/página) são a telemetria do smoke. O RT usa o espelho para a tela
+  `ST_CODEX` (8, item CODICE no título): lista os nomes lidos em duas
+  colunas e a primeira página do selecionado (decisão de UI da fase 6,
+  ITENS §9: nome + 1ª página). O cursor anda SÓ entre os lidos; ESC volta.
+- **Textos**: ASCII sem acento (LORE §9.3), 1–2 páginas para as comuns,
+  2–4 para as raras, 1 para a peça; o `assert!` de `lore.rs` quebra o build
+  se alguma página nascer vazia, torta ou fora das 54 colunas.
+- **Dívida da fase 8**: o loadout INICIAL dos NPCs ainda usa a ordem antiga
+  (Guarda foice · Devoto sabre) porque o sabre de alcance 2/dano 2 no spawn
+  derruba o playthrough do bot; o DROP e a armadura já seguem o canon
+  (pá/sabre/foice/clava; manto/couraça/túnica), e o `npc_pick_drop` já usa
+  o drop canônico (uma Cova que pega o sabre da Guarda passa a bater com
+  ele). A lore da fase 6 lê o drop, então o jogador pega o tipo certo; a
+  arma de NASCIMENTO do NPC é da régua da fase 8.
 
 ### 3.2. Front-end web
 

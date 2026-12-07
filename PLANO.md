@@ -240,6 +240,32 @@ o faça (canon: SAQUEADORES.md §3).
 - **Gate**: smoke — exame abre e o texto chega paginado inteiro na UI;
   o bot continua vivo lendo; códice persiste entre runs (simulação de
   reload no teste).
+- Notas do que foi implementado: a rara é o tile `*` com attr 23
+  (`A_LORE`, pálido frio) e `rare_plan(seed)` sorteia 1–2 andares por run
+  (categorias distintas; `RARE_TAKEN` impede rebrotar a cena já lida). O
+  exame é uma sessão (`EXAM_ON/ID/PG/T`) que roda DENTRO de `game_step`:
+  página automática a cada 24 ticks, o mundo nunca pausa, a linha da voz
+  tem prioridade sobre o anúncio de andar e o pensamento. A tabela de
+  textos mora em `src/lore.rs` (ids 1..18: 4 comuns, 4 raras, 6 armas,
+  4 armaduras) com assert de compilação de tamanho/páginas; as comuns
+  abrem na primeira pega e as peças dropadas na primeira pega do tipo
+  (`lore_open_new`), e o glifo da peça equipada entra na placa do HUD
+  depois disso. O CÓDICE é um u32 de bits 1..18: o JS guarda em
+  `localStorage` (`cob_codice`), publica no boot (`pfb_codex_set`) e
+  persiste o retorno (`pfb_codex_get`) no instante da leitura; a tela
+  `ST_CODEX` (8, item CODICE no título) lista só o lido e a 1ª página do
+  selecionado. Eventos 32 (exame) e 33 (página); STATS[46]/[47] carregam
+  id/página. **Rodou**: smoke +7 cenários (a rara 1–2 por run nos andares
+  do plano; o tile abre o tipo do andar e consome; as 3 páginas da pá
+  quebrada chegam com o jogador ANDANDO e o mundo vivo; um texto novo
+  pego LENDO fica na fila e não rouba as páginas da rara; a comum abre
+  uma vez por tipo; a arma/armadura do grupo abre na primeira pega e não
+  reabre; o códice sobrevive à run nova e ao reload simulado com a tela
+  do título). **Dívida da fase 8**: o loadout INICIAL dos NPCs ainda usa
+  a ordem antiga (Guarda foice · Devoto sabre) — o DROP e a armadura já
+  são o canon (pá/sabre/foice/clava; manto/couraça/túnica), mas o sabre
+  de alcance 2/dano 2 no spawn derruba o playthrough do bot até a régua
+  final.
 
 ## fase 7 — o debuff do fragmento (e o ping da coroa)
 

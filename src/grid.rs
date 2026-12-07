@@ -59,7 +59,10 @@ pub(crate) fn bas_walkable(x: i32, y: i32) -> bool {
 // piso. (Ela ATRAVESSA o '¤' em jogo normalmente — o pulso denunciará;
 // a exclusão aqui é só do NASCER, não do andar.)
 pub(crate) fn spawn_clear(x: i32, y: i32) -> bool {
-    walkable(x, y) && tile_at(x as usize, y as usize) != T_SHARD
+    walkable(x, y) && {
+        let t = tile_at(x as usize, y as usize);
+        t != T_SHARD && t != T_RARE
+    }
 }
 
 // ================= linha de visão =================

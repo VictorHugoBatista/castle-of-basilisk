@@ -69,8 +69,11 @@ pub(crate) const T_SHARD: u8 = 0xA4;  // lat-1 '¤' — o FRAGMENTO SOMBRIO: ped
 pub(crate) const T_RELIC: u8 = 0xA2;  // lat-1 '¢' — o SAQUE COMUM: um tipo por tema
                             // (moeda velha / insígnia de cela / cunha de chumbo /
                             // botão de osso — ITENS.md §4), pega-se ao pisar para
-                            // a sacola; a lore dele é da fase 6: entra como
-                            // objeto de tela sem texto
+                            // a sacola; a lore dele entra no CODEX ao pegar (fase 6)
+pub(crate) const T_RARE: u8 = b'*';   // a RELÍQUIA RARA (fase 6): 1-2 por run, nasce
+                            // no mapa (nunca em corpo); pisar abre o EXAME paginado
+                            // na linha da voz — sem pausar o tick. O glifo '*' foi
+                            // conferido livre contra o charset dos tiles
 
 // ---- fase 3: drops dos saqueadores e a oferenda (ITENS.md §7) ----
 pub(crate) const T_WEAPON: u8 = b'!'; // arma no chão: pisar troca a arma (a anterior
@@ -118,6 +121,9 @@ pub(crate) const A_GUARDA: u8 = 19; // a Guarda Afogada 'g': aço afogado
 pub(crate) const A_DEVOTO: u8 = 20; // os Devotos 'd': pálido da procissão
 pub(crate) const A_BEIRA: u8 = 21;  // os Beira-rio 'r': verde da maré
 pub(crate) const A_OFFER: u8 = 22;  // a oferenda 'ª': pálido lavado (a fé não é pensamento)
+pub(crate) const A_LORE: u8 = 23;  // a relíquia rara '*' e o exame: PÁLIDO FRIO, o
+                            // brilho de quem lê (a lore não é pensamento nem fé —
+                            // paleta 23 ADITIVA nas 4 paletas JS)
 pub(crate) const DIM: u8 = 0x80; // lembrado (não visível agora): escurece em JS
 
 // ---- eventos de áudio ----
@@ -173,6 +179,8 @@ pub const EV_ASSENT: u32 = 31; // o assentamento (o devoto ajoelhado morre em
                                // silêncio — um fôlego longo e um tom baixo que
                                // resolve, o OPOSTO do stinger; canon
                                // SAQUEADORES §3)
+pub const EV_EXAM: u32 = 32;   // o EXAME abre: a lore pálida começa a falar
+pub const EV_PAGE: u32 = 33;   // a página virou: o exame avança um passo
 pub const EV_DIG: u32 = 34;    // a pá na terra (os Cova cavam onde andam)
 pub const EV_PLATE: u32 = 35;  // passada de couraça (a Guarda anda em dupla)
 pub const EV_BELL: u32 = 36;   // o sino da procissão (os Devotos caminham)
@@ -187,6 +195,15 @@ pub const ST_EXTRACT: u8 = 6;
 // aditivo dela. Aqui o ladrão arma-se com o que a ESTANTE guarda e escolhe
 // a CARGA de relíquias que sai na sacola — sair pesado é sair barulhento.
 pub const ST_LOADOUT: u8 = 7;
+// ST_CODEX (fase 6): o que o ladrão leu vira memória entre runs. O título
+// acumula os ids lidos (localStorage no JS) e esta tela os lista — o nome e
+// a primeira página de cada texto (ITENS.md §9, decisão da fase 6).
+pub const ST_CODEX: u8 = 8;
+
+// a leitura é automática para o mundo NÃO parar (o bot lê andando): cada
+// página fica EXAM_HOLD ticks de hold e a virada cai no tick seguinte
+// (~3.5 s por página)
+pub(crate) const EXAM_HOLD: i32 = 24;
 
 // ---- fase 5: nomes e lore de tela das peças (ITENS.md §2/§3; tabu LORE §9.3:
 // texto sem acento, a voz da cabeça confirma imagem e nunca mecanismo) ----
@@ -197,7 +214,7 @@ pub(crate) const WPN_LORE: [&str; 6] =
      "feito para o que nao se conta.",
      "pa de cova. cava. corta. empurra o osso.",
      "foice de procissao. colhe o que nao e trigo.",
-     "sabre de guarda. alcance de quem nao quer chegar perto.",
+     "sabre de guarda. alcance de quem nao chega perto.",
      "clava de beira. o atordoado para dois passos."];
 pub(crate) const ARM_NAMES: [&str; 4] =
     ["ROUPAS DE LADRAO", "MANTO DOS COVA", "TUNICA DOS DEVOTOS", "COURACA AFOGADA"];
@@ -206,6 +223,17 @@ pub(crate) const ARM_LORE: [&str; 4] =
      "manto de terra. cheira a cova vazia.",
      "tunica palida. os irmaos nao olham duas vezes.",
      "couraca afogada. pesa o peito e o passo."];
+// o write_center corta acima de W0=56; a régua das linhas de tela é 54
+// (o mesmo teto dos pensamentos e do exame) — o build quebra se voltar
+const fn tela_cabe(lines: &[&str]) -> bool {
+    let mut k = 0;
+    while k < lines.len() {
+        if lines[k].is_empty() || lines[k].len() > 54 { return false; }
+        k += 1;
+    }
+    true
+}
+const _: () = assert!(tela_cabe(&WPN_LORE) && tela_cabe(&ARM_LORE));
 // nome da relíquia por tema (moeda 1 · insígnia 2-3 · cunha 4-5 · botão de
 // osso 6-8 — ITENS §4) na linha da estante na tela de loadout
 pub(crate) const REL_NAME: [&str; 4] = ["moeda", "insignia", "cunha", "osso"];

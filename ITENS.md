@@ -7,8 +7,9 @@
 > [`worldbuilding/SAQUEADORES.md`](worldbuilding/SAQUEADORES.md); todo
 > texto de tela segue o tabu de `LORE.md` §9.3.
 >
-> Status: plano (cada item entra na fase indicada). Glifo de drop, attr
-> e evento id definitivos entram no commit que os cria (AGENTS §3/§5).
+> Status: implementado até a fase 6 (o catálogo continua alvo de
+> balanceamento da fase 8). Glifo de drop, attr e evento id definitivos
+> entram no commit que os cria (AGENTS §3/§5).
 
 ---
 
@@ -30,8 +31,9 @@
   estante forneceu").
 - **Morte queima tudo que estava em cima** (loadout + sacola). Só o
   extraído em runs anteriores persiste (`localStorage` no JS).
-- **HUD**: qualquer item carregado abre o quadro da placa (hoje
-  `§`/`¤`); o nome chega pela lore, o glifo é o nome em jogo.
+- **HUD**: §/¤ e as relíquias comuns abrem o quadro da placa; a arma/
+  armadura equipada entra depois da primeira lore do tipo (fase 6). O
+  nome chega pela lore, o glifo é o nome em jogo.
 
 ## 2. armas (melee, fase 2; drops na fase 3)
 
@@ -44,13 +46,15 @@ Cooldown padrão 2 ticks. HP do alvo: 3.
 | Mãos | 1 | 1 | r0 (só o passo) | sempre disponível | — | `o que sobra quando tudo falta.` |
 | Pá dos Cova | 2 | 1 | r12 | empurra `¥`/`¶` do caminho | drop dos Cova | `pa de cova. cava. corta. empurra o osso.` |
 | Foice dos Devotos | 1 | 1 | r8 | cooldown 1 tick (golpe rápido) | drop dos Devotos | `foice de procissao. colhe o que nao e trigo.` |
-| Sabre da Guarda Afogada | 2 | **2** | r10 | o único de alcance 2 | drop da Guarda | `sabre de guarda. alcance de quem nao quer chegar perto.` |
+| Sabre da Guarda Afogada | 2 | **2** | r10 | o único de alcance 2 | drop da Guarda | `sabre de guarda. alcance de quem nao chega perto.` |
 | Clava dos Beira-rio | 2 | 1 | r14 | alvo atordoado +2 ticks | drop dos Beira-rio | `clava de beira. o atordoado para dois passos.` |
 
 Trade de cada uma: a pá mata em 2 golpes e anuncia o tile para o
 andar; o estilete é quase silencioso e exige colar nas costas — no
 escuro, onde um olhar mata, isso é jogada de pânico. Lore em texto de
 tela sem acento (o glifo É o nome; a frase é a voz da cabeça, LORE §9.2).
+A **primeira pega do tipo** abre a frase na linha da voz; depois, o glifo
+da peça equipada fica na placa do HUD (fase 6).
 
 ## 3. armaduras (fase 2; drops na fase 3)
 
@@ -65,10 +69,12 @@ A couraça é a única de absorção 2 e paga no ouvido — o jogo inteiro é
 ouvir. A túnica é social: conserva vida na descida, jamais contra ELA
 (com ela vestida, o toque e o olhar matam igual — ela nunca poupa).
 
-## 4. relíquias comuns (fase 1; a lore delas entra na fase 6)
+## 4. relíquias comuns (fase 1; a lore entrou na fase 6)
 
 Um tipo por tema, spawn na geração (raridade cresce com a
-profundidade), 1 slot, glifo `¢` com attr âmbar do tema.
+profundidade), 1 slot, glifo `¢` com attr âmbar do tema. A **primeira**
+pega de cada tipo abre a lore no códice (o códice persiste entre runs; a
+próxima pega do mesmo tipo já entra calada).
 
 | relíquia | andar | lore de tela (códice) |
 |---|---|---|
@@ -83,9 +89,10 @@ quem pagou, o jogo nunca diz).
 
 ## 5. relíquias raras (fase 6)
 
-1–2 por run, andar sorteado por seed (molde do spawn do `¤`), 2 slots,
-glifo `*` com pulso pálido próprio (lore não é pensamento; o exame
-abre pela linha da voz, 2–4 páginas, **sem pausar o tick**). Textos
+1–2 por run, andar sorteado por seed (molde do spawn do `¤`), **2 slots
+de spawn** (até dois andares; a rara não ocupa a sacola — o valor é o
+códice), glifo `*` com pulso pálido próprio (lore não é pensamento; o
+exame abre pela linha da voz, 2–4 páginas, **sem pausar o tick**). Textos
 seguem a regra de pílula: confirma imagem, jamais mecanismo — e cada
 um sustenta leituras vivas.
 
@@ -135,8 +142,8 @@ pior decisão possível.
 | 29 | armadura cede (absorveu e quebrou) | 3 |
 | 30 | morte de NPC (qualquer causa; o assentamento do devoto tem id próprio) | 3 |
 | 31 | o assentamento (o devoto morre em silêncio — o oposto do stinger) | 4 ✓ |
-| 32 | exame abre (a lore pálida começa) | 6 |
-| 33 | página virada | 6 |
+| 32 | exame abre (a lore pálida começa) | 6 ✓ |
+| 33 | página virada | 6 ✓ |
 | 34 | a pá na terra (os Cova cavam onde andam) | 3 |
 | 35 | passada de couraça (a Guarda anda em dupla) | 3 |
 | 36 | o sino da procissão (os Devotos caminham) | 3 |
@@ -152,5 +159,6 @@ eventos.
   o jogador sentir peso desigual, a régua da fase 8 decide com bench;
 - **a oferenda devoto** — attr e o que ela vale para a fé
   (SAQUEADORES.md §6: o que ela faz com a oferenda é lacuna 15);
-- **se o códice guarda o texto inteiro** ou nome + primeira página
-  (decisão de UI da fase 6).
+- **o códice guarda nome + primeira página** (decidido na fase 6: a tela
+  lista só o lido e mostra a 1ª página do selecionado; o texto inteiro
+  vive na run).
