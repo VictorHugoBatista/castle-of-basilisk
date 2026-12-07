@@ -1088,12 +1088,12 @@ const CODEX_KEY = 'cob_codice';
 function loadCodice() {
   let m = 0;
   try { m = (parseInt(localStorage.getItem(CODEX_KEY) || '0', 10) | 0) >>> 0; } catch (err) {}
-  codexMask = m & 0x7ffffe; // bits 1..18
+  codexMask = m & 0x7fffe; // bits 1..18 (LORE_COUNT 19)
   w.pfb_codex_set(codexMask);
 }
 function saveCodice() {
   try {
-    codexMask = (w.pfb_codex_get() >>> 0) & 0x7ffffe;
+    codexMask = (w.pfb_codex_get() >>> 0) & 0x7fffe;
     localStorage.setItem(CODEX_KEY, String(codexMask));
   } catch (err) {}
 }

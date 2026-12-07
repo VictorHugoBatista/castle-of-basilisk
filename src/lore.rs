@@ -20,6 +20,8 @@ use crate::*;
 //   9..14  armas (mãos/estilete/pá/foice/sabre/clava; ITENS §2)
 //   15..18 armaduras (roupas/manto/túnica/couraça; ITENS §3)
 pub(crate) const LORE_COUNT: usize = 19;
+// bits 1..18 (o 0 não é texto) — o espelho do JS usa a MESMA máscara
+pub(crate) const CODEX_MASK: u32 = (1u32 << LORE_COUNT as u32) - 2;
 
 pub(crate) const LORE_NAMES: [&str; LORE_COUNT] = [
     "",
@@ -233,8 +235,8 @@ pub(crate) fn exam_text() -> &'static str {
 pub(crate) fn codex_mask() -> u32 { unsafe { CODEX } }
 
 pub(crate) fn codex_set(mask: u32) {
-    // bits válidos: 1..18 (o 0 não é texto).
-    unsafe { CODEX = mask & 0x7FFFFE; }
+    // bits válidos: 1..18 (o 0 não é texto; 19..31 não existem).
+    unsafe { CODEX = mask & CODEX_MASK; }
 }
 
 pub(crate) fn codex_count() -> u32 { codex_mask().count_ones() }

@@ -3735,6 +3735,9 @@ const gearLore = scenario('fase 6: a primeira pega da arma/armadura do grupo abr
 // apaga, e o reload simulado (set do espelho no boot) reabre o título com
 // o nome e a primeira página. A tela do CODICE é do título (estado 8).
 const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload é o espelho', () => {
+  // a máscara do espelho é só bits 1..18: lixo acima não entra no contador
+  w.pfb_codex_set(0xFFFFFFFF);
+  if ((w.pfb_codex_get() >>> 0) !== 0x7FFFE) return false;
   w.pfb_codex_set(0);
   w.pfb_init();
   ensureViews();
