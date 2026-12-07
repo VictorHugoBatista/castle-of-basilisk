@@ -123,8 +123,9 @@ pub(crate) static mut DUMMY_DBG: [usize; 4] = [0; 4]; // espelho [on, x, y, hp] 
 // NPC em byte puro (stride NP_STRIDE): layout documentado no ARCHITECTURE
 // [0]on [1]g [2]x [3]y [4]hp [5]st [6]dir [7]cd [8]tg [9]ti [10]tx [11]ty
 // [12]wpn [13]arm [14]pair [15]ph [16]ft [17]stun [18]pvx [19]pvy
-// [20]off_lo [21]off_hi [22..23] folga — o off é o índice do tile da
-// oferenda ligada (0xFFFF = sem; morre com o devoto)
+// [20]off_lo [21]off_hi [22]posto x [23]posto y — o off é o tile da
+// oferenda ligada como x | y<<8 (0 = sem; (0,0) é parede, nunca oferta;
+// morre com o devoto). O posto é onde a Guarda nasceu (o leash lê daqui).
 pub(crate) static mut NPCS: [u8; NPC_MAX * NP_STRIDE] = [0; NPC_MAX * NP_STRIDE];
 // drops '!'/'']' no chão: [on, x, y, kind (0 arma · 1 armadura), grupo, folga] —
 // o glifo/carro é o tile do MAP, o REGISTRO é a identidade (a cor do grupo É

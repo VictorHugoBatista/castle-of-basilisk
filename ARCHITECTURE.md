@@ -238,9 +238,10 @@ A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
   [20]off_lo [21]off_hi [22]posto x [23]posto y — o tile onde a Guarda
   nasceu; o leash (`GUARD_LEASH`) mede a caça a partir dele e, passado o
   limite, a Guarda LARGA a caça e volta a patrulhar dali (não ruma de
-  volta: a patrulha recomeça onde ela parou). O off é o índice do tile da
-  oferenda ligada (0xFFFF = sem; morre com o devoto). O par da Guarda é o
-  mesmo byte nos dois (a caça de um é a caça do outro).
+  volta: a patrulha recomeça onde ela parou). O off é o tile da oferenda
+  ligada como `x | y<<8` (0 = sem; (0,0) é parede, nunca oferta; morre com
+  o devoto). O par da Guarda é o mesmo byte nos dois (a caça de um é a
+  caça do outro).
 - **`DROPS: u8[D_MAX * 6]`**: `[on, x, y, kind (0 arma · 1 armadura),
   grupo, folga]` — o glifo no MAP é o chão, o REGISTRO é a identidade (a
   cor do grupo É a arma/armadura).

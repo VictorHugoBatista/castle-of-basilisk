@@ -1265,10 +1265,11 @@ pub(crate) fn npc_die(i: usize) {
         if NPCS[base] != 1 { return; }
         let g = NPCS[base + 1];
         let (x, y) = (npc_x(i), npc_y(i));
-        // a oferenda morre com o devoto (canon ITENS.md §7)
+        // a oferenda morre com o devoto (canon ITENS.md §7). O off é
+        // x | y<<8 (0 = sem): desempacota nas DUAS coordenadas antes do
+        // índice — o byte cru nunca é índice de MAP
         let off = (NPCS[base + 20] as usize) | ((NPCS[base + 21] as usize) << 8);
-        if g == G_DEVOTO && off != 0xFFFF {
-            // off = x | y<<8 (o registro do tile da oferenda): vira ÍNDICE
+        if g == G_DEVOTO && off != 0 {
             let ox = (off & 0xFF) as usize;
             let oy = ((off >> 8) & 0xFF) as usize;
             if ox < W() && oy < H() && MAP[idx(ox, oy)] == T_OFFER { MAP[idx(ox, oy)] = T_FLOOR; }

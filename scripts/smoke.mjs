@@ -2732,7 +2732,9 @@ const oferendaMorre = scenario('fase 8: o devoto morto pelo ladrão leva a ofere
       }
     return true;
   };
-  // um 3x3 de piso limpo no palácio: o devoto nasce com espaço para o cerco
+  // um 3x3 de piso limpo no térreo do palácio (andar 1); o devoto é de
+  // dev tool (nasce solto, com a oferenda), não a procissão: o cenário é
+  // do npc_die, não da fila
   let base = null;
   for (let y = 3; y < Hd - 3 && !base; y++)
     for (let x = 3; x < Wd - 3 && !base; x++)

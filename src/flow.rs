@@ -489,8 +489,11 @@ pub(crate) fn game_step(mut input: u32) {
                 if k == 0 { push_event(EV_STEP); }
                 // O CORPO de um NPC morto (fase 8): o ¶ é registro+overlay,
                 // não tile — o passo saca UMA vez em qualquer chão (piso,
-                // sombra, água, escombro, item) sem apagar o que estava ali
-                if k == 0 { corpse_loot(PX, PY); }
+                // sombra, água, escombro, item) sem apagar o que estava ali.
+                // Saca no meio do dash também (k=0) e no pouso (k=1): o
+                // '§'/'¤' interrompe o dash antes do tile, o corpo não — o
+                // pouso sobre um ¶ não pode sair de cima sem sacar
+                corpse_loot(PX, PY);
                 match t {
                     // SEM return cedo: o mapa mudou de andar, mas o tick termina
                     // normal (FOV/render/sync) — senão o bot/JS vê stats velhos
