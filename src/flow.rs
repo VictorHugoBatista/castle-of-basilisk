@@ -547,7 +547,10 @@ pub(crate) fn game_step(mut input: u32) {
                         if let Some((_, g)) = drop_take(nx, ny) {
                             let old = WPN;
                             WPN = drop_wpn(g);
-                            if old != WPN { drop_plant(nx, ny, 0, wpn_group(old)); }
+                            // mãos não são item: não deixam um "estilete
+                            // fantasma" no chão da troca (o drop da peça
+                            // anterior só existe quando havia peça)
+                            if old != WPN && old != 0 { drop_plant(nx, ny, 0, wpn_group(old)); }
                             // fase 6: a primeira pega do TIPO abre a frase da
                             // arma (o nome depois mora na placa do HUD)
                             lore_open_new(lore_wpn_id(WPN));

@@ -3681,6 +3681,7 @@ const gearLore = scenario('fase 6: a primeira pega da arma/armadura do grupo abr
   w.pfb_debug_codex_clear();
   for (let j = 0; j < 16; j++) w.pfb_debug_npc_hp(j, 0); // a casa não apanha o drop
   for (let k = 0; k < 20; k++) { w.pfb_step(0); pump(); }
+  w.pfb_debug_hold(0); // de MÃOS: a peça anterior não existe e não deixa "fantasma"
   let spot = plainPair();
   if (!spot) return false;
   keepAwayFrom(spot.y * Wd + spot.x);
@@ -3688,7 +3689,8 @@ const gearLore = scenario('fase 6: a primeira pega da arma/armadura do grupo abr
   place(spot.nx, spot.ny);
   w.pfb_step(spot.dir); pump();
   const first = stats[25] === 3 && stats[46] === 12
-    && uiText().includes('foice de procissao');
+    && uiText().includes('foice de procissao')
+    && wmap[spot.y * Wd + spot.x] === 0x2E; // o tile ficou chão, sem estilete fantasma
   for (let k = 0; k < 40; k++) { keepAwayFrom(spot.y * Wd + spot.x); w.pfb_step(0); pump(); if (stats[46] === 0) break; }
   if (stats[46] !== 0) return false;
   // mesma foice de novo: não reabre
