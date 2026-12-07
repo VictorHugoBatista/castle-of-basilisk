@@ -75,6 +75,28 @@ pub(crate) static mut LO_WPN: u8 = W_STILETTO;
 pub(crate) static mut LO_ARM: u8 = AR_THIEF;
 pub(crate) static mut LO_BAG: u8 = 0;
 
+// ---- fase 6: relíquias raras, exame e códice (PLANO.md) ----
+// O EXAME é uma sessão de leitura SEM pausar o tick: o mundo (ela, os
+// grupos, o medo) continua enquanto a página está na linha da voz. Não é
+// um STATE novo de propósito — game_step retorna cedo fora de ST_PLAY.
+pub(crate) static mut EXAM_ON: bool = false; // há uma página na barra?
+pub(crate) static mut EXAM_ID: u8 = 0;       // id da lore lida (STATS[46]; 0 = nada)
+pub(crate) static mut EXAM_PG: u8 = 0;       // página corrente (STATS[47]; 0-based)
+pub(crate) static mut EXAM_T: i32 = 0;       // ticks restantes da página
+// O CÓDICE é a memória ENTRE RUNS: bits 1..18 dos textos lidos. A verdade
+// entre sessões é o localStorage do JS; o RT recebe o espelho no boot
+// (pfb_codex_set) e o devolve ao JS a cada leitura (pfb_codex_get) — a
+// mesma disciplina da estante. A morte NÃO zera o códice (lore lida numa
+// run perdida continua lida); só o navegador decide o que guardar.
+pub(crate) static mut CODEX: u32 = 0;
+// A RARA por run: até 2 andares sorteados pela seed (RARE_FL; 0 = vazio).
+// RARE_TAKEN marca o andar cuja rara já foi lida — voltar ao andar não
+// rebrota a mesma cena (o '¢' comum rebrota, o exame não).
+pub(crate) static mut RARE_FL: [u8; 2] = [0; 2];
+pub(crate) static mut RARE_TAKEN: u8 = 0; // bit (depth-1) do andar já lido
+// o cursor da tela do CODICE (1..18; 0 = nenhum texto lido)
+pub(crate) static mut CODE_SEL: u8 = 0;
+
 // ---- fase 2: vida e golpe melee (PLANO.md) ----
 pub(crate) static mut HP: i32 = HP_MAX;     // a vida do ladrão (HP_MAX = cheia): rege só
                                             // o combate entre humanos — ela não lê HP

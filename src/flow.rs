@@ -144,6 +144,13 @@ pub(crate) fn reset_run_state(seed: u32) {
                      // na run (a procissão de outro andar é a mesma ordem) —
                      // o piso novo NÃO re-veste
         SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
+        RARE_FL = rare_plan(seed); // a rara da run (1-2 andares) nasce por seed
+        RARE_TAKEN = 0;            // e o que foi lido na run anterior não conta
+        EXAM_ON = false;           // a leitura é da run: a nova nasce calada
+        EXAM_ID = 0;
+        EXAM_PG = 0;
+        EXAM_T = 0;
+        CODE_SEL = 0;              // o cursor do código volta ao primeiro lido
         DEPTH = 1;
         TICK = 0;
         ARRIV = 0;
@@ -363,6 +370,7 @@ pub(crate) fn game_step(mut input: u32) {
     unsafe {
         if STATE != ST_PLAY { return; }
         TICK += 1;
+        exam_tick(); // a página vira sozinha: o mundo NÃO espera a leitura
         if GRACE > 0 { GRACE -= 1; }
         MOVED = false;
         NOISEL = 0;
@@ -514,9 +522,22 @@ pub(crate) fn game_step(mut input: u32) {
                             BAG += 1;
                             MAP[ni] = T_FLOOR;
                             push_event(EV_RELIC);
+                            // fase 6: a primeira pega de CADA tipo abre a
+                            // lore da relíquia no código (o mundo continua)
+                            lore_open_new(lore_common_id(DEPTH));
                         } else {
                             push_event(EV_BAG_FULL);
                         }
+                    }
+                    // ---- fase 6: a RELÍQUIA RARA (o exame) ----
+                    // pisar abre o texto paginado na linha da voz, sem pausar
+                    // o tick (a sessão é EXAM_ON, não um STATE); o tile vira
+                    // chão e o andar fica marcado — voltar não rebrota a cena
+                    T_RARE => {
+                        MAP[ni] = T_FLOOR;
+                        RARE_TAKEN |= 1u8 << (DEPTH - 1);
+                        let id = lore_rare_id(DEPTH);
+                        if id != 0 { lore_open(id); }
                     }
                     // ---- fase 3: drops '!'/'']' e corpos '¶' (ITENS.md §7) ----
                     // PISAR TROCA: a nova entra na mão, a anterior cai no tile
@@ -527,6 +548,9 @@ pub(crate) fn game_step(mut input: u32) {
                             let old = WPN;
                             WPN = drop_wpn(g);
                             if old != WPN { drop_plant(nx, ny, 0, wpn_group(old)); }
+                            // fase 6: a primeira pega do TIPO abre a frase da
+                            // arma (o nome depois mora na placa do HUD)
+                            lore_open_new(lore_wpn_id(WPN));
                         }
                     }
                     T_ARMOR => {
@@ -534,6 +558,7 @@ pub(crate) fn game_step(mut input: u32) {
                             let old = ARM;
                             ARM = drop_arm(g);
                             if old != ARM { drop_plant(nx, ny, 1, arm_group(old)); }
+                            lore_open_new(lore_arm_id(ARM));
                         }
                     }
                     T_CORPSE => {

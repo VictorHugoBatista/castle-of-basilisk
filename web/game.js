@@ -40,6 +40,8 @@ const PAL_CASTLE = [
   '#e8dcc0', // 20 devoto 'd': pálido da procissão (osso claro no castelo)
   '#3fb8a8', // 21 beira-rio 'r': verde da maré (turquesa: o rio é outro mundo)
   '#d8ccb0', // 22 oferenda 'ª': pálido lavado
+  '#c8d2cc', // 23 relíquia rara '*' e exame: PÁLIDO FRIO (a lore não é
+             // pensamento nem fé: um osso que lembra a água, não o âmbar)
 ];
 const PAL_DUNGEON = [
   '#4d4304', '#7d6c10', '#38300a', '#9a8a1a', '#fff6a0', '#ffe08a', '#e8d25a',
@@ -54,6 +56,7 @@ const PAL_DUNGEON = [
   '#e0d8b8', // 20 devoto 'd': pálido da procissão
   '#2fb8a8', // 21 beira-rio 'r': verde da maré
   '#d0c8a8', // 22 oferenda 'ª': pálido lavado
+  '#c8d2c0', // 23 relíquia rara/exame: pálido frio
 ];
 const PAL_SEWER = [
   '#3e5228', // 0 piso (lodo)
@@ -78,6 +81,7 @@ const PAL_SEWER = [
   '#e8e0c8', // 20 devoto 'd': pálido da procissão
   '#40e0d0', // 21 beira-rio 'r': turquesa da maré (o verde-água no lodo oliva)
   '#d8d0b8', // 22 oferenda 'ª': pálido lavado
+  '#b8ccc8', // 23 relíquia rara/exame: pálido frio (o lodo lavou o osso)
 ];
 const PAL_CAVE = [
   '#3a2f26', // 0 piso (rocha úmida do acervo)
@@ -102,17 +106,19 @@ const PAL_CAVE = [
   '#efe6cc', // 20 devoto 'd': pálido da procissão (osso claro)
   '#38c8b8', // 21 beira-rio 'r': turquesa da maré
   '#e0d8c0', // 22 oferenda 'ª': pálido lavado
+  '#d8e0d8', // 23 relíquia rara/exame: pálido frio (o osso do acervo)
 ];
 const PAL_BY_THEME = [PAL_CASTLE, PAL_DUNGEON, PAL_SEWER, PAL_CAVE];
 let PAL = PAL_CASTLE;
 const WATER_ATTR = 13;
 const GHOST_ATTR = 14; // 'o': as mentiras do RT (alucinações do medo)
 const THOUGHT_ATTR = 16; // a voz da cabeça (os pensamentos do RT — attr 16 é ADITIVO à paleta 0..15)
+const LORE_ATTR = 23;    // a relíquia rara '*' e a página do exame (pálido frio)
 const PULSE_ATTRS = new Set([4, 5, 7]);
 // attrs "vivos": a cor respira no tempo (pulso/blink de attr, onda de lodo,
 // fantasma pálido) — repintam TODO frame independente do diff (que compara
 // bytes; cor viva não muda byte nenhum)
-const ANIM_ATTRS = new Set([4, 5, 7, 9, 13, 14, 18, 19, 20, 21, 22]);
+const ANIM_ATTRS = new Set([4, 5, 7, 9, 13, 14, 18, 19, 20, 21, 22, 23]);
 const BLINK_ATTR = 9;
 const DIM_FLAG = 0x80;
 
@@ -169,10 +175,26 @@ function hudKinds() {
   }
   return kinds;
 }
+// O CÓDICE (fase 6): bits 1..18 dos textos lidos. O espelho vem do RT
+// (que recebeu o localStorage no boot); o HUD só mostra a peça cuja lore
+// o ladrão JÁ leu — o glifo é o nome em jogo, a cor é o grupo.
+let codexMask = 0;
+const codexHas = (id) => ((codexMask >>> id) & 1) === 1;
 function hudBoxes() {
   const list = [];
-  if (stats[8] === 1) list.push({ g: 0xA7, kind: -1 });       // § coroa
-  else if (stats[20] === 1) list.push({ g: 0xA4, kind: -1 }); // ¤ fragmento (enquanto é ELE)
+  if (stats[8] === 1) list.push({ g: 0xA7, kind: -1, a: 5 });       // § coroa
+  else if (stats[20] === 1) list.push({ g: 0xA4, kind: -1, a: 5 }); // ¤ fragmento (enquanto é ELE)
+  // fase 6: a arma/armadura equipada de cujo TIPO o ladrão já leu a frase
+  // (as próprias do ladrão só entram se ele largar e pegar de volta — a
+  // lore da primeira pega é do que o castelo deu)
+  const wpn = stats[25] || 0;
+  if (wpn > 0 && codexHas(9 + wpn)) {
+    list.push({ g: 0x21, kind: -2, a: wpn >= 2 ? 18 + (wpn - 2) : 17 }); // '!'
+  }
+  const arm = stats[26] || 0;
+  if (arm > 0 && codexHas(15 + arm)) {
+    list.push({ g: 0x5D, kind: -2, a: 18 + (arm - 1) }); // ']' na cor do grupo
+  }
   const kinds = hudKinds();
   for (let t = 0; t < 4; t++) if (kinds[t] > 0) list.push({ g: 0xA2, kind: t, n: kinds[t] });
   return list;
@@ -951,6 +973,18 @@ function playEvent(ev, pan) {
       blip({ type: 'sine', f0: 54, f1: 40, dur: 1.1, vol: 0.05, delay: 0.2 });
       break;
     }
+    case 32: { // EV_EXAM: o exame abre — o pálido acorda sem susto: um vidro
+               // fino e uma respiração de papel (a lore não é pensamento)
+      blip({ type: 'triangle', f0: 980, f1: 1320, dur: 0.22, vol: 0.045 });
+      blip({ type: 'sine', f0: 1960, dur: 0.4, vol: 0.02, delay: 0.03 });
+      noiseBurst({ dur: 0.18, vol: 0.022, f: 5200, q: 8, delay: 0.02 });
+      break;
+    }
+    case 33: { // EV_PAGE: a página virou — papel seco/ pedra raspando, curto
+      noiseBurst({ dur: 0.06, vol: 0.03, f: 2600, q: 2.2 });
+      blip({ type: 'triangle', f0: 1380, f1: 1200, dur: 0.045, vol: 0.018 });
+      break;
+    }
     case 34: { // EV_DIG: a pá na terra — o "toc" seco do ferro entrando no barro
       noiseBurst({ dur: 0.07, vol: 0.06, f: 380, q: 1.5 });
       blip({ type: 'sine', f0: 190, f1: 120, dur: 0.06, vol: 0.05, delay: 0.01 });
@@ -1045,6 +1079,26 @@ function saveEstante() {
 }
 loadEstante(); // a estante amanhece com o que as runs de antes deixaram
 
+// ---- O CÓDICE (fase 6): o que o ladrão leu não sai dele. ----
+// O RT entrega o id lido (STATS[46]/[47]); o JS acumula no localStorage e
+// devolve o espelho ao RT no boot — a mesma disciplina da estante (o Rust
+// é a verdade da sessão, o navegador é a memória entre sessões). A relíquia
+// lida numa run PERDIDA continua no códice: a morte não passa por aqui.
+const CODEX_KEY = 'cob_codice';
+function loadCodice() {
+  let m = 0;
+  try { m = (parseInt(localStorage.getItem(CODEX_KEY) || '0', 10) | 0) >>> 0; } catch (err) {}
+  codexMask = m & 0x7ffffe; // bits 1..18
+  w.pfb_codex_set(codexMask);
+}
+function saveCodice() {
+  try {
+    codexMask = (w.pfb_codex_get() >>> 0) & 0x7ffffe;
+    localStorage.setItem(CODEX_KEY, String(codexMask));
+  } catch (err) {}
+}
+loadCodice(); // o título já nasce sabendo o que foi lido antes
+
 // a ESTANTE acabou de abrir: o ENTER que abriu a tela (ou o repeat dele)
 // não pode confirmar o loadout sem o jogador ver a estante — a tecla tem
 // que ser SOLTA antes do próximo confirmar
@@ -1137,10 +1191,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
-  // telas de menu (titulo 0, controles 4, escolha 5 e o LOADOUT 7): as
-  // teclas vao direto pro WASM — nas CONTROLES, o próprio RT rastreia o
-  // KONAMI (B/A são bits de menu); no loadout, o A muda a escolha junto
-  if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5 || stats[0] === 7) {
+  // telas de menu (titulo 0, controles 4, escolha 5, loadout 7 e o CODICE
+  // 8): as teclas vao direto pro WASM — nas CONTROLES, o próprio RT rastreia
+  // o KONAMI (B/A são bits de menu); no loadout, o A muda a escolha junto
+  if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5 || stats[0] === 7 || stats[0] === 8) {
     if (menuStep(e)) return;
   }
   // morte: ENTER volta ao TÍTULO (fase 2: a run queimou — loadout e sacola
@@ -1584,6 +1638,11 @@ function colorFor(ch, attr, nowMs) {
     // rolar em letreiro; a legibilidade é do texto E do contraste)
     const p = 0.78 + 0.14 * Math.sin(nowMs * 0.0019);
     col = shade(col, p);
+  } else if (a === LORE_ATTR) {
+    // a lore: um pulso PÁLIDO e mais lento que o pensamento (0.68..0.90) —
+    // o objeto lido respira no frio; a página lê sem piscar
+    const p = 0.68 + 0.22 * Math.sin(nowMs * 0.0026);
+    col = shade(col, p);
   } else if (PULSE_ATTRS.has(a)) {
     // brilho respirando — na tela de título, o '#' com attr 7 é OLHO dela:
     // SEM pulso (o vermelho é firme; a única vida deles é o piscar) —
@@ -1991,8 +2050,9 @@ function drawHUD() {
       ctx.textAlign = 'center';
       ctx.font = 'bold 10px monospace';
       if (b.kind < 0) {
-        // §/¤: o brilho vivo da matéria (attr 5 por construção)
-        ctx.fillStyle = colorFor(b.g, 5, now);
+        // §/¤: o brilho vivo da matéria (attr 5 por construção); a arma/
+        // armadura lida (fase 6) usa a cor do grupo e o glifo do drop
+        ctx.fillStyle = colorFor(b.g, b.a != null ? b.a : 5, now);
         ctx.fillText(String.fromCharCode(b.g), ix + 6.5, iy + 6.5);
       } else {
         ctx.fillStyle = b.kind === 0 ? colorFor(0xA2, 17, now) : shade(COIN_KIND_COL[b.kind], 0.92);
@@ -2103,6 +2163,12 @@ function frame(nowMs) {
       safe(() => setAmbience(false), 'ambiente'); // morte/vitória: o corpo do ar morre — a coda ('derrota'/'vitoria') fica com a tela
     }
   }
+  // o CÓDICE (fase 6): a leitura abre no MEIO da run — o bit novo no RT
+  // vai para o localStorage JÁ (o par id/página em STATS[46]/[47] pode até
+  // nascer e fechar dentro do mesmo frame; o espelho de bits não perde).
+  // Morte e extração não são o gatilho: a lore lida já está guardada.
+  const cm = w.pfb_codex_get() >>> 0;
+  if (cm !== codexMask) safe(saveCodice, 'codice');
   // a estante fala com o navegador: o RT é a verdade da sessão (o confirmar
   // do loadout CONSOME o que saiu dela, o desfecho sobrevivido DEVOLVE) —
   // o espelho vai para o localStorage nas transições onde ele mudou. O

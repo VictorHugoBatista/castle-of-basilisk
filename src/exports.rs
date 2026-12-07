@@ -101,6 +101,25 @@ pub extern "C" fn pfb_shelf_set(wmask: u32, amask: u32, rels: u32) {
 #[no_mangle]
 pub extern "C" fn pfb_shelf_ptr() -> u32 { unsafe { SHELF.as_ptr() as u32 } }
 
+/// O CÓDICE (fase 6): o JS publica no BOOT o que o localStorage guardou
+/// (bits 1..18 dos textos lidos) e o RT usa o espelho para a tela do título
+/// e para não repetir a primeira leitura de uma peça/comum já conhecida.
+/// A VERDADE entre sessões continua no navegador; o RT é a verdade da
+/// sessão (mesma disciplina da estante).
+#[no_mangle]
+pub extern "C" fn pfb_codex_set(mask: u32) {
+    codex_set(mask);
+    unsafe {
+        // a tela do código re-enxerga o espelho (boot depois do pfb_init)
+        if STATE == ST_TITLE || STATE == ST_CODEX { render(); }
+    }
+    sync_stats();
+}
+
+/// Espelho do códice para o JS persistir: bits 1..18 dos textos lidos.
+#[no_mangle]
+pub extern "C" fn pfb_codex_get() -> u32 { codex_mask() }
+
 #[no_mangle]
 pub extern "C" fn pfb_step(input: u32) {
     game_step(input);
@@ -136,15 +155,29 @@ pub extern "C" fn pfb_menu(input: u32) {
         if STATE == ST_TITLE {
             match input {
                 IN_UP => { if MENU_SEL > 0 { MENU_SEL -= 1; } render(); }
-                IN_DOWN => { if MENU_SEL < 1 { MENU_SEL += 1; } render(); }
+                IN_DOWN => { if MENU_SEL < 2 { MENU_SEL += 1; } render(); }
                 IN_CONFIRM => {
                     if MENU_SEL == 0 {
                         START_REQ = 1;
-                    } else {
+                    } else if MENU_SEL == 1 {
                         STATE = ST_CONTROLS;
+                        render();
+                    } else {
+                        // o CODICE: o primeiro texto lido vira o cursor
+                        CODE_SEL = codex_first();
+                        STATE = ST_CODEX;
                         render();
                     }
                 }
+                _ => {}
+            }
+        } else if STATE == ST_CODEX {
+            // a memória do ladrão: W/S andam SÓ entre os textos lidos (o
+            // cursor dá a volta); ESC volta ao título
+            match input {
+                IN_UP => { CODE_SEL = codex_step(CODE_SEL, -1); render(); }
+                IN_DOWN => { CODE_SEL = codex_step(CODE_SEL, 1); render(); }
+                IN_CONFIRM | IN_MENU_BACK => { STATE = ST_TITLE; render(); }
                 _ => {}
             }
         } else if STATE == ST_CONTROLS {
@@ -517,6 +550,90 @@ pub extern "C" fn pfb_debug_wear(a: u32) {
 pub extern "C" fn pfb_debug_shard_reset() {
     unsafe {
         SHARD_FLOOR = 0;
+    }
+}
+
+// ================= fase 6: a rara, o exame e o códice =================
+
+/// [DEBUG] força o plano da rara (andares 0..8; 0 = vazio) — o smoke é dono
+/// da geometria e do andar da cena.
+#[no_mangle]
+pub extern "C" fn pfb_debug_rare_plan(f0: u32, f1: u32) {
+    unsafe {
+        RARE_FL[0] = if f0 <= FLOORS as u32 { f0 as u8 } else { 0 };
+        RARE_FL[1] = if f1 <= FLOORS as u32 { f1 as u8 } else { 0 };
+        RARE_TAKEN = 0;
+        sync_stats();
+    }
+}
+
+/// [DEBUG] o plano corrente da rara: [0] = primeiro andar, [1] = segundo
+/// (0 = vazio) — o smoke prova o 1-2 por run.
+#[no_mangle]
+pub extern "C" fn pfb_debug_rare_flags() -> u32 {
+    unsafe { (RARE_FL[0] as u32) | ((RARE_FL[1] as u32) << 8) }
+}
+
+/// [DEBUG] põe uma relíquia rara no tile (piso comum), para o exame sem
+/// atravessar o andar atrás do spawn.
+#[no_mangle]
+pub extern "C" fn pfb_debug_rare(px: u32, py: u32) {
+    unsafe {
+        let (x, y) = (px as usize, py as usize);
+        if x >= W() || y >= H() { return; }
+        match MAP[idx(x, y)] {
+            T_FLOOR | T_SHADOW => {
+                MAP[idx(x, y)] = T_RARE;
+                render();
+                sync_stats();
+            }
+            _ => {}
+        }
+    }
+}
+
+/// [DEBUG] abre um exame direto pelo id (1..18) — o smoke lê todas as
+/// páginas e o códice sem depender do spawn.
+#[no_mangle]
+pub extern "C" fn pfb_debug_lore(id: u32) {
+    if (id as usize) < LORE_COUNT { lore_open(id as u8); }
+    render();
+    sync_stats();
+}
+
+/// [DEBUG] limpa o código e a leitura (o smoke isola os cenários da fase 6;
+/// no navegador quem manda é o localStorage).
+#[no_mangle]
+pub extern "C" fn pfb_debug_codex_clear() {
+    unsafe {
+        CODEX = 0;
+        EXAM_ON = false;
+        EXAM_ID = 0;
+        EXAM_PG = 0;
+        EXAM_T = 0;
+        RARE_TAKEN = 0;
+        CODE_SEL = 0;
+        render();
+        sync_stats();
+    }
+}
+
+/// [DEBUG] planta um drop de arma (kind 0) ou armadura (kind 1) do grupo
+/// dado num tile de piso — a primeira pega da peça prova a lore da fase 6.
+#[no_mangle]
+pub extern "C" fn pfb_debug_drop(px: u32, py: u32, kind: u32, g: u32) {
+    unsafe {
+        let (x, y) = (px as usize, py as usize);
+        if kind > 1 || g > 3 || x >= W() || y >= H() { return; }
+        match MAP[idx(x, y)] {
+            T_FLOOR | T_SHADOW => {
+                if npc_at(x, y) || player_at(x, y) { return; }
+                drop_plant(x, y, kind as u8, g as u8);
+                render();
+                sync_stats();
+            }
+            _ => {}
+        }
     }
 }
 

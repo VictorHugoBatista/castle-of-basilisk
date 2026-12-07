@@ -59,9 +59,11 @@ As teclas só valem depois dos primeiros segundos (o clique de foco da aba
 não mata a abertura). Ela roda uma vez por carregamento de página: morte e
 reinício não a repetem.
 
-Na tela de título: **W/S ou setas** escolhem entre **INICIAR** e **CONTROLES**,
-**ENTER** confirma. O INICIAR abre **A ESTANTE** — a tela de loadout da fase 5
-(detalhada em [a estante](#a-estante-o-que-sobrevive), abaixo). A tela de
+Na tela de título: **W/S ou setas** escolhem entre **INICIAR**, **CONTROLES** e
+**CODICE**, **ENTER** confirma. O INICIAR abre **A ESTANTE** — a tela de loadout
+da fase 5 (detalhada em [a estante](#a-estante-o-que-sobrevive), abaixo). O
+CODICE é a memória do que você leu (detalhada em
+[relíquias raras e o códice](#relíquias-raras-e-o-códice)). A tela de
 CONTROLES lista os comandos e permite escolher
 jogar com **WASD** ou com **as setas** (A/D ou ←/→ alternam) — ambos os
 esquemas de mover e as duas teclas de correr funcionam sempre: o modo é só
@@ -194,7 +196,8 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   **insígnia de cela** na masmorra, a **cunha de chumbo** nos canais e o
   **botão de osso** no acervo dela (âmbar do tema em tela). Pisa para pegar.
   Nasce em punhado por andar — **quanto mais fundo, mais saque** (3..7 por
-  andar). A lore deles chega na fase 6; por ora, glifo é nome.
+  andar). Na **primeira** pega de cada tipo, a voz da cabeça abre a lore da
+  relíquia; depois ela entra calada (o texto fica no códice).
 - **A sacola**: cada **tipo de moeda tem o próprio contador** no HUD (¢ na
   cor da origem: âmbar do tema, pálido, chumbo, osso — o pegar de um tipo
   nunca trava o outro). O pegar falha só no **teto físico de 16** (baque
@@ -210,6 +213,27 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   contador dele** (¢ na cor da origem) e rótulo em cada régua (SOM · FOLEGO ·
   MEDO · VIDA) — §/¤ continuam com os seus quadros. A **régua da vida** mora
   na placa desde a fase 2: cheia é o vermelho do sangue; a 1, pulsa.
+
+## relíquias raras e o códice
+
+- **`*` = a relíquia rara**: 1–2 por run, em andares sorteados pela semente,
+  com um **pulso pálido** próprio (a lore não é pensamento nem fé). Pisar nela
+  **abre o exame**: o texto chega em 2–4 páginas na linha da voz, uma de cada
+  vez, **sem pausar o tick** — o mundo, ela e a casa continuam andando
+  enquanto você lê. No fundo da Bocarra, ler é o gênero puro.
+- **O exame paga em memória, não em moeda**: o texto lido entra no **códice**
+  e a página nunca mais se perde — **morte não apaga o que você leu**. A
+  relíquia em si fica no mapa; o valor é a história.
+- **`CODICE` no título** lista o que você leu (só o lido, em duas colunas) e
+  mostra a primeira página do texto selecionado. **W/S** anda entre os
+  textos, **ESC/ENTER** volta. Ele mora no `localStorage` do navegador: uma
+  relíquia lida numa run perdida continua no códice para sempre.
+- **A primeira pega de uma arma/armadura dropada** abre a frase do tipo
+  (`pa de cova. cava. corta. empurra o osso.`); depois, o glifo da peça
+  equipada fica na **placa do HUD** (`!`/`]` na cor do grupo) — o glifo é o
+  nome em jogo, a frase é do códice. A pá é dos Cova, a foice dos Devotos, o
+  sabre da Guarda (alcance 2) e a clava dos Beira-rio; o manto, a túnica e a
+  couraça vêm dos corpos.
 
 ## o golpe (a vida do ladrão)
 

@@ -236,6 +236,7 @@ pub(crate) fn attr_of(t: u8) -> u8 {
         T_BARS => A_WALL,
         T_SKULL | T_CORPSE => A_RUBBLE, // '¥'/'¶': osso e carne do acervo, cor de osso
         T_RELIC => A_RELIC, // '¢': o saque comum — âmbar do tema (paleta 17), material de ladrão
+        T_RARE => A_LORE,   // '*': a relíquia rara — pálido frio do exame (paleta 23)
         T_WEAPON | T_ARMOR => A_RELIC, // '!'/']': a cor do GRUPO é o item (o
                                        // passe de drops re-veste com o attr do
                                        // grupo; o âmbar aqui é o material de
@@ -372,8 +373,13 @@ pub(crate) fn render() {
                 }
             }
             // chegada num andar novo: o NOME do lugar fala por uns ticks;
-            // depois a voz da cabeça toma a barra
-            if TICK - ARRIV < 18 {
+            // depois a voz da cabeça toma a barra. O EXAME (fase 6) fala
+            // ANTES dos dois: a página é o que o ladrão está lendo AGORA —
+            // e o mundo continua (game_step não pausa)
+            let exam = if EXAM_ON { exam_text() } else { "" };
+            if !exam.is_empty() {
+                write_ui_center(exam, A_LORE);
+            } else if TICK - ARRIV < 18 {
                 write_ui_center(floor_name(DEPTH), A_TITLE);
             } else {
                 let mattr = if BST == B_HUNT { A_ALERT } else { A_THOUGHT };
@@ -387,6 +393,8 @@ pub(crate) fn render() {
             render_select();
         } else if st == ST_LOADOUT {
             render_loadout();
+        } else if st == ST_CODEX {
+            render_codex();
         } else if st == ST_DEAD {
             render_dead();
         } else if st == ST_EXTRACT {
@@ -485,7 +493,7 @@ pub(crate) fn render_title() {
     // A ESTANTE NÃO FALA AQUI (a pedido do dono: a lista dela mora SÓ na
     // tela própria, render_loadout).
     unsafe {
-        let items = [("INICIAR", 22), ("CONTROLES", 24)];
+        let items = [("INICIAR", 22), ("CONTROLES", 24), ("CODICE", 26)];
         for (k, (label, y)) in items.iter().enumerate() {
             let sel = MENU_SEL == k as u8;
             let a = if sel { A_TITLE } else { A_UI };
@@ -499,7 +507,7 @@ pub(crate) fn render_title() {
         }
     }
 
-    write_center(27, "W/S ou setas escolhem · ENTER confirma", A_UI);
+    write_center(28, "W/S ou setas escolhem · ENTER confirma", A_UI);
 }
 
 // número de 1-2 dígitos na célula (a estante e a carga não formatam strings:
@@ -607,6 +615,63 @@ pub(crate) fn render_loadout() {
 
     write_center(26, "W/S escolhe o campo · A/D muda · ENTER entra", A_UI);
     write_center(27, "ESC - voltar", A_UI);
+}
+
+// A TELA DO CODICE (fase 6): o que o ladrão leu vira memória entre runs.
+// O JS guarda os ids no localStorage; o RT recebe o espelho no boot. A tela
+// lista SÓ o que foi lido, em duas colunas, e mostra a PRIMEIRA PÁGINA do
+// texto selecionado — decisão de UI da fase 6 (ITENS §9: nome + 1ª página).
+pub(crate) fn render_codex() {
+    for x in 0..W() {
+        put(x, 0, b'-', A_TITLE);
+        put(x, H() - 2, b'-', A_TITLE);
+    }
+    for y in 0..H() {
+        put(0, y, b'|', A_TITLE);
+        put(W() - 1, y, b'|', A_TITLE);
+    }
+    put(0, 0, b'+', A_TITLE);
+    put(W() - 1, 0, b'+', A_TITLE);
+    put(0, H() - 2, b'+', A_TITLE);
+    put(W() - 1, H() - 2, b'+', A_TITLE);
+
+    write_big_center(1, "CODICE", A_TITLE);
+    write_center(7, "o que voce leu nao sai de voce", A_UI);
+
+    let total = codex_count();
+    unsafe {
+        if total == 0 {
+            write_center(13, "nada lido ainda. o castelo guarda", A_UI);
+            write_center(14, "o que voce nem sabe que viu.", A_UI);
+        } else {
+            // duas colunas de 9 (18 ids no total). A ordem é a dos ids.
+            let mut left = 0usize;
+            let mut right = 0usize;
+            for id in 1..LORE_COUNT as u8 {
+                if !lore_seen(id) { continue; }
+                let (col, row) = if left < 9 {
+                    left += 1;
+                    (0usize, 9 + left - 1)
+                } else {
+                    right += 1;
+                    (1usize, 9 + right - 1)
+                };
+                let x = if col == 0 { 4 } else { 30 };
+                let sel = CODE_SEL == id;
+                if sel { write_str(x - 2, row, "> ", A_TITLE); }
+                write_str(x, row, lore_name(id), if sel { A_TITLE } else { A_UI });
+            }
+            if CODE_SEL != 0 {
+                write_center(19, "primeira pagina:", A_UI);
+                let pg = lore_pages(CODE_SEL);
+                if !pg.is_empty() { write_center(20, pg[0], A_LORE); }
+            }
+            write_str(2, 23, "lidos:", A_UI);
+            put_num(9, 23, total, A_UI);
+        }
+    }
+
+    write_center(27, "W/S escolhem · ESC volta", A_UI);
 }
 
 pub(crate) fn render_controls() {
@@ -897,6 +962,11 @@ pub(crate) fn sync_stats() {
         // tema de origem) e a estante absorve por origem
         let mut k = 30;
         for o in BAG_O { STATS[k] = o; k += 1; }
+        // ---- fase 6: o exame (janela aditiva [46..47], PLANO.md) ----
+        // [46] id do texto sendo lido (0 = nenhum) · [47] página (0-based):
+        // o JS usa o id para o CÓDICE (localStorage) e o par para telemetria
+        STATS[46] = if EXAM_ON { EXAM_ID } else { 0 };
+        STATS[47] = if EXAM_ON { EXAM_PG } else { 0 };
         DUMMY_DBG[0] = DUMMY_ON as usize;
         DUMMY_DBG[1] = DUMMY_X;
         DUMMY_DBG[2] = DUMMY_Y;

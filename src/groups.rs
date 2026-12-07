@@ -103,8 +103,15 @@ pub(crate) fn npc_spawn(g: u8, x: usize, y: usize) -> Option<usize> {
         NPCS[base + 7] = 0;                              // cooldown do golpe
         NPCS[base + 8] = NT_NONE;
         NPCS[base + 9] = 0;
-        NPCS[base + 12] = g + 2; // a arma do grupo C É o id C+2 (tabelas WPN_*)
-        NPCS[base + 13] = if g == G_BEIRA { AR_THIEF } else { g + 1 }; // armadura id C+1
+        // TODO(fase 8): o loadout INICIAL do NPC ainda usa a ordem antiga
+        // (Guarda foice · Devoto sabre). O DROP já é o canon (pá/sabre/
+        // foice/clava — ITENS §2) e a armadura também; trocar a arma do
+        // spawn agora derruba o playthrough do bot (o sabre de alcance 2
+        // e dano 2 na Guarda é o muro que a fase 8 reequilibra). A lore da
+        // fase 6 lê o DROP, então o jogador pega o tipo certo.
+        NPCS[base + 12] = g + 2;
+        NPCS[base + 13] = drop_arm(g); // a armadura já segue o canon
+                                       // (Guarda couraça · Devoto túnica)
         NPCS[base + 15] = npc_roll(&mut R_NPC) as u8 & 1; // fase de cadência (duplas andam de prova)
         NPCS[base + 18] = x as u8; // de onde veio: o próprio tile de nascimento
         NPCS[base + 19] = y as u8; // (a fila da procissão lê ISTO no primeiro passo do líder)
@@ -123,6 +130,9 @@ fn spawn_tile_ok(x: i32, y: i32) -> bool {
         if !walkable_npc(x, y) { return false; }
         let (x, y) = (x as usize, y as usize);
         if npc_at(x, y) || player_at(x, y) { return false; }
+        // a rara nasce no mapa: ninguém NASCE em cima do exame (andar por
+        // cima é livre — o tile é chão com um objeto)
+        if MAP[idx(x, y)] == T_RARE { return false; }
         let d = DMAP[idx(x, y)];
         d != 0xFFFF && (d as i32) >= NPC_SPAWN_MIN
     }
@@ -522,11 +532,34 @@ pub(crate) fn drop_plant(x: usize, y: usize, kind: u8, g: u8) {
 
 // a identidade do drop: a cor do grupo É o item (ITENS.md §7)
 // (0xFF = material de ladrão: estilete/roupas caídos — o âmbar do saque)
-pub(crate) fn drop_wpn(g: u8) -> u8 { if g == 0xFF { W_STILETTO } else { g + 2 } }
-pub(crate) fn drop_arm(g: u8) -> u8 { if g == 0xFF { AR_THIEF } else { g + 1 } }
+// As tabelas NÃO são "g+2/g+1": a ordem dos grupos (Cova, Guarda, Devoto,
+// Beira) não é a ordem das armas (pá, foice, sabre, clava) — a Guarda é a
+// única de ALCANCE 2 e o Devoto o único cooldown 1 (ITENS §2/§3). O bug
+// antigo dava foice à Guarda e sabre ao Devoto.
+pub(crate) fn drop_wpn(g: u8) -> u8 {
+    match g {
+        0 => 2,  // Cova: pá dos cova
+        1 => 4,  // Guarda: sabre (alcance 2)
+        2 => 3,  // Devoto: foice (cooldown 1)
+        3 => 5,  // Beira-rio: clava
+        _ => W_STILETTO,
+    }
+}
+pub(crate) fn drop_arm(g: u8) -> u8 {
+    match g {
+        0 => 1,  // Cova: manto
+        1 => 3,  // Guarda: couraça afogada
+        2 => 2,  // Devoto: túnica
+        _ => AR_THIEF, // Beira-rio não tem armadura que valha
+    }
+}
 // o caminho de volta: arma/armadura na mão → o grupo que o tile conta
-pub(crate) fn wpn_group(w: u8) -> u8 { if w <= W_STILETTO { 0xFF } else { w - 2 } }
-pub(crate) fn arm_group(a: u8) -> u8 { if a <= AR_THIEF { 0xFF } else { a - 1 } }
+pub(crate) fn wpn_group(w: u8) -> u8 {
+    match w { 2 => 0, 4 => 1, 3 => 2, 5 => 3, _ => 0xFF }
+}
+pub(crate) fn arm_group(a: u8) -> u8 {
+    match a { 1 => 0, 3 => 1, 2 => 2, _ => 0xFF }
+}
 
 // o CORPO saqueável UMA vez
 fn corpse_spawn(x: usize, y: usize, g: u8) {
