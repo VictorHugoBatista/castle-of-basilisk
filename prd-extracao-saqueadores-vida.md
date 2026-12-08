@@ -260,7 +260,9 @@ o faça (canon: SAQUEADORES.md §3).
   persiste o retorno (`pfb_codex_get`) no instante da leitura; a tela
   `ST_CODEX` (8, item CODICE no título) lista o lido (e o próprio do
   ladrão — estilete e roupas, `CODEX_DEFAULT`, que ele nasce sabendo) e o
-  texto inteiro do selecionado (até 4 páginas). Eventos 32 (exame) e 33 (página); STATS[46]/[47] carregam
+  texto inteiro do selecionado (até 4 páginas). O marcador `+` é o próprio,
+  `*` é a peça que está na estante e sem marca é só a história (o código
+  não é inventário). Eventos 32 (exame) e 33 (página); STATS[46]/[47] carregam
   id/página. **Rodou**: smoke +7 cenários (a rara 1–2 por run nos andares
   do plano; o tile abre o tipo do andar e consome; as 3 páginas da pá
   quebrada chegam com o jogador ANDANDO e o mundo vivo; um texto novo

@@ -399,7 +399,11 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   (id/página) são a telemetria do smoke. O RT usa o espelho para a tela
   `ST_CODEX` (8, item CODICE no título): lista os nomes conhecidos em duas
   colunas e o texto inteiro do selecionado, até 4 páginas (ITENS §9: nome
-  + texto inteiro). O cursor anda SÓ entre os conhecidos; ESC volta.
+  + texto inteiro). O cursor anda SÓ entre os conhecidos; ESC volta. O
+  marcador `+` é o próprio do ladrão (sempre com ele), `*` é a peça que
+  está na estante agora e a ausência de marca é **só a história** — o
+  código não é inventário: a clava lida numa run perdida continua listada
+  e não vira arma selecionável.
 - **Textos**: ASCII sem acento (LORE §9.3), 3 páginas para as comuns,
   3–4 para as raras, 2 para a peça; o `assert!` de `lore.rs` quebra o build
   se alguma página nascer vazia, torta ou fora das 54 colunas. A legenda

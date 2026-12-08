@@ -68,7 +68,9 @@ A **primeira pega do tipo** abre o exame de duas páginas do id 9..14 em
 isso fecha a frase. Depois, o glifo da peça equipada fica na placa do HUD
 (fase 6). O estilete e as roupas de ladrão são as peças PRÓPRIAS do
 ladrão: ele nasce com elas, então não têm primeira pega — já entram no
-códice e no HUD desde o boot (`CODEX_DEFAULT`).
+códice e no HUD desde o boot (`CODEX_DEFAULT`). No códice, `+` marca o
+próprio (sempre com ele), `*` a peça que está na estante e a ausência de
+marca é só a história: a arma lida numa run perdida não é posse.
 
 ## 3. armaduras (fase 2; drops na fase 3)
 

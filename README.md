@@ -249,9 +249,12 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   uma rara lida na run já paga a saída pelo portão do térreo.
 - **`CODICE` no título** lista o que você conhece — o lido mais o próprio
   do ladrão (estilete e roupas, que ele já nasce sabendo), em duas colunas —
-  e mostra o texto do selecionado, até 4 páginas. **W/S** anda entre os
-  textos, **ESC** volta. Ele mora no `localStorage` do navegador: uma
-  relíquia lida numa run perdida continua no códice para sempre.
+  e mostra o texto do selecionado, até 4 páginas. O marcador `+` é o próprio
+  do ladrão, `*` é a peça que está na **estante** agora, e **sem marca é só
+  a história**: a clava lida e depois perdida/queimada continua no códice,
+  mas não vira arma selecionável. **W/S** anda entre os textos, **ESC**
+  volta. Ele mora no `localStorage` do navegador: uma relíquia lida numa run
+  perdida continua no códice para sempre.
 - **A primeira pega de uma arma/armadura dropada** abre o texto de duas
   páginas da peça; a legenda da estante continua uma frase fechada
   (`pa de cova. cava. corta. empurra o osso.`). Depois, o glifo da peça

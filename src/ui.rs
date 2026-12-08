@@ -662,6 +662,23 @@ pub(crate) fn render_loadout() {
     write_center(27, "ESC - voltar", A_UI);
 }
 
+// O CÓDICE é a HISTÓRIA; a ESTANTE é o objeto. O marcador evita a leitura
+// de que um nome no código é uma posse: '+' = o próprio do ladrão (sempre
+// com ele), '*' = a peça está na estante agora, sem marca = só a história
+// ficou (a clava lida e depois perdida/queimada é o caso real).
+fn lore_gear_mark(id: u8) -> u8 {
+    if (9..=14).contains(&id) {
+        let w = id - 9;
+        if w <= 1 { return b'+'; }
+        if (shelf_wmask() & (1u32 << w)) != 0 { return b'*'; }
+    } else if (15..=18).contains(&id) {
+        let a = id - 15;
+        if a == 0 { return b'+'; }
+        if (shelf_amask() & (1u32 << a)) != 0 { return b'*'; }
+    }
+    0
+}
+
 // A TELA DO CODICE (fase 6): o que o ladrão leu vira memória entre runs.
 // O JS guarda os ids no localStorage; o RT recebe o espelho no boot e força
 // as peças do próprio ladrão (estilete + roupas) — ele nasce sabendo. A tela
@@ -706,7 +723,10 @@ pub(crate) fn render_codex() {
                 let x = if col == 0 { 4 } else { 30 };
                 let sel = CODE_SEL == id;
                 if sel { write_str(x - 2, row, "> ", A_TITLE); }
-                write_str(x, row, lore_name(id), if sel { A_TITLE } else { A_UI });
+                let name = lore_name(id);
+                write_str(x, row, name, if sel { A_TITLE } else { A_UI });
+                let mk = lore_gear_mark(id);
+                if mk != 0 { put(x + name.len() + 1, row, mk, A_RELIC); }
             }
             if CODE_SEL != 0 {
                 write_center(19, "o que voce leu:", A_UI);
@@ -719,6 +739,9 @@ pub(crate) fn render_codex() {
             }
             write_str(2, 24, "lidos:", A_UI);
             put_num(9, 24, total, A_UI);
+            // a diferença entre as duas memórias, na tela (o caso da clava:
+            // lida no código, queimada na morte, ausente da estante)
+            write_center(25, "+ com voce · * na estante · sem marca = so historia", A_UI);
         }
     }
 

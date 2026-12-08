@@ -4489,6 +4489,36 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
+// O CÓDICE (história) e a ESTANTE (objeto) são memórias diferentes: o
+// marcador '+' é o próprio do ladrão, '*' é a peça que está na estante, e
+// sem marca é só a história que ficou — a clava lida e perdida/queimada
+// aparece no códice e não na estante, e a tela precisa dizer isso.
+const codexMarca = scenario('fase 6: o códice marca o próprio, a peça na estante e a história', () => {
+  w.pfb_new_game(777); // reset_run_state zera o cursor do menu
+  w.pfb_init();
+  ensureViews();
+  w.pfb_debug_codex_clear();
+  w.pfb_codex_set(0); // boot: o próprio do ladrão volta (CODEX_DEFAULT)
+  w.pfb_shelf_set(1 << 5, 0, 0); // a clava na estante
+  w.pfb_debug_lore(14);          // a lore dela foi lida (o exame abriu)
+  w.pfb_init();                  // a tela do códice é do título
+  w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
+  if (stats[0] !== 8) return false;
+  const g1 = gridText();
+  const marked = g1.includes('CLAVA DOS BEIRA-RIO *')
+    && g1.includes('ESTILETE +')
+    && g1.includes('sem marca = so historia');
+  if (!marked) return false;
+  w.pfb_shelf_set(0, 0, 0); // a clava saiu da estante (perdida/queimada)
+  w.pfb_new_game(778);      // cursor do menu de volta ao zero
+  w.pfb_init();
+  w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
+  const g2 = gridText();
+  return stats[0] === 8 && g2.includes('CLAVA DOS BEIRA-RIO')
+    && !g2.includes('CLAVA DOS BEIRA-RIO *') && g2.includes('ESTILETE +');
+});
+
+
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);
