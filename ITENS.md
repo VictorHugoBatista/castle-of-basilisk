@@ -142,8 +142,8 @@ mesma régua de ferro velo — o jogo nunca diz; quem vê juntar sozinho
 
 | o que | glifo | attr | regra |
 |---|---|---|---|
-| Arma no chão | `!` | cor do grupo de origem | pisar troca a arma (a anterior cai no tile) |
-| Armadura no chão | `]` | cor do grupo de origem | idem — trocar é dropar |
+| Arma no chão | `!` | cor do grupo de origem | pisar troca a arma (a anterior de DROP cai no tile; o estilete, que é o próprio do ladrão, não vira item) |
+| Armadura no chão | `]` | cor do grupo de origem | idem — trocar é dropar (peças 1..3; as roupas do próprio não) |
 | Saqueador morto | `¶` | attr do grupo | saqueável UMA vez (o drop nasce ao lado); depois vira decoração do acervo |
 | Oferenda devoto | `ª` (glifo definitivo desde a fase 3; `o` está tomado pelo fantasma e não pode) | pálido | nasce ao lado do devoto vivo e morre com ele; saqueá-la com túnica quebra o disfarce. EXCEÇÃO da fase 4: no assentamento (o devoto morto POR ELA, ajoelhado) ela FICA ao lado do `¶` — a cena do canon |
 

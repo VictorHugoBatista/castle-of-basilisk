@@ -2510,10 +2510,35 @@ const extractOK = (() => {
 
   // ---- a PEÇA da run também paga a saída: só a clava dos beira-rio na
   // mão, sem sacola e sem rara, o '<' abre a extração (o próprio do ladrão
-  // continua não pagando: o noLoot acima saiu com estilete + roupas)
+  // continua não pagando: o noLoot acima saiu com estilete + roupas). A
+  // pega é a de VERDADE (o '!' no chão): o `debug_hold` pularia o T_WEAPON,
+  // que é justamente o caminho do jogador.
   w.pfb_new_game(779);
   ensureViews();
-  w.pfb_debug_hold(5); // a clava do drop, na mão
+  w.pfb_debug_npc_clear();
+  const clSpot = plainPair();
+  if (!clSpot) return false;
+  keepAwayFrom(clSpot.y * Wd + clSpot.x);
+  w.pfb_debug_drop(clSpot.x, clSpot.y, 0, 3); // clava dos Beira-rio no chão
+  place(clSpot.nx, clSpot.ny);
+  w.pfb_step(clSpot.dir); pump();
+  if (stats[25] !== 5) return false; // o T_WEAPON equipou a clava
+  // a armadilha silenciosa: voltar um passo e pisar de novo no tile da clava
+  // NÃO pode devolver o estilete (o próprio do ladrão não vira drop no chão)
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, clSpot.ny * Wd + clSpot.nx)); pump();
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, clSpot.y * Wd + clSpot.x)); pump();
+  if (stats[25] !== 5 || wmap[clSpot.y * Wd + clSpot.x] === 0x21) return false;
+  // e a troca entre peças DE VERDADE continua: uma pá pega deixa a clava no
+  // tile (a anterior cai); voltar e pisar nela devolve a clava
+  const pSpot = plainPair();
+  if (!pSpot) return false;
+  w.pfb_debug_drop(pSpot.x, pSpot.y, 0, 0); // pá dos Cova
+  place(pSpot.nx, pSpot.ny);
+  w.pfb_step(pSpot.dir); pump();
+  if (stats[25] !== 2 || wmap[pSpot.y * Wd + pSpot.x] !== 0x21) return false;
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, pSpot.ny * Wd + pSpot.nx)); pump();
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, pSpot.y * Wd + pSpot.x)); pump();
+  if (stats[25] !== 5) return false;
   const gate3 = findTile(0x3C);
   const nb3 = gate3 >= 0 ? walkNeighbor(gate3) : null;
   if (!nb3) return false;

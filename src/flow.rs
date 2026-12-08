@@ -641,10 +641,14 @@ pub(crate) fn game_step(mut input: u32) {
                         if let Some((_, g)) = drop_take(nx, ny) {
                             let old = WPN;
                             WPN = drop_wpn(g);
-                            // mãos não são item: não deixam um "estilete
-                            // fantasma" no chão da troca (o drop da peça
-                            // anterior só existe quando havia peça)
-                            if old != WPN && old != 0 { drop_plant(nx, ny, 0, wpn_group(old)); }
+                            // o PRÓPRIO do ladrão (mãos e estilete) não vira
+                            // item no chão: o estilete plantado no MESMO tile
+                            // da peça nova era uma armadilha silenciosa — o
+                            // jogador voltava um passo, re-pegava o estilete e
+                            // a clava caía, sem aviso (o códice ficava com a
+                            // lore e a estante sem a peça). A troca entre
+                            // peças DE VERDADE (2..5) continua caindo no tile.
+                            if old != WPN && old >= 2 { drop_plant(nx, ny, 0, wpn_group(old)); }
                             // fase 6: a primeira pega do TIPO abre a frase da
                             // arma (o nome depois mora na placa do HUD)
                             lore_open_new(lore_wpn_id(WPN));
@@ -654,7 +658,10 @@ pub(crate) fn game_step(mut input: u32) {
                         if let Some((_, g)) = drop_take(nx, ny) {
                             let old = ARM;
                             ARM = drop_arm(g);
-                            if old != ARM { drop_plant(nx, ny, 1, arm_group(old)); }
+                            // as roupas do próprio também não viram drop (a
+                            // mesma armadilha do estilete); a troca entre
+                            // peças 1..3 continua caindo no tile
+                            if old != ARM && old >= 1 { drop_plant(nx, ny, 1, arm_group(old)); }
                             lore_open_new(lore_arm_id(ARM));
                         }
                     }
