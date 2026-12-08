@@ -741,7 +741,7 @@ pub(crate) fn render_codex() {
             put_num(9, 24, total, A_UI);
             // a diferença entre as duas memórias, na tela (o caso da clava:
             // lida no código, queimada na morte, ausente da estante)
-            write_center(25, "+ com voce · * na estante · sem marca = so historia", A_UI);
+            write_center(25, "+ proprio · * na estante · sem marca = so historia", A_UI);
         }
     }
 
@@ -1033,6 +1033,14 @@ pub(crate) fn render_extract() {
             }
         } else {
             write_center(15, "as maos voltaram vazias.", A_UI);
+        }
+        // a sacola/rara não esconde a peça: quando as duas coisas saíram, a
+        // peça ganha a linha própria para o jogador conferir o que voltou
+        if (BAG > 0 || RARE_TAKEN != 0) && (WPN >= 2 || ARM >= 1) {
+            write_center(20, "tambem saiu com voce:", A_UI);
+            let mut gy = 21;
+            if WPN >= 2 { write_center(gy, WPN_OUT[WPN as usize], A_UI); gy += 1; }
+            if ARM >= 1 { write_center(gy, ARM_OUT[ARM as usize], A_UI); }
         }
         if DBG_RUN {
             write_center(18, "modo debug: a estante nao recebe este saque.", A_UI);

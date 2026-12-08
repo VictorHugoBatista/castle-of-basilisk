@@ -38,7 +38,8 @@
 - **Extração**: o portão `<` do térreo aceita a sacola com qualquer saque,
   a rara lida na run **ou uma peça de arma/armadura que não seja o próprio
   do ladrão** na mão/corpo. O próprio (mãos, estilete, roupas de ladrão)
-  não paga a saída; a peça que paga volta para a estante no absorve.
+  não paga a saída; a peça que paga volta para a estante no absorve e o
+  desfecho a nomeia, mesmo quando a sacola ou a rara também saiu.
 - **HUD**: §/¤ e as relíquias comuns abrem o quadro da placa; a arma/
   armadura equipada entra depois da primeira lore do tipo (fase 6) — as
   peças do próprio ladrão (estilete + roupas) já nascem conhecidas e

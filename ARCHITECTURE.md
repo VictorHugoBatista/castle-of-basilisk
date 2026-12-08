@@ -372,7 +372,8 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   O id da rara entra no CÓDICE já na pega (mesmo que o exame fique na
   fila), então a saída antes de a sessão abrir não leva uma história que o
   código não tem. A tela de extração separa os casos (sacola, história,
-  peça, mãos vazias) e nomeia a peça que pagou a fuga.
+  peça, mãos vazias) e nomeia a peça que pagou a fuga, mesmo quando a
+  sacola ou a rara também saiu.
 - **O exame** abre ao pisar (`flow.rs`, branch `T_RARE`), consome o tile e
   começa a sessão `EXAM_ON`/`EXAM_ID`/`EXAM_PG`/`EXAM_T`. O tick NÃO para:
   `exam_tick()` roda no topo de `game_step`, a página vira sozinha a cada

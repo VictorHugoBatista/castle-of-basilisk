@@ -4080,6 +4080,12 @@ const estanteCiclo = scenario('fase 5: extração enche a estante, morte queima 
   place(gn.x, gn.y);
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate)); pump();
   if (stats[0] !== 6) return false;
+  // a sacola não esconde a peça: o desfecho nomeia sabre e manto em linha
+  // própria, além da relíquia
+  const ex = gridText();
+  if (!ex.includes('tambem saiu com voce:')) return false;
+  if (!ex.includes('o sabre da guarda saiu com voce.')) return false;
+  if (!ex.includes('o manto dos cova saiu com voce.')) return false;
   let s = shv();
   const grew = s[9] === 1 && s[0] === 16 && s[4] === 2; // ¢ do andar 2 · sabre · manto
   if (!grew) return false;
@@ -4532,6 +4538,7 @@ const codexMarca = scenario('fase 6: o códice marca o próprio, a peça na esta
   const g1 = gridText();
   const marked = g1.includes('CLAVA DOS BEIRA-RIO *')
     && g1.includes('ESTILETE +')
+    && g1.includes('+ proprio · * na estante')
     && g1.includes('sem marca = so historia');
   if (!marked) return false;
   w.pfb_shelf_set(0, 0, 0); // a clava saiu da estante (perdida/queimada)

@@ -228,7 +228,8 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   sacola: o objeto fica, a história sai (a tela do desfecho diz isso). Sem
   saque, sem rara, sem peça e sem coroa, o portão não abre. E **morte não
   extrai**: morrer carregado é só morrer — o que queima na morte é tudo que
-  estava em cima.
+  estava em cima. A tela do desfecho **nomeia a peça** que saiu, além da
+  sacola e da rara.
 - No HUD, a placa abre com o **próprio equipamento** (estilete e roupas são
   conhecidos desde o boot) e cresce com a sacola: **um quadro por tipo de
   moeda com o contador dele** (¢ na cor da origem) e rótulo em cada régua
