@@ -337,7 +337,9 @@ O que você leva é decisão e o que extraiu vira memória (prd-extracao-saquead
   LISTA da estante em até duas linhas por lista — por tema com nome e por
   andar de origem (a estante cheia não cabe numa linha de 56; a pedido do
   dono, a LISTA da estante fala SÓ nesta tela — o título ganhou o CODICE na
-  fase 6, mas a estante continua sem lista lá).
+  fase 6, mas a estante continua sem lista lá). A linha `na estante: armas
+  N · peles N` mostra as PEÇAS guardadas (o campo acima só mostra a
+  escolhida) e o `a estante tem` não diz mais `nada` quando só há peça.
   A sacola não carrega mais que a estante
   forneceu — sair pesado é sair barulhento (a régua do prd-extracao-saqueadores-vida.md: o jingle das
   moedas nasce no primeiro passo).

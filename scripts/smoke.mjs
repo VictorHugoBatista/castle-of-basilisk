@@ -2537,6 +2537,8 @@ const extractOK = (() => {
   w.pfb_shelf_set(wm, am, rels);
   w.pfb_loadout_open(781);
   if (stats[0] !== 7) return false;
+  if (!gridText().includes('na estante: armas 1')) return false; // a clava está lá, mesmo sem relíquia
+  if (!gridText().includes('a estante tem: armas 1')) return false; // o "nada" antigo mentia
   if (!gridText().includes('CLAVA DOS BEIRA-RIO')) w.pfb_menu(8); // RIGHT: próxima disponível
   if (!gridText().includes('CLAVA DOS BEIRA-RIO')) return false;
   w.pfb_menu(16); // ENTER: entra com a clava na mão

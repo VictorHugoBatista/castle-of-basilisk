@@ -579,6 +579,10 @@ pub(crate) fn render_loadout() {
         // e o put() cortaria o último tipo sem avisar
         let mut kinds = [0usize; 4];
         for f in 1..=8usize { kinds[rel_kind(f as u8)] += shelf_r(f) as usize; }
+        // peças da estante: bits 2..5 de arma (o estilete/maos são próprios)
+        // e 1..3 de armadura (as roupas são próprias) — ITENS §2/§3
+        let wn = ((shelf_wmask() >> 2) & 0b1111).count_ones();
+        let an = ((shelf_amask() >> 1) & 0b111).count_ones();
         write_str(2, 18, "a estante tem:", A_UI);
         let (mut krow, mut kx, mut kplace) = (18usize, 17usize, 0usize);
         for k in 0..4usize {
@@ -590,7 +594,41 @@ pub(crate) fn render_loadout() {
             kx = put_num(kx, krow, kinds[k] as u32, A_UI) + 1; // o respiro antes do ·
             kplace += 1;
         }
-        if total == 0 { write_str(17, 18, "nada", A_UI); }
+        if total == 0 {
+            // "nada" antigo mentia quando a estante só tinha PEÇA (a clava
+            // extraída não é relíquia): o campo ARMA só mostra o SELECIONADO,
+            // então o jogador lia "nada" e achava que a clava não voltou.
+            if wn == 0 && an == 0 {
+                write_str(17, 18, "nada", A_UI);
+            } else {
+                let mut x = 17;
+                if wn > 0 {
+                    write_str(x, 18, "armas ", A_UI); x += 6;
+                    x = put_num(x, 18, wn, A_UI);
+                }
+                if an > 0 {
+                    if wn > 0 { put(x, 18, 0xB7, A_UI); x += 2; }
+                    write_str(x, 18, "peles ", A_UI); x += 6;
+                    put_num(x, 18, an, A_UI);
+                }
+            }
+        }
+        // as PEÇAS da estante em linha própria (o campo acima mostra só a
+        // escolhida; sem esta linha, uma clava extraída sumia atrás do
+        // "ESTILETE" do loadout e o jogador achava que ela não voltou)
+        if wn + an > 0 {
+            let mut x = 2;
+            write_str(x, 24, "na estante:", A_UI); x += 12;
+            if wn > 0 {
+                write_str(x, 24, "armas ", A_UI); x += 6;
+                x = put_num(x, 24, wn, A_UI);
+            }
+            if an > 0 {
+                if wn > 0 { put(x, 24, 0xB7, A_UI); x += 2; }
+                write_str(x, 24, "peles ", A_UI); x += 6;
+                put_num(x, 24, an, A_UI);
+            }
+        }
 
         // o saque POR ANDAR DE ORIGEM (a mesma lista compacta que um dia
         // morou no título — o dono a mandou para dentro do menu próprio);

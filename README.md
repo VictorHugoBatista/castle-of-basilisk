@@ -286,7 +286,10 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 - **A tela de loadout** (aberta pelo INICIAR e pelo ENTER dos desfechos
   sobrevividos): **ARMA**, **PELE** e **CARGA**, com uma linha de lore por
   peça. O ciclo só mostra o que existe: o próprio do ladrão (mãos, estilete,
-  roupas) sempre; o que a estante fornece, quando fornece.
+  roupas) sempre; o que a estante fornece, quando fornece. A linha
+  `na estante: armas N · peles N` diz quantas peças estão guardadas (o campo
+  acima mostra só a escolhida) — com a clava extraída, `A/D` no campo ARMA
+  chega nela.
 - **A carga é decisão**: a sacola pode sair **carregada da estante** (até 4
   relíquias, do andar mais raso primeiro) — sair pesado é sair barulhento: o
   jingle das moedas nasce no primeiro passo. **Morrer queima o loadout inteiro**
