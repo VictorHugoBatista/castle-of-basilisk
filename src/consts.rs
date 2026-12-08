@@ -201,7 +201,7 @@ pub const ST_EXTRACT: u8 = 6;
 pub const ST_LOADOUT: u8 = 7;
 // ST_CODEX (fase 6): o que o ladrão leu vira memória entre runs. O título
 // acumula os ids lidos (localStorage no JS) e esta tela os lista — o nome e
-// a primeira página de cada texto (ITENS.md §9, decisão da fase 6).
+// o texto inteiro do selecionado, até 4 páginas (ITENS.md §9).
 pub const ST_CODEX: u8 = 8;
 
 // a leitura é automática para o mundo NÃO parar (o bot lê andando): cada
@@ -209,8 +209,9 @@ pub const ST_CODEX: u8 = 8;
 // (~3.5 s por página)
 pub(crate) const EXAM_HOLD: i32 = 24;
 
-// ---- fase 5: nomes e lore de tela das peças (ITENS.md §2/§3; tabu LORE §9.3:
-// texto sem acento, a voz da cabeça confirma imagem e nunca mecanismo) ----
+// ---- fase 5: nomes e a LEGENDA DA ESTANTE das peças (ITENS.md §2/§3; tabu
+// LORE §9.3). O texto do exame/códice mora em lore.rs (ids 9..18): o menu
+// pede uma frase fechada; o códice pede o parágrafo de duas páginas. ----
 pub(crate) const WPN_NAMES: [&str; 6] =
     ["MAOS", "ESTILETE", "PA DOS COVA", "FOICE DOS DEVOTOS", "SABRE DA GUARDA", "CLAVA DOS BEIRA-RIO"];
 pub(crate) const WPN_LORE: [&str; 6] =

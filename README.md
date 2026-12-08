@@ -237,22 +237,22 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 
 - **`*` = a relíquia rara**: 1–2 por run, em andares sorteados pela semente,
   com um **pulso pálido** próprio (a lore não é pensamento nem fé). Pisar nela
-  **abre o exame**: o texto chega em 2–4 páginas na linha da voz, uma de cada
+  **abre o exame**: o texto chega em 3–4 páginas na linha da voz, uma de cada
   vez, **sem pausar o tick** — o mundo, ela e a casa continuam andando
   enquanto você lê. No fundo da Bocarra, ler é o gênero puro.
 - **O exame paga em memória, não em moeda**: o texto lido entra no **códice**
-  (nome + primeira página; as páginas do exame vivem na run) — **morte não
-  apaga o que você leu**. A rara não ocupa a sacola: o tile é consumido no
-  exame, e o valor é a história — mas uma rara lida na run já paga a saída
-  pelo portão do térreo.
+  (nome + texto inteiro) — **morte não apaga o que você leu**. A rara não
+  ocupa a sacola: o tile é consumido no exame, e o valor é a história — mas
+  uma rara lida na run já paga a saída pelo portão do térreo.
 - **`CODICE` no título** lista o que você leu (só o lido, em duas colunas) e
-  mostra a primeira página do texto selecionado. **W/S** anda entre os
+  mostra o texto do selecionado, até 4 páginas. **W/S** anda entre os
   textos, **ESC** volta. Ele mora no `localStorage` do navegador: uma
   relíquia lida numa run perdida continua no códice para sempre.
-- **A primeira pega de uma arma/armadura dropada** abre a frase do tipo
-  (`pa de cova. cava. corta. empurra o osso.`); depois, o glifo da peça
+- **A primeira pega de uma arma/armadura dropada** abre o texto de duas
+  páginas da peça; a legenda da estante continua uma frase fechada
+  (`pa de cova. cava. corta. empurra o osso.`). Depois, o glifo da peça
   equipada fica na **placa do HUD** (`!`/`]` na cor do grupo) — o glifo é o
-  nome em jogo, a frase é do códice. A pá é dos Cova, a foice dos Devotos, o
+  nome em jogo, o texto é do códice. A pá é dos Cova, a foice dos Devotos, o
   sabre da Guarda (alcance 2) e a clava dos Beira-rio; o manto, a túnica, a
   couraça e as roupas gastas do Beira-rio vêm dos corpos.
 
