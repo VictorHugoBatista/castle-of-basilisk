@@ -110,7 +110,7 @@ run já basta para o portão do térreo abrir.
 |---|---|---|---|
 | A insígnia do capitão da porta | 1 | `o capitao da porta largou a insignia no degrau. / o alfinete ficou aberto, como quem nao tinha pressa, / e a porta ficou aberta tempo demais / para quem tinha jurado fecha-la ate o fim.` (4) | nova — leituras: (a) morreu no portão; (b) deixou-a de propósito ao sair, como quem larga o cargo junto da cama |
 | A colher de ração | 2–3 | `a colher de racao e de bronze e nao tem marca de boca. / na cela, a racao era contada em voz baixa, / para que o prisioneiro seguinte nao soubesse / que a fome ja tinha chegado antes dele.` (4) | nova — leituras: (a) a fome veio antes da primeira refeição; (b) quem a usou nunca a sujou porque nunca comeu da mão de outro |
-| O sino sem badalo | 4–5 | `o sino de procissao nao tem badalo e nunca vai ter. / quem o pendurou no canal quis que a procissao / aprendesse a andar sem ele, / e agora os devotos param embaixo para escutar o nada.` (4) | pílula 3 de `SAQUEADORES.md` §5 |
+| O sino sem badalo | 4–5 | `o sino de procissao nao tem badalo e nunca vai ter. / quem o pendurou no canal quis que ele nao soasse mais, / e agora os devotos param embaixo para escutar o nada.` (3) | pílula 3 de `SAQUEADORES.md` §5 |
 | A pá quebrada | 8 | `a pa quebrou no ponto exato em que o dono parou. / a saida era trinta metros de pedra acima, / e os riscos de unha na parede continuam para baixo.` (3) | pílula 1 de `SAQUEADORES.md` §5 |
 
 A pá quebrada é relíquia, não arma: quebrou onde o dono parou — e não

@@ -94,8 +94,7 @@ pub(crate) const LORE_PAGES: [&[&str]; LORE_COUNT] = [
     // 7 sino sem badalo (canais)
     &[
         "o sino de procissao nao tem badalo e nunca vai ter.",
-        "quem o pendurou no canal quis que a procissao",
-        "aprendesse a andar sem ele,",
+        "quem o pendurou no canal quis que ele nao soasse mais,",
         "e agora os devotos param embaixo para escutar o nada.",
     ],
     // 8 pá quebrada (Bocarra funda)

@@ -4399,7 +4399,7 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
   if (stats[0] !== 8 || !gridText().includes('nada lido ainda')) return false;
   w.pfb_menu(64);
   if (stats[0] !== 0) return false;
-  // lê o sino sem badalo (id 7, 4 páginas) em jogo
+  // lê o sino sem badalo (id 7, 3 páginas) em jogo
   w.pfb_new_game(777);
   ensureViews();
   w.pfb_debug_codex_clear();
