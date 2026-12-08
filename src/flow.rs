@@ -569,8 +569,10 @@ pub(crate) fn game_step(mut input: u32) {
                     T_UP => {
                         if DEPTH > 1 { ascend(); portaled = true; }
                         else if CROWN { win(); portaled = true; }
-                        else if BAG > 0 { extract(); portaled = true; }
-                        // sem coroa e sem saque no térreo: o portão não abre (fica no tile)
+                        else if BAG > 0 || RARE_TAKEN != 0 { extract(); portaled = true; }
+                        // a RARA lida na run também paga a saída (a insígnia
+                        // não ocupa a sacola: o objeto fica, a história sai) —
+                        // sem coroa, sem saque e sem rara o portão não abre
                     }
                     T_CROWN => {
                         CROWN = true;

@@ -268,6 +268,13 @@ o faça (canon: SAQUEADORES.md §3).
   são o canon (pá/sabre/foice/clava; manto/couraça/túnica), mas o sabre
   de alcance 2/dano 2 no spawn derruba o playthrough do bot até a régua
   final.
+  **Revisão (o portão)**: a rara lida na run passou a pagar a extração
+  parcial com a sacola vazia — o `T_UP` do térreo aceita
+  `BAG > 0 || RARE_TAKEN != 0`; a rara continua fora de `BAG`/`BAG_O` e
+  da estante (o objeto fica, a história sai) e a tela do desfecho ganhou
+  a linha `a reliquia ficou. a historia saiu com voce.`. Smoke: a rara no
+  portão com `BAG=0` abre o estado 6 e a estante segue byte a byte
+  idêntica.
 
 ## fase 7 — o debuff do fragmento (e o ping da coroa)
 

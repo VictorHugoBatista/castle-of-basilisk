@@ -105,7 +105,7 @@ Exports (contrato publico — nao quebrar):
 | `pfb_codex_get` | `() u32`                     | espelho do códice para o JS persistir (bits 1..18; a verdade entre sessões é o localStorage) |
 | `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN, **128 ATACAR — o golpe consome o tick quando dispara; o cooldown conta no RT**) |
 | `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**; no CODICE (estado 8), W/S andam SÓ entre os textos lidos e ESC volta — o ENTER que abriu a tela pode repetir e não pode virar toggle; no MODO DEBUG (estado 9), W/S escolhe o campo e A/D muda — D/→ na ESCOLHA DE ANDAR abre a mesa) |
-| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa), 7 loadout (a tela da estante), 8 códice (a memória do que foi lido), 9 modo debug (a mesa livre do konami) |
+| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque ou rara lida na run; a vitória continua só a coroa), 7 loadout (a tela da estante), 8 códice (a memória do que foi lido), 9 modo debug (a mesa livre do konami) |
 | `pfb_debug_start` | `(wpn: u32, arm: u32, rels: u32, depth: u32, flags: u32, seed: u32)` | o MODO DEBUG por ABI: arma 0..5, armadura 0..3, `rels` com quatro contadores de 5 bits (bits 0..4 moeda, 5..9 insignia, 10..14 cunha, 15..19 osso; a soma respeita 16), `flags` bit0 fragmento · bit1 coroa, `depth` 1..8; a run nasce com `DBG_RUN` (a estante não é lida nem absorvida) |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
@@ -360,6 +360,10 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   3×3, rota ≥ 6 e as salas de escada fora quando há escolha. `RARE_TAKEN`
   marca o andar cuja rara já foi lida: voltar ao andar não rebrota a cena
   (o `¢` comum rebrota).
+- **A saída**: a rara lida na run também paga o `<` do térreo — o
+  `T_UP` aceita `BAG > 0 || RARE_TAKEN != 0`. A rara continua fora de
+  `BAG`/`BAG_O` e a estante não a recebe: o objeto fica, a história sai.
+  A tela de extração separa os casos (sacola, história, mãos vazias).
 - **O exame** abre ao pisar (`flow.rs`, branch `T_RARE`), consome o tile e
   começa a sessão `EXAM_ON`/`EXAM_ID`/`EXAM_PG`/`EXAM_T`. O tick NÃO para:
   `exam_tick()` roda no topo de `game_step`, a página vira sozinha a cada
