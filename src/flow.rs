@@ -288,7 +288,7 @@ pub(crate) fn shelf_absorb() {
 // o ciclo da ESCOLHA na tela de loadout: arma e armadura giram ENTRE AS
 // PEÇAS DISPONÍVEIS (o próprio do ladrão sempre; o que a estante fornece
 // quando ela fornece); a carga anda 0..teto — a sacola não carrega mais
-// que a estante forneceu (sair pesado é sair barulhento, a régua do PLANO)
+// que a estante forneceu (sair pesado é sair barulhento, a régua do prd-extracao-saqueadores-vida.md)
 pub(crate) fn loadout_cycle(dir: i32) {
     unsafe {
         match LO_SEL {
@@ -667,7 +667,7 @@ pub(crate) fn game_step(mut input: u32) {
         // ---- o ruído que VOCÊ emitiu neste tick ----
         // (após descer/subir: nada — o teleporte não emite passada no andar novo)
         // O JINGLE DAS MOEDAS: cada 2 relíquias na sacola = passo +1 de raio,
-        // teto +2 (a régua do PLANO.md) — você não anda calado carregado,
+        // teto +2 (a régua do prd-extracao-saqueadores-vida.md) — você não anda calado carregado,
         // não importa a cadência. Correr com a sacola é o dobro do convite.
         // A COURAÇA AFOGADA pesa o passo igual (ITENS.md §3): passos +1 de
         // raio, SEMPRE — a única armadura que cobra no ouvido
@@ -683,7 +683,7 @@ pub(crate) fn game_step(mut input: u32) {
                 NOISEL = 1;
             } else {
                 // o passo no CLARO rende r5; na sombra o chão engole o eco
-                // (r3) — a tabela de audição do README/PLANO
+                // (r3) — a tabela de audição do README/prd-extracao-saqueadores-vida.md
                 let step = if tile_at(PX, PY) == T_SHADOW { SHADOW_NOISE } else { WALK_NOISE };
                 noise(PX, PY, step + jingle + coat, false, NPC_MAX);
                 NOISEL = 2;

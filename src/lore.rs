@@ -5,7 +5,7 @@
 //! pega de arma/armadura (1). O runtime não aloca: tabelas `const` de
 //! `&str`/`&[&str]` no segmento de dados, como os pensamentos.
 //!
-//! O exame NÃO pausa o tick (PLANO.md fase 6): `exam_tick()` roda no topo
+//! O exame NÃO pausa o tick (prd-extracao-saqueadores-vida.md fase 6): `exam_tick()` roda no topo
 //! de `game_step` e o `render()` dá prioridade à página sobre o anúncio de
 //! andar e a voz da cabeça. O mundo continua — e no fundo da Bocarra ler é
 //! o gênero puro.
