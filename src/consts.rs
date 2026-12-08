@@ -415,6 +415,9 @@ pub const ST_DEAD: u8 = 2;
 pub const ST_WIN: u8 = 3;
 pub const ST_CONTROLS: u8 = 4; // tela de controles (menu inicial)
 pub const ST_SELECT: u8 = 5;   // tela de ESCOLHA DE ANDAR (o konami, nas controles)
+pub const ST_DEBUG: u8 = 9;    // o MODO DEBUG do konami (ST_SELECT -> D): arma,
+                               // armadura, reliquias, fragmento e coroa livres
+                               // para a run — sem passar pela estante
 
 // estados da IA do basilisco
 pub const B_PATROL: u8 = 0;

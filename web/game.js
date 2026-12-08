@@ -1206,10 +1206,11 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
-  // telas de menu (titulo 0, controles 4, escolha 5, loadout 7 e o CODICE
-  // 8): as teclas vao direto pro WASM — nas CONTROLES, o próprio RT rastreia
-  // o KONAMI (B/A são bits de menu); no loadout, o A muda a escolha junto
-  if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5 || stats[0] === 7 || stats[0] === 8) {
+  // telas de menu (titulo 0, controles 4, escolha 5, loadout 7, CODICE 8 e o
+  // MODO DEBUG 9): as teclas vao direto pro WASM — nas CONTROLES, o próprio RT
+  // rastreia o KONAMI (B/A são bits de menu); no loadout/debug, o A muda a
+  // escolha junto
+  if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5 || stats[0] === 7 || stats[0] === 8 || stats[0] === 9) {
     if (menuStep(e)) return;
   }
   // morte: ENTER volta ao TÍTULO (fase 2: a run queimou — loadout e sacola

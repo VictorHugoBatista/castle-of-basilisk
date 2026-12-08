@@ -76,6 +76,14 @@ entrada do andar escolhido (as regras valem — descer ao acervo crava o medo
 na entrada), **ESC** volta. Nada na tela anuncia o código: descoberta de quem
 conhece a casa.
 
+Na ESCOLHA DE ANDAR, **D** abre o **MODO DEBUG**: escolha o andar, a arma
+(mãos, estilete, pá, foice, sabre, clava), a armadura (roupas, manto, túnica,
+couraça), a sacola por tipo (moeda, insígnia, cunha, osso, até 16 no total),
+o Fragmento e a Coroa. **W/S** anda pelos campos, **A/D** muda, **ENTER**
+começa a run e **ESC** volta à lista. A composição entra direto na mão: o modo
+não lê a estante e o desfecho (vitória ou extração) também não absorve nada
+nela — validar uma combinação não altera o `localStorage` do jogador.
+
 ## como jogar (e sobreviver)
 
 - **`B` = a cabeça do basilisco.** Se ele *puder ver você* a até 4–6 tiles (linha de
@@ -455,8 +463,15 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   alternam o esquema de teclas) e o final abre a **ESCOLHA DE ANDAR**; o
   **A solto** fora do código segue alternando o esquema (WASD), como
   sempre. "Iniciar" publica `STATS[13]=1` e o JS abre o loadout
-  (`pfb_loadout_open`). **Na MORTE**, o mesmo bit 16 de confirmar
-  devolve o ENTER ao **TÍTULO** (a run queimou — não reinicia)
+  (`pfb_loadout_open`). Na ESCOLHA DE ANDAR (5), **D/→** abre o **MODO
+  DEBUG** (9): W/S escolhe o campo, A/D muda, ENTER começa a run e ESC
+  volta. **Na MORTE**, o mesmo bit 16 de confirmar devolve o ENTER ao
+  **TÍTULO** (a run queimou — não reinicia)
+- `pfb_debug_start(wpn, arm, rels, depth, flags, seed)` — o MODO DEBUG por
+  ABI, para as validações headless: arma 0..5, armadura 0..3, `rels` com
+  quatro contadores de 5 bits (moeda · insígnia · cunha · osso; a soma
+  respeita 16), `flags` bit0 fragmento · bit1 coroa, andar 1..8. A run
+  nasce com a flag de debug: a estante não é lida nem absorvida
 - `pfb_grid_ptr()` / `pfb_stats_ptr()` — ponteiros para o grid (2 bytes por
   célula: `[char][attr]`) e para o bloco de status (48 bytes)
 - `pfb_max_n()` — tamanho máximo do grid (88×48, Bocarra): o JS dimensiona as views
@@ -469,9 +484,10 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
 - `pfb_state()` — 0 título, 1 jogando, 2 morto, 3 vitória, 4 controles,
   5 escolha de andar (o konami), 6 extração parcial (o portão do térreo
   com saque; a vitória continua só a coroa), 7 loadout (a estante),
-  8 códice (a memória do que foi lido)
+  8 códice (a memória do que foi lido), 9 modo debug (a mesa livre do
+  konami)
 - `pfb_debug_*` — ferramentas dos testes (place/bas_place/map/**dmap**/probe/body_ptr/
-  ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/**dummy**/fear/fear_ptr/floor)
+  ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/**dummy**/**start**/fear/fear_ptr/floor)
 
 O WASM nunca aloca: as views JS são criadas uma vez e ficam válidas.
 
@@ -529,7 +545,11 @@ Valida: morte por olhar (com CONE de visão dela, em terra clara), morte por toq
 IA investigando ruído, **o CORREDOR ESCONDIDO — entrada sem testemunha apaga o
 olhar dele lá dentro (CORR 1) e a entrada vista mata no próprio tick (CORR 2)**,
 **o KONAMI abrindo a ESCOLHA DE ANDAR (o cursor, o salto, o cravo do
-medo ao pousar no 8 e o ESC de volta)**, **o rastro de escamas existindo** (via `pfb_debug_body_ptr`) e **o corpo
+medo ao pousar no 8 e o ESC de volta)**, **o MODO DEBUG do konami — as 24
+combinações de arma × armadura, as relíquias por tipo (16 de um só, a mistura
+que enche a sacola e o teto clampado), as quatro combinações de
+fragmento/coroa, os 8 andares e a estante intacta no desfecho**,
+**o rastro de escamas existindo** (via `pfb_debug_body_ptr`) e **o corpo
 ficando visível em tela em algum momento**, **o MEDO subindo com exposição e
 caindo LONGE dela, a CICATRIZ do pico (nunca cai de metade), o PAVOR AMBIENTE
 rastejando sozinho, o FREIO DO LIMIAR (perto do 100 a subida cansa e susto

@@ -217,10 +217,23 @@ pub extern "C" fn pfb_menu(input: u32) {
             render();
         } else if STATE == ST_SELECT {
             // escolha de andar: cursor 0..7 (o 8 dá a volta ao 1);
-            // CONFIRMAR salta direto para o andar; ESC volta às CONTROLES
+            // CONFIRMAR salta direto para o andar; ESC volta às CONTROLES.
+            // D/→ abre o MODO DEBUG (estado 9), já com o andar do cursor.
             match input {
                 IN_UP => { KONSEL = (KONSEL + 7) % 8; render(); }
                 IN_DOWN => { KONSEL = (KONSEL + 1) % 8; render(); }
+                IN_RIGHT => {
+                    // a composição começa no padrão do ladrão; o andar é o
+                    // que o cursor da lista já apontava (KONSEL)
+                    DBG_SEL = 0;
+                    DBG_WPN = W_STILETTO;
+                    DBG_ARM = AR_THIEF;
+                    DBG_BAG = [0; 4];
+                    DBG_SHARD = false;
+                    DBG_CROWN = false;
+                    STATE = ST_DEBUG;
+                    render();
+                }
                 IN_CONFIRM => {
                     // o salto do segredo é uma RUN NOVA: o prologue zera a
                     // sacola/HP/estados da run morta (a morte queima — não
@@ -234,6 +247,20 @@ pub extern "C" fn pfb_menu(input: u32) {
                     jump_floor(depth);
                 }
                 IN_MENU_BACK => { STATE = ST_CONTROLS; render(); }
+                _ => {}
+            }
+        } else if STATE == ST_DEBUG {
+            // MODO DEBUG: W/S escolhe o campo, A/D muda; ENTER começa a run
+            // com a composição livre (sem a estante); ESC volta à lista
+            match input {
+                IN_UP => { if DBG_SEL > 0 { DBG_SEL -= 1; } render(); }
+                IN_DOWN => { if DBG_SEL < 8 { DBG_SEL += 1; } render(); }
+                IN_LEFT | IN_MENU_A => { debug_cycle(-1); render(); }
+                IN_RIGHT => { debug_cycle(1); render(); }
+                IN_CONFIRM => {
+                    debug_start(DBG_WPN, DBG_ARM, DBG_BAG, DBG_SHARD, DBG_CROWN, KONSEL + 1, R32 | 1);
+                }
+                IN_MENU_BACK => { STATE = ST_SELECT; render(); }
                 _ => {}
             }
         } else if STATE == ST_LOADOUT {
@@ -386,6 +413,32 @@ pub extern "C" fn pfb_debug_give_shard() {
         HEART_T = 0; // o pulso nasce na mão: bate já
         sync_stats();
     }
+}
+
+/// [DEBUG] o MODO DEBUG do konami: começa a run com a composição livre.
+/// `wpn` 0..5 e `arm` 0..3 (clamp); `rels` guarda quatro contadores de 5
+/// bits — bits 0..4 moeda · 5..9 insignia · 10..14 cunha · 15..19 osso
+/// (cada um 0..16; a soma respeita BAG_TOTAL, preenchendo na ordem dos
+/// tipos); `flags` bit0 fragmento · bit1 coroa; `depth` 1..8 (clamp);
+/// `seed` 0 vira 1. A run nasce com DBG_RUN: a estante não é lida nem
+/// absorvida no desfecho.
+#[no_mangle]
+pub extern "C" fn pfb_debug_start(wpn: u32, arm: u32, rels: u32, depth: u32, flags: u32, seed: u32) {
+    let bags = [
+        (rels & 0x1F) as u8,
+        ((rels >> 5) & 0x1F) as u8,
+        ((rels >> 10) & 0x1F) as u8,
+        ((rels >> 15) & 0x1F) as u8,
+    ];
+    debug_start(
+        wpn.min(5) as u8,
+        arm.min(3) as u8,
+        bags,
+        flags & 1 != 0,
+        flags & 2 != 0,
+        depth.min(FLOORS as u32) as u8,
+        seed,
+    );
 }
 
 /// [DEBUG] enche a sacola direto (clamp no TETO FÍSICO, BAG_TOTAL) — os

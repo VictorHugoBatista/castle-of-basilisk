@@ -176,6 +176,103 @@ const konami = scenario('konami na RT: o codigo abre, o A solto alterna, salta e
   return stats[0] === 1 && stats[2] === 8 && stats[18] === 100;
 });
 
+// ---------- 1d. o MODO DEBUG: o konami -> D abre a mesa livre ----------
+// (armas e armaduras INDEPENDENTES da estante: o ciclo anda nos intervalos
+// completos; as relíquias viram contadores por tipo e a run nasce com a
+// composição escolhida — sem ESPECIALIDADE de loadout nenhuma)
+const debugModo = scenario('modo debug: o konami -> D escolhe arma, armadura, reliquias e fragmento', () => {
+  w.pfb_init();
+  ensureViews();
+  w.pfb_menu(km.down); w.pfb_menu(km.ok); // CONTROLES
+  for (const b of [km.up, km.up, km.down, km.down, km.left, km.right, km.left, km.right, km.b, km.a]) {
+    w.pfb_menu(b);
+  }
+  if (stats[0] !== 5) return false; // a ESCOLHA DE ANDAR
+  w.pfb_menu(km.right);              // D/→ abre o MODO DEBUG
+  if (stats[0] !== 9) return false;
+  w.pfb_menu(km.back);               // ESC volta à lista
+  if (stats[0] !== 5) return false;
+  w.pfb_menu(km.right);              // reabre, com o andar do cursor (1)
+  if (stats[0] !== 9) return false;
+
+  // ANDAR 1 -> 3; ARMA estilete -> clava (5); PELE roupas -> couraça (3)
+  w.pfb_menu(km.right); w.pfb_menu(km.right);
+  w.pfb_menu(km.down);
+  for (let k = 0; k < 4; k++) w.pfb_menu(km.right);
+  w.pfb_menu(km.down);
+  for (let k = 0; k < 3; k++) w.pfb_menu(km.right);
+
+  // MOEDA 2 · INSIGNIA 1 · CUNHA 3 · OSSO 1 = 7 relíquias, origens 1/2/4/6
+  w.pfb_menu(km.down); w.pfb_menu(km.right); w.pfb_menu(km.right);
+  w.pfb_menu(km.down); w.pfb_menu(km.right);
+  w.pfb_menu(km.down);
+  for (let k = 0; k < 3; k++) w.pfb_menu(km.right);
+  w.pfb_menu(km.down); w.pfb_menu(km.right);
+  // FRAGMENTO SIM (a coroa fica no NAO: o pulso é dela)
+  w.pfb_menu(km.down); w.pfb_menu(km.right);
+  w.pfb_menu(km.ok);
+
+  ensureViews();
+  if (stats[0] !== 1 || stats[2] !== 3) return false;
+  if (stats[25] !== 5 || stats[26] !== 3 || stats[22] !== 7) return false;
+  if (stats[8] !== 0 || stats[20] !== 1) return false; // coroa não, fragmento sim
+  const origins = Array.from(stats.slice(30, 37)).join(',');
+  return origins === '1,1,2,4,4,4,6';
+});
+
+// a MATRIZ: todas as 24 combinações de arma × armadura, os extremos da
+// sacola (16 de um tipo, a mistura que enche 16, o teto clampado), as quatro
+// combinações de fragmento/coroa e os 8 andares
+const debugMatriz = scenario('modo debug: 24 arma x armadura + reliquias/flags/andares', () => {
+  let seed = 9000;
+  for (let wpn = 0; wpn <= 5; wpn++) {
+    for (let arm = 0; arm <= 3; arm++) {
+      w.pfb_debug_start(wpn, arm, 0, 1, 0, seed++);
+      ensureViews();
+      if (stats[0] !== 1 || stats[25] !== wpn || stats[26] !== arm) return false;
+    }
+  }
+  // 16 de um único tipo (as quatro origens) e a mistura 4+4+4+4
+  const solo = [
+    [16, 0, 0, 0, 1],
+    [0, 16, 0, 0, 2],
+    [0, 0, 16, 0, 4],
+    [0, 0, 0, 16, 6],
+  ];
+  for (const [m, i, c, o, first] of solo) {
+    const rels = m | (i << 5) | (c << 10) | (o << 15);
+    w.pfb_debug_start(1, 0, rels, 1, 0, seed++);
+    ensureViews();
+    if (stats[22] !== 16) return false;
+    for (let k = 0; k < 16; k++) if (stats[30 + k] !== first) return false;
+  }
+  w.pfb_debug_start(1, 0, 4 | (4 << 5) | (4 << 10) | (4 << 15), 1, 0, seed++);
+  ensureViews();
+  if (stats[22] !== 16) return false;
+  const mix = Array.from(stats.slice(30, 46));
+  for (const [floor, n] of [[1, 4], [2, 4], [4, 4], [6, 4]]) {
+    if (mix.filter((f) => f === floor).length !== n) return false;
+  }
+  // o teto manda: 16 moedas + 16 insígnias pedidas enchem só as moedas
+  w.pfb_debug_start(1, 0, 16 | (16 << 5), 1, 0, seed++);
+  ensureViews();
+  if (stats[22] !== 16) return false;
+  for (let k = 0; k < 16; k++) if (stats[30 + k] !== 1) return false;
+  // fragmento/coroa independentes (o pulso é o OU dos dois)
+  for (const [flags, crown, pulse] of [[1, 0, 1], [2, 1, 1], [3, 1, 1], [0, 0, 0]]) {
+    w.pfb_debug_start(1, 0, 0, 1, flags, seed++);
+    ensureViews();
+    if (stats[8] !== crown || stats[20] !== pulse) return false;
+  }
+  // o andar escolhido é O andar que nasce (1..8)
+  for (let d = 1; d <= 8; d++) {
+    w.pfb_debug_start(0, 0, 0, d, 0, seed++);
+    ensureViews();
+    if (stats[0] !== 1 || stats[2] !== d) return false;
+  }
+  return true;
+});
+
 // ---------- 2. cenários de morte/alerta ----------
 function findCell(pred) {
   for (let y = 1; y < Hd - 1; y++)
@@ -3915,6 +4012,30 @@ const vitoriaEstante = scenario('fase 5: a vitória também devolve o loadout e 
   return (s[0] & (1 << 4)) !== 0 && (s[4] & (1 << 1)) !== 0 && s[8] === 2;
 });
 
+// 5d-b. a run do MODO DEBUG não LÊ nem ABSORVE a estante: a composição
+// livre (clava, couraça, relíquias e coroa) não pode virar troféu no
+// localStorage do jogador — o desfecho do debug é isolado
+const debugEstante = scenario('modo debug: a composicao livre nao le nem absorve a estante', () => {
+  w.pfb_init();
+  ensureViews();
+  w.pfb_shelf_set(1 << 4, 1 << 1, 1); // sabre + manto + 1 relíquia do andar 1
+  const before = Array.from(shv());
+  // clava + couraça + 1 moeda + 1 insígnia + coroa: se absorvesse, mudaria
+  w.pfb_debug_start(5, 3, 1 | (1 << 5), 1, 2, 424242);
+  ensureViews();
+  if (stats[0] !== 1 || stats[25] !== 5 || stats[26] !== 3) return false;
+  if (stats[22] !== 2 || stats[8] !== 1) return false;
+  const gate = findTile(0x3C); // '<' do térreo
+  const gn = gate >= 0 ? walkNeighbor(gate) : null;
+  if (!gn) return false;
+  keepAwayFrom(gate);
+  place(gn.x, gn.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate)); pump();
+  if (stats[0] !== 3) return false; // ST_WIN
+  const after = Array.from(shv());
+  return before.every((v, i) => after[i] === v);
+});
+
 // 5e. o salto do KONAMI é uma RUN NOVA: a sacola da run anterior não
 // atravessa e a estante fica (ela é entre runs)
 const konamiNovo = scenario('fase 5: o salto do konami zera a run e preserva a estante', () => {
@@ -4237,6 +4358,6 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

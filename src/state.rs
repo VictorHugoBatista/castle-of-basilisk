@@ -180,6 +180,18 @@ pub(crate) static mut START_REQ: u8 = 0; // menu pediu "Iniciar": o JS semeia o 
 pub(crate) static mut KONAMI_I: usize = 0; // progresso do código (0..10; 0 = novo)
 pub(crate) static mut KONSEL: u8 = 0; // cursor da tela de escolha (0..7 = andar 1..8)
 
+// ---- MODO DEBUG (ST_SELECT -> D; PLANO.md): a composição da run nasce
+// livre, sem a estante e sem o filtro do loadout. O andar continua em KONSEL.
+// DBG_RUN marca a run como debug: a estante NÃO absorve o desfecho (validar
+// uma composição não pode presentear/queimar o localStorage do jogador).
+pub(crate) static mut DBG_SEL: u8 = 0;       // cursor 0..8 (andar/arma/pele/4 relíquias/flags)
+pub(crate) static mut DBG_WPN: u8 = W_STILETTO;
+pub(crate) static mut DBG_ARM: u8 = AR_THIEF;
+pub(crate) static mut DBG_BAG: [u8; 4] = [0; 4]; // moeda, insignia, cunha, osso
+pub(crate) static mut DBG_SHARD: bool = false;
+pub(crate) static mut DBG_CROWN: bool = false;
+pub(crate) static mut DBG_RUN: bool = false;
+
 pub(crate) static mut SEEDS: [u32; FLOORS] = [0; FLOORS];
 pub(crate) static mut MAP: [u8; N_MAX] = [0; N_MAX];
 pub(crate) static mut SEEN: [u8; N_MAX * FLOORS] = [0; N_MAX * FLOORS];
