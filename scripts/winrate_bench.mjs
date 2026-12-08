@@ -15,10 +15,12 @@
 //   node scripts/winrate_bench.mjs 400 wpn=0,1,2,3,4,5 arm=0
 //
 // Seed: só ímpares. pfb_debug_start faz reset_run_state(seed|1) — par e
-// ímpar colapsam no mesmo jogo. A lista seed0 + g*7918 (passo par, seed0
-// ímpar) garante ímpares distintos e a mesma lista em toda célula, então a
+// ímpar colapsam no mesmo jogo. A lista (seed0|1) + g*7918 (passo par)
+// garante ímpares distintos e a mesma lista em toda célula, então a
 // comparação entre loadouts é PAREADA (mesmo mapa por seed) e sai com o
-// McNemar da célula contra a primeira do processo.
+// McNemar da célula contra a primeira do processo. Eixo desconhecido ou
+// valor não numérico aborta: medir a célula errada em silêncio é o pior
+// desfecho possível para uma bancada.
 
 import { readFileSync } from 'node:fs';
 
@@ -32,7 +34,9 @@ let N = 40;
 for (const a of process.argv.slice(2)) {
   const m = /^([a-z0-9]+)=(.*)$/.exec(a);
   if (!m) { N = Number(a) || N; continue; }
-  if (m[1] in AXES) AXES[m[1]] = m[2].split(',').map(Number);
+  if (!(m[1] in AXES)) throw new Error(`eixo desconhecido: ${m[1]} (válidos: ${Object.keys(AXES).join(', ')})`);
+  AXES[m[1]] = m[2].split(',').map(Number);
+  if (AXES[m[1]].some((v) => !Number.isFinite(v))) throw new Error(`valor não numérico em ${a}`);
 }
 const cells = [];
 const walk = (i, keys, acc) => {
@@ -137,7 +141,7 @@ function dodge() {
   return null;
 }
 
-const SEED = (g, c) => c.seed0 + g * 7918; // ímpar sempre: o |1 interno não colapsa par
+const SEED = (g, c) => (c.seed0 | 1) + g * 7918; // ímpar sempre: o |1 interno não colapsa par
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 
 console.log('# wpn arm bag shard crown depth fight cap seed0 | win ext dead stall noRota | crown back1 minD_med | steps_med maxD_med | bag_med dirtyGames | deaths | noRota | ms');
@@ -198,10 +202,13 @@ for (const c of cells) {
           if (rIdx >= route.length) { why = 'fimRota:d' + stats[2] + ':t' + String.fromCharCode(map[target] || 63); break; }
           const nxt = route[rIdx];
           if (c.fight && npcAt(nxt % W, (nxt / W) | 0)) {
-            // NPC no próximo tile: com o aço pronto (ATK_CD 0) golpeia de
-            // frente; no cooldown, o passo que encara vira o olhar (o corpo
-            // bloqueia o tile e a arma de cooldown 1 ganha o seu turno)
-            w.pfb_step(stats[27] > 0 ? dirTo(pos, nxt) : 128);
+            // NPC no próximo tile: com o aço pronto (ATK_CD 0), direção +
+            // 128 no mesmo tick — o motor vira o olhar (PD) antes do golpe,
+            // então ele sai de frente mesmo após uma curva ou um dodge; no
+            // cooldown, o passo que encara mantém a mira (e a foice de
+            // cooldown 1 golpeia no tick seguinte)
+            const dir = dirTo(pos, nxt);
+            w.pfb_step(stats[27] > 0 ? dir : (128 | dir));
             afterTick();
             continue;
           }
@@ -211,7 +218,7 @@ for (const c of cells) {
           const stepDanger = (stepP & 2) !== 0 && (stepP >> 2) <= 8;
           if ((hunted && basDist <= 9) || stepDanger) {
             const dg = dodge();
-            if (dg === null) { afterTick(); continue; } // sem saída: espera um tick
+            if (dg === null) { w.pfb_step(0); afterTick(); continue; } // sem saída: espera um tick de verdade (o mundo ticka e ela se move)
             w.pfb_step(dirBit(dg));
           } else w.pfb_step(dirTo(pos, nxt));
         }
