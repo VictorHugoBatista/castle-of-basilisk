@@ -204,6 +204,7 @@ const debugModo = scenario('modo debug: o konami -> D escolhe arma, armadura, re
   w.pfb_menu(km.left); w.pfb_menu(km.left); // estilete 1 -> mãos 0 -> clava 5
   w.pfb_menu(km.down);
   w.pfb_menu(km.left);               // roupas 0 -> couraça 3
+  w.pfb_menu(km.a); w.pfb_menu(km.right); // o A tambem decrementa (3 -> 2 -> 3)
 
   // MOEDA 2 · INSIGNIA 1 · CUNHA 3 · OSSO 1 = 7 relíquias, origens 1/2/4/6
   w.pfb_menu(km.down); w.pfb_menu(km.right); w.pfb_menu(km.right);
@@ -235,6 +236,13 @@ const debugMatriz = scenario('modo debug: 24 arma x armadura + reliquias/flags/a
       if (stats[0] !== 1 || stats[25] !== wpn || stats[26] !== arm) return false;
     }
   }
+  // os clamps do ABI: arma/armadura acima da faixa e andar 0/9 não estouram
+  w.pfb_debug_start(9, 9, 0, 0, 0, seed++);
+  ensureViews();
+  if (stats[0] !== 1 || stats[2] !== 1 || stats[25] !== 5 || stats[26] !== 3) return false;
+  w.pfb_debug_start(0, 0, 0, 9, 0, seed++);
+  ensureViews();
+  if (stats[0] !== 1 || stats[2] !== 8) return false;
   // 16 de um único tipo (as quatro origens) e a mistura 4+4+4+4
   const solo = [
     [16, 0, 0, 0, 1],
@@ -273,6 +281,12 @@ const debugMatriz = scenario('modo debug: 24 arma x armadura + reliquias/flags/a
     ensureViews();
     if (stats[0] !== 1 || stats[2] !== d) return false;
   }
+  // o Fragmento na mão suprime o achado natural: o andar 4 sempre teria um
+  w.pfb_debug_start(1, 0, 0, 1, 1, seed++);
+  ensureViews();
+  w.pfb_debug_floor(4);
+  ensureViews();
+  for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0xA4) return false;
   return true;
 });
 

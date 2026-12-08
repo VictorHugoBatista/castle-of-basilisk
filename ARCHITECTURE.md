@@ -1276,14 +1276,17 @@ Ultima atualizacao: 2026-11-23
   ESC volta às CONTROLES. A abertura SÓ nas CONTROLES (fora, o rastro não
   anda — e os passos errados resetam no próprio lugar).
 - **MODO DEBUG (ST_DEBUG, estado 9)**: na ESCOLHA DE ANDAR, `D/→` abre a
-  mesa livre do konami. Nove campos: andar (`KONSEL`, 1..8), arma (0..5),
-  armadura (0..3), quatro contadores de relíquia por tipo (moeda, insígnia,
-  cunha, osso; soma ≤ `BAG_TOTAL`=16) e os flags Fragmento/Coroa. Arma e
-  armadura giram nos intervalos COMPLETOS — esta tela não usa
-  `loadout_cycle` nem as máscaras da estante; qualquer arma combina com
-  qualquer armadura, inclusive mãos (0) e roupas de ladrão (0). As relíquias
-  ganham a origem do primeiro andar do tipo (`rel_kind`): moeda 1 · insígnia
-  2 · cunha 4 · osso 6. O `ENTER` chama `debug_start`, que faz o reset da
+  mesa livre do konami. Nove campos: andar (`KONSEL` 0..7, exibido como
+  1..8), arma (0..5), armadura (0..3), quatro contadores de relíquia por
+  tipo (moeda, insígnia, cunha, osso; soma ≤ `BAG_TOTAL`=16) e os flags
+  Fragmento/Coroa. Arma e armadura giram nos intervalos COMPLETOS — esta
+  tela não usa `loadout_cycle` nem as máscaras da estante; qualquer arma
+  combina com qualquer armadura, inclusive mãos (0) e roupas de ladrão (0).
+  As relíquias ganham a origem do primeiro andar do tipo (`rel_kind`): moeda
+  1 · insígnia 2 · cunha 4 · osso 6. O Fragmento na mão suprime o `¤`
+  natural do gerador; a Coroa na mão NÃO remove o `§` do andar 8 — ele é o
+  tile exigido do fim do mapa (pegar de novo só reafirma a flag). O `ENTER`
+  chama `debug_start`, que faz o reset da
   run, injeta `WPN`/`ARM`/`BAG`/`BAG_O`/`SHARD`/`CROWN` direto e salta por
   `jump_floor`. A flag `DBG_RUN` marca a run: `shelf_absorb` não absorve o
   desfecho (vitória/extração) e o modo não lê a estante — validar uma

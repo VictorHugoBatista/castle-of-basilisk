@@ -1054,6 +1054,10 @@ const SHARD_MIN_ROUTE: i32 = 10;
 
 pub(crate) fn spawn_shard(depth: u8, seed: u32) {
     if depth > 4 { return; }
+    // o MODO DEBUG que já nasceu com o Fragmento na mão não deixa o gerador
+    // brotar o natural: o achado é UM, e a mesa já o entregou (sem isso o
+    // andar 4 — que sempre tem um — repetiria o item dentro da mesma run)
+    if unsafe { DBG_RUN && SHARD } { return; }
     unsafe {
         if SHARD_FLOOR != 0 && SHARD_FLOOR != depth { return; } // o achado é UM por run: já brotou
         // em outro andar (visto ou não, pego ou não) — nenhum outro mais.

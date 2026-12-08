@@ -375,6 +375,9 @@ pub(crate) fn debug_start(wpn: u8, arm: u8, bags: [u8; 4], shard: bool, crown: b
         BAG_O = origins;
         SHARD = shard;
         CROWN = crown;
+        // a Coroa na mão não remove o '§' do andar 8: ele é o tile exigido
+        // do fim do mapa (o gerador precisa de um destino). Pegar o § de
+        // novo só reafirma a flag — não duplica item nenhum.
         if SHARD { push_event(EV_SHARD); }
         if CROWN { push_event(EV_CROWN); }
         if SHARD || CROWN { PING_T = 0; } // o material chia na mão: o ping sai já
