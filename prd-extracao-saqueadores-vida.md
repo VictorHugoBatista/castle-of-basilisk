@@ -67,7 +67,8 @@
 **Objetivo**: entrar e sair vivo vale alguma coisa, mesmo sem a coroa —
 a fuga parcial vira desfecho.
 
-- O portão `<` do térreo aceita sair com **qualquer saque**: estado novo
+- O portão `<` do térreo aceita sair com **qualquer saque** (e, desde a
+  revisão da fase 6, com a **rara lida na run**): estado novo
   de extração (a vitória continua sendo só a coroa — `src/flow.rs`,
   condição atual em `pfb_state()`).
 - `MAX_DEPTH` alcançado na run: `static mut` + campo em STATS — hoje só

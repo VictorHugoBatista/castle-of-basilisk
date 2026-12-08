@@ -489,9 +489,9 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   confirma com o ack
 - `pfb_state()` — 0 título, 1 jogando, 2 morto, 3 vitória, 4 controles,
   5 escolha de andar (o konami), 6 extração parcial (o portão do térreo
-  com saque; a vitória continua só a coroa), 7 loadout (a estante),
-  8 códice (a memória do que foi lido), 9 modo debug (a mesa livre do
-  konami)
+  com saque ou rara lida na run; a vitória continua só a coroa), 7 loadout
+  (a estante), 8 códice (a memória do que foi lido), 9 modo debug (a mesa
+  livre do konami)
 - `pfb_debug_*` — ferramentas dos testes (place/bas_place/map/**dmap**/probe/body_ptr/
   ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/**dummy**/**start**/fear/fear_ptr/floor)
 
