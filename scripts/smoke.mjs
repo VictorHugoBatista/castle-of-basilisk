@@ -4399,23 +4399,23 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
   if (stats[0] !== 8 || !gridText().includes('nada lido ainda')) return false;
   w.pfb_menu(64);
   if (stats[0] !== 0) return false;
-  // lê o sino sem badalo (id 7, 3 páginas) em jogo
+  // lê a insígnia do capitão (id 5, 4 páginas) em jogo — o teto do render
   w.pfb_new_game(777);
   ensureViews();
   w.pfb_debug_codex_clear();
   keepAwayFrom(stats[3] + stats[4] * Wd);
-  w.pfb_debug_lore(7);
+  w.pfb_debug_lore(5);
   for (let k = 0; k < 130; k++) {
     keepAwayFrom(stats[3] + stats[4] * Wd);
     w.pfb_step(0); pump();
     if (stats[46] === 0) break;
   }
   const mask = w.pfb_codex_get() >>> 0;
-  if (((mask >>> 7) & 1) !== 1) return false;
+  if (((mask >>> 5) & 1) !== 1) return false;
   // run nova (sem reload): o códice fica
   w.pfb_new_game(888);
   ensureViews();
-  if (((w.pfb_codex_get() >>> 7) & 1) !== 1) return false;
+  if (((w.pfb_codex_get() >>> 5) & 1) !== 1) return false;
   // reload simulado: o RT perde os statics, o JS reinjeta o localStorage
   // na ordem real do boot (pfb_init -> loadCodice/pfb_codex_set)
   w.pfb_codex_set(0);
@@ -4425,9 +4425,9 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
   w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
   if (stats[0] !== 8) return false;
   const g = gridText();
-  return g.includes('SINO SEM BADALO')
-    && g.includes('o sino de procissao nao tem badalo')
-    && g.includes('escutar o nada')
+  return g.includes('INSIGNIA DO CAPITAO')
+    && g.includes('largou a insignia no degrau')
+    && g.includes('fecha-la ate o fim')
     && g.includes('lidos:');
 });
 
