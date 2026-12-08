@@ -142,9 +142,9 @@ w.pfb_init();
 // da sacola (cada tipo de moeda tem contador próprio no HUD, por tema de
 // origem), [46] id do exame (0 = nenhum), [47] página do exame. O WASM
 // publica o bloco; os [0..21] seguem idênticos ao contrato antigo (mudança
-// ADITIVA — janela [22..23] da extração, PLANO.md fase 1; [24..27] da vida
-// e do golpe, PLANO.md fase 2; [28..29] da casa habitada, PLANO.md fase 3;
-// [30..45] da estante, PLANO.md fase 5; [46..47] do exame, PLANO.md fase 6).
+// ADITIVA — janela [22..23] da extração, prd-extracao-saqueadores-vida.md fase 1; [24..27] da vida
+// e do golpe, prd-extracao-saqueadores-vida.md fase 2; [28..29] da casa habitada, prd-extracao-saqueadores-vida.md fase 3;
+// [30..45] da estante, prd-extracao-saqueadores-vida.md fase 5; [46..47] do exame, prd-extracao-saqueadores-vida.md fase 6).
 const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 48);
 const N_MAX = w.pfb_max_n();
 const grid = new Uint8Array(w.memory.buffer, w.pfb_grid_ptr(), N_MAX * 2);

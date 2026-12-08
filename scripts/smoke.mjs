@@ -1113,7 +1113,7 @@ function bfsRoute(target, avoid, strict, ignoreNpc) {
         let custo = 1;
         if (guardaAt(nx, ny)) custo += 200; // a guarda acampada: o plano desvia; cruzar só sem alternativa
         if (avoid) {
-          // a guarda (e qualquer grupo NA CAÇA do bot) é parede no PLANO:
+          // a guarda (e qualquer grupo NA CAÇA do bot) é parede no prd-extracao-saqueadores-vida.md:
           // bumpar guarda é o aço dela na cara (3 toques = morte). O plano
           // desvia; sem caminho, a espera é honesta — a caça deles anda
           if (npcV) for (let i = 0; i < 16; i++) {
@@ -2383,7 +2383,7 @@ const pingCoroa = scenario('fase 7: a coroa pinga no dobro, re-acende a caçada 
 });
 
 // ---------- 3f. o loop de extração: o saque, a sacola, o jingle e o portão ----------
-// (PLANO.md fase 1: entrar e sair vivo vale alguma coisa — o desfecho do
+// (prd-extracao-saqueadores-vida.md fase 1: entrar e sair vivo vale alguma coisa — o desfecho do
 // ladrão sem coroa. A vitória continua sendo SÓ a coroa.)
 
 // coleira da besta: ela presa no tile mais DISTANTE de um ponto — os
@@ -2731,7 +2731,7 @@ const attackMiss = (() => {
 })();
 
 // O PASSO na sombra é r3 (o claro é r5) — a tabela de audição do README e
-// do PLANO. A MESMA distância de rota (4) que o passo no claro entrega a ela
+// do prd-extracao-saqueadores-vida.md. A MESMA distância de rota (4) que o passo no claro entrega a ela
 // não é alcançada pelo passo no escuro: o chão engole o eco.
 const passoNaSombra = (() => {
   w.pfb_new_game(777);
@@ -3458,7 +3458,7 @@ const primeiraVista = scenario('primeira vista: a voz da cabeça observa o grupo
   return viu;
 });
 
-// ---------- 6. fase 4: o ecossistema dela (PLANO.md; canon SAQUEADORES §3) ----------
+// ---------- 6. fase 4: o ecossistema dela (prd-extracao-saqueadores-vida.md; canon SAQUEADORES §3) ----------
 
 // espelho da mente dela (12 u32): [9]=HB o dono da caça, [10]=HI, [11]=NH_T
 const aiv = () => new DataView(w.memory.buffer, w.pfb_debug_ai(), 48);
@@ -3629,7 +3629,7 @@ const assentamento = scenario('fase 4: a procissao ajoelha e morre em silencio (
   return oferenda >= 1;
 });
 
-// 6c. A HISTERESE DO DONO DO RUÍDO (a régua do PLANO: só troca se o novo
+// 6c. A HISTERESE DO DONO DO RUÍDO (a régua do prd-extracao-saqueadores-vida.md: só troca se o novo
 // ruído for claramente maior — +3): a caça funda no sabre da guarda (r10) e
 // o GRITO do beira-rio ferido (r15, o som mais alto do castelo) ROUBA — e o
 // sabre que segue NÃO rouba de volta

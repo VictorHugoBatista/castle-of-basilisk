@@ -16,9 +16,9 @@ pub(crate) static mut GRID: [u8; N_MAX * 2] = [0; N_MAX * 2];
 // [24] HP, [25] arma, [26] armadura, [27] cooldown do golpe, [46] id do
 // exame (0 = nenhum), [47] página do exame.
 // Mudança ADITIVA: os índices [0..21] seguem idênticos; o JS só re-dimensiona
-// a view (a janela [22..23] é o contrato da extração — PLANO.md fase 1; a
-// [24..27] é o da vida e do golpe — PLANO.md fase 2; a [30..45] é o da
-// ESTANTE — PLANO.md fase 5; a [46..47] é a do EXAME — PLANO.md fase 6).
+// a view (a janela [22..23] é o contrato da extração — prd-extracao-saqueadores-vida.md fase 1; a
+// [24..27] é o da vida e do golpe — prd-extracao-saqueadores-vida.md fase 2; a [30..45] é o da
+// ESTANTE — prd-extracao-saqueadores-vida.md fase 5; a [46..47] é a do EXAME — prd-extracao-saqueadores-vida.md fase 6).
 pub(crate) static mut STATS: [u8; 48] = [0; 48];
 pub(crate) static mut AUD: [u32; 16] = [0; 16];
 pub(crate) static mut AUD_H: usize = 0;
@@ -48,7 +48,7 @@ pub(crate) static mut BAG_O: [u8; BAG_TOTAL] = [0; BAG_TOTAL]; // o andar de ORI
                                                // a moeda do térreo e o botão da
                                                // Bocarra não são o mesmo troféu
 
-// ---- fase 5: a ESTANTE (o que sobrevive entre runs; PLANO.md) ----
+// ---- fase 5: a ESTANTE (o que sobrevive entre runs; prd-extracao-saqueadores-vida.md) ----
 // O RT guarda a estante da sessão como bytes puros (zero alocação); o JS
 // publica o que veio do localStorage no boot e espelha de volta ao sair.
 // Layout de SHELF (16 bytes, contrato ABI — mudou layout, muda doc):
@@ -76,7 +76,7 @@ pub(crate) static mut LO_WPN: u8 = W_STILETTO;
 pub(crate) static mut LO_ARM: u8 = AR_THIEF;
 pub(crate) static mut LO_BAG: u8 = 0;
 
-// ---- fase 6: relíquias raras, exame e códice (PLANO.md) ----
+// ---- fase 6: relíquias raras, exame e códice (prd-extracao-saqueadores-vida.md) ----
 // O EXAME é uma sessão de leitura SEM pausar o tick: o mundo (ela, os
 // grupos, o medo) continua enquanto a página está na linha da voz. Não é
 // um STATE novo de propósito — game_step retorna cedo fora de ST_PLAY.
@@ -103,7 +103,7 @@ pub(crate) static mut RARE_TAKEN: u8 = 0; // bit (depth-1) do andar já lido
 // o cursor da tela do CODICE (1..18; 0 = nenhum texto lido)
 pub(crate) static mut CODE_SEL: u8 = 0;
 
-// ---- fase 2: vida e golpe melee (PLANO.md) ----
+// ---- fase 2: vida e golpe melee (prd-extracao-saqueadores-vida.md) ----
 pub(crate) static mut HP: i32 = HP_MAX;     // a vida do ladrão (HP_MAX = cheia): rege só
                                             // o combate entre humanos — ela não lê HP
 pub(crate) static mut ATK_CD: i32 = 0;      // cooldown do golpe (ticks restantes)
@@ -119,7 +119,7 @@ pub(crate) static mut DUMMY_Y: usize = 0;
 pub(crate) static mut DUMMY_HP: i32 = HP_MAX;
 pub(crate) static mut DUMMY_DBG: [usize; 4] = [0; 4]; // espelho [on, x, y, hp] (pfb_debug_dummy_ptr)
 
-// ---- fase 3: os saqueadores (PLANO.md; canon SAQUEADORES.md) ----
+// ---- fase 3: os saqueadores (prd-extracao-saqueadores-vida.md; canon SAQUEADORES.md) ----
 // NPC em byte puro (stride NP_STRIDE): layout documentado no ARCHITECTURE
 // [0]on [1]g [2]x [3]y [4]hp [5]st [6]dir [7]cd [8]tg [9]ti [10]tx [11]ty
 // [12]wpn [13]arm [14]pair [15]ph [16]ft [17]stun [18]pvx [19]pvy
@@ -150,7 +150,7 @@ pub(crate) static mut P_STUN: i32 = 0;
 // SAQUEADORES.md §4; o nome de grupo nenhum é dito, o ofício é)
 pub(crate) static mut SEEN_G: [bool; 4] = [false; 4];
 
-// ---- fase 4: o ecossistema dela (PLANO.md; canon SAQUEADORES.md §3) ----
+// ---- fase 4: o ecossistema dela (prd-extracao-saqueadores-vida.md; canon SAQUEADORES.md §3) ----
 // A caça dela lê o DONO do ruído: o som mais alto do andar, seja quem for
 pub(crate) static mut HB: u8 = 0;    // o dono da caça: 0 = o ladrão (a caça de
                                      // sempre, pelo olho) · 1 = um saqueador
@@ -180,7 +180,7 @@ pub(crate) static mut START_REQ: u8 = 0; // menu pediu "Iniciar": o JS semeia o 
 pub(crate) static mut KONAMI_I: usize = 0; // progresso do código (0..10; 0 = novo)
 pub(crate) static mut KONSEL: u8 = 0; // cursor da tela de escolha (0..7 = andar 1..8)
 
-// ---- MODO DEBUG (ST_SELECT -> D; PLANO.md): a composição da run nasce
+// ---- MODO DEBUG (ST_SELECT -> D; prd-extracao-saqueadores-vida.md): a composição da run nasce
 // livre, sem a estante e sem o filtro do loadout. O andar continua em KONSEL.
 // DBG_RUN marca a run como debug: a estante NÃO absorve o desfecho (validar
 // uma composição não pode presentear/queimar o localStorage do jogador).

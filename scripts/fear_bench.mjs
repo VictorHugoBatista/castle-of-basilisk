@@ -8,7 +8,7 @@ const bytes = readFileSync(new URL('../web/wasm/castle_of_basilisk.wasm', import
 const { instance } = await WebAssembly.instantiate(bytes, {});
 const w = instance.exports;
 const N = Number(process.argv[2] || 40);
-// OS CENÁRIOS (PLANO.md fase 8):
+// OS CENÁRIOS (prd-extracao-saqueadores-vida.md fase 8):
 // normal   — o playthrough da coroa: desce os 8 andares e pega o acervo.
 // extrator — o loop da fase 1: o saque mais próximo do andar, volta pelo '<'
 //            e extrai no portão do térreo (estado 6); o medo medido é o do
@@ -230,7 +230,7 @@ function fearMirror() {
 }
 
 // a mente dela (12 u32): [9]=HB o dono da caça (1 = NPC), [11]=NH_T — a
-// telemetria do ecossistema (PLANO.md fase 4): quanto da caçada dela aponta
+// telemetria do ecossistema (prd-extracao-saqueadores-vida.md fase 4): quanto da caçada dela aponta
 // para a casa e não para o ladrão
 const aiv = new DataView(w.memory.buffer, w.pfb_debug_ai(), 48);
 

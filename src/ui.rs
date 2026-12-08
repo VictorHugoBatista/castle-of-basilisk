@@ -1032,25 +1032,25 @@ pub(crate) fn sync_stats() {
         // esgoto/Bocarra) — espelho de theme() (consts.rs): os limites de
         // andar são decisão do RT; o glue lê, nunca re-deriva
         STATS[21] = theme(DEPTH) - 1;
-        // ---- o loop de extração (janela aditiva [22..23], PLANO.md fase 1) ----
+        // ---- o loop de extração (janela aditiva [22..23], prd-extracao-saqueadores-vida.md fase 1) ----
         STATS[22] = BAG;       // a sacola: relíquias comuns carregadas (0..BAG_TOTAL)
         STATS[23] = MAX_DEPTH; // o andar mais fundo alcançado na run (1..8)
-        // ---- fase 2: vida e golpe (janela aditiva [24..27], PLANO.md) ----
+        // ---- fase 2: vida e golpe (janela aditiva [24..27], prd-extracao-saqueadores-vida.md) ----
         STATS[24] = HP.clamp(0, HP_MAX) as u8; // a vida do ladrão (3 = cheia)
         STATS[25] = WPN;                       // arma na mão (0 mãos, 1 estilete — ITENS.md §2)
         STATS[26] = ARM;                       // armadura vestida (0 roupas de ladrão — ITENS.md §3)
         STATS[27] = ATK_CD.max(0) as u8;       // cooldown do golpe restante (ticks)
-        // ---- fase 3: os saqueadores (janela aditiva [28..29], PLANO.md) ----
+        // ---- fase 3: os saqueadores (janela aditiva [28..29], prd-extracao-saqueadores-vida.md) ----
         STATS[28] = npc_count().min(255) as u8; // corpos em pé no andar (a casa habitada)
         STATS[29] = DISF as u8;                 // o disfarce da túnica (1 intacto —
                                                 // a fé tocada quebra para sempre)
-        // ---- fase 5: a estante (janela aditiva [30..45], PLANO.md) ----
+        // ---- fase 5: a estante (janela aditiva [30..45], prd-extracao-saqueadores-vida.md) ----
         // [30..45]: o andar de origem de cada relíquia da sacola (16 slots;
         // 0 = vazio) — cada tipo de moeda tem contador próprio no HUD (por
         // tema de origem) e a estante absorve por origem
         let mut k = 30;
         for o in BAG_O { STATS[k] = o; k += 1; }
-        // ---- fase 6: o exame (janela aditiva [46..47], PLANO.md) ----
+        // ---- fase 6: o exame (janela aditiva [46..47], prd-extracao-saqueadores-vida.md) ----
         // [46] id do texto sendo lido (0 = nenhum) · [47] página (0-based):
         // o JS usa o id para o CÓDICE (localStorage) e o par para telemetria
         STATS[46] = if EXAM_ON { EXAM_ID } else { 0 };

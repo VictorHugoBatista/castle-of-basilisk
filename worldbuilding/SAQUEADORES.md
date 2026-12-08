@@ -4,7 +4,7 @@
 > pasta é o índice em `worldbuilding/README.md`. Nada aqui aparece
 > integralmente ao jogador: é a verdade inteira que os autores conhecem,
 > para que o jogo possa MENTIR melhor. Status: **canon** — as telas e a
-> mecânica dos quatro grupos rodam (fases 3–8 do [`PLANO.md`](../PLANO.md),
+> mecânica dos quatro grupos rodam (fases 3–8 do [`prd-extracao-saqueadores-vida.md`](../prd-extracao-saqueadores-vida.md),
 > na raiz), e o canon geral segue o `LORE.md` (regras de tela: §9). Se o
 > jogo vier a contradizer algo aqui, o jogo vence e este documento é
 > alterado no mesmo commit.

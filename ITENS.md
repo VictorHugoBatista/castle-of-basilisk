@@ -2,7 +2,7 @@
 
 > Catálogo único de todo item do jogo grande: arma, armadura, relíquia
 > comum, relíquia rara, o Ferro carregável e drop. Os números são **alvos
-> de balanceamento** (a régua do [`PLANO.md`](PLANO.md) confirma com
+> de balanceamento** (a régua do [`prd-extracao-saqueadores-vida.md`](prd-extracao-saqueadores-vida.md) confirma com
 > bench na fase 8); o comportamento de cada grupo que dropa é canon em
 > [`worldbuilding/SAQUEADORES.md`](worldbuilding/SAQUEADORES.md); todo
 > texto de tela segue o tabu de `LORE.md` §9.3.

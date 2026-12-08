@@ -193,7 +193,7 @@ pub const EV_PING: u32 = 38;   // fase 7: o ping do que chia — o material entr
 // ST_EXTRACT: sair pelo portão do térreo com QUALQUER saque — a fuga parcial
 // vira desfecho próprio. A VITÓRIA continua sendo só a coroa (ST_WIN intacto).
 pub const ST_EXTRACT: u8 = 6;
-// ST_LOADOUT: a tela de seleção no início da run (fase 5). O PLANO.md falava
+// ST_LOADOUT: a tela de seleção no início da run (fase 5). O prd-extracao-saqueadores-vida.md falava
 // "estado 6", mas o 6 já nasceu do ST_EXTRACT (fase 1): o 7 é o estado
 // aditivo dela. Aqui o ladrão arma-se com o que a ESTANTE guarda e escolhe
 // a CARGA de relíquias que sai na sacola — sair pesado é sair barulhento.
@@ -247,7 +247,7 @@ pub(crate) fn rel_kind(floor: u8) -> usize {
 // ---- a sacola: cada tipo de moeda com o PRÓPRIO contador (a mudança do
 // dono: o poço único de 4 travava o pegar — "já pegou uma, não pega mais").
 // O pegar falha SÓ no teto físico da sacola (BAG_TOTAL); o jingle continua
-// na régua do PLANO sobre o total carregado (cada 2 = passo +1, teto +2) —
+// na régua do prd-extracao-saqueadores-vida.md sobre o total carregado (cada 2 = passo +1, teto +2) —
 // sair pesado é sair barulhento, não sair mudo
 pub(crate) const BAG_TOTAL: usize = 16;  // o teto físico da sacola (BAG_O dimensiona)
 pub(crate) const BAG_MAX: usize = 4;     // a CARGA que a estante empresta na tela
@@ -255,7 +255,7 @@ pub(crate) const BAG_MAX: usize = 4;     // a CARGA que a estante empresta na te
                                          // que a estante forneceu")
 pub(crate) const JINGLE_MAX: i32 = 2;    // teto do passo +1 de raio (a régua: +1 por 2 relíquias)
 
-// ---- fase 2: vida e golpe melee (PLANO.md; catálogo ITENS.md §2/§3) ----
+// ---- fase 2: vida e golpe melee (prd-extracao-saqueadores-vida.md; catálogo ITENS.md §2/§3) ----
 // O HP rege SÓ o combate ENTRE HUMANOS: o toque e o olhar DELA não leem
 // HP (princípio 1 — a morte num toque é identidade, o smoke prova com HP
 // cheio). A armadura absorve só o golpe humano — o dela não negocia.
@@ -282,7 +282,7 @@ pub(crate) const ARM_ABS: [i32; 4] = [0, 1, 1, 2];
 // 3 couraça afogada
 pub(crate) const AR_THIEF: u8 = 0; // roupas de ladrão: o loadout da fase 2
 
-// ---- fase 3: os saqueadores (PLANO.md; canon SAQUEADORES.md §2) ----
+// ---- fase 3: os saqueadores (prd-extracao-saqueadores-vida.md; canon SAQUEADORES.md §2) ----
 // As drops NOMEIAM os ids no `drop_wpn`/`drop_arm` (groups.rs) — a ordem
 // dos GRUPOS não é a das armas (pá, foice, sabre, clava) e o spawn de
 // nascimento usa a MESMA tabela desde a fase 8. O tile '!'/']' no chão
@@ -336,7 +336,7 @@ pub(crate) const SHRIEK_EVERY: i32 = 3; // o grito rasga a cada 3 ticks de fuga
 // loud, por noise(). O grito de fuga É o r15 do pânico (RUN_NOISE)
 // a morte de NPC é ruído alto (briga chama o dono da casa — princípio 2)
 pub(crate) const NPC_N_DEATH: i32 = 10;
-// ---- fase 4: o ecossistema dela (PLANO.md; canon SAQUEADORES.md §3) ----
+// ---- fase 4: o ecossistema dela (prd-extracao-saqueadores-vida.md; canon SAQUEADORES.md §3) ----
 // A caça dela lê o DONO do ruído: o som mais alto do andar, seja quem for.
 // Trocar de dono exige um ruído claramente maior (histerese +3 de raio);
 // sem som novo do dono em ~60 ticks, ela desiste (a régua do plano)
@@ -392,7 +392,7 @@ pub(crate) const HEART_MIN_T: i32 = 4;   // piso: 600/140 → 4 ticks (~0.6 s re
 pub(crate) const HEART_MAX_T: i32 = 12;  // teto contínuo: 12 ticks (~1.7 s)
 pub(crate) const HEART_FAR_D: i32 = 22;  // d >= 22: o pulso fica no teto (mapa máximo: 88x48)
 
-// ---- fase 7: o ping do que chia (PLANO.md) ----
+// ---- fase 7: o ping do que chia (prd-extracao-saqueadores-vida.md) ----
 // Carregar o fragmento (ou a coroa) entrega a sua posição EXATA a ela em
 // pulsos: o ping liga no achado, fica fresco PING_LIFE ticks e expira — e o
 // coração acelera junto com o próprio traidor (heart_tick lê PING_L). A

@@ -1,4 +1,4 @@
-//! O golpe do ladrão (PLANO.md fase 2): HP entre humanos, a resolução do
+//! O golpe do ladrão (prd-extracao-saqueadores-vida.md fase 2): HP entre humanos, a resolução do
 //! swing e as tabelas de arma/armadura (os dados moram em consts.rs). Ela
 //! não negocia: o toque e o olhar DELA não leem HP nem absorção
 //! (princípio 1 — a morte num toque é identidade, o smoke prova com HP

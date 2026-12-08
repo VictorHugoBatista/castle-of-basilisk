@@ -1,4 +1,4 @@
-# PLANO.md — o jogo grande: extração, saqueadores e vida
+# prd-extracao-saqueadores-vida.md — o jogo grande: extração, saqueadores e vida
 
 > Plano vivo das mecânicas novas, dividido em fases. Cada fase entra por
 > branch própria, smoke verde e PR (AGENTS.md vale integralmente). A lore
@@ -178,7 +178,7 @@ o faça (canon: SAQUEADORES.md §3).
 
 **Objetivo**: o que você leva é decisão, e o que extraiu vira memória.
 
-- Tela de seleção no início (estado novo — o PLANO falava "estado 6", mas o
+- Tela de seleção no início (estado novo — este documento falava "estado 6", mas o
   6 já nasceu do ST_EXTRACT da fase 1: o 7 é o `ST_LOADOUT`; cursor igual ao
   da escolha de andar do KONAMI): arma + armadura da estante, uma linha
   de lore por peça.

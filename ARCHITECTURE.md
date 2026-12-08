@@ -306,12 +306,12 @@ do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
   da caça), `[10]` HI, `[11]` NH_T; `[12]` PING_L (o frescor do ping),
   `[13]` PING_T (ticks até o próximo), `[14]/[15]` LX/LY (a posição exata
   que ela recebeu — a prova do tile certo da fase 7). O `fear_bench` mede
-  "caça dela apontada para NPC" com isso (o gate do PLANO.md: os ticks têm
+  "caça dela apontada para NPC" com isso (o gate do prd-extracao-saqueadores-vida.md: os ticks têm
   de subir).
 
 ### 3.1.2. A estante e o loadout (fase 5)
 
-O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
+O que você leva é decisão e o que extraiu vira memória (prd-extracao-saqueadores-vida.md fase 5).
 
 - **A estante mora no RT como bytes** (`SHELF: u8[16]`, layout no comentário
   de state.rs e no ABI: máscaras LE de armas/armaduras + relíquias por andar
@@ -339,7 +339,7 @@ O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
   dono, a LISTA da estante fala SÓ nesta tela — o título ganhou o CODICE na
   fase 6, mas a estante continua sem lista lá).
   A sacola não carrega mais que a estante
-  forneceu — sair pesado é sair barulhento (a régua do PLANO: o jingle das
+  forneceu — sair pesado é sair barulhento (a régua do prd-extracao-saqueadores-vida.md: o jingle das
   moedas nasce no primeiro passo).
 - **`pfb_new_game` continua o caminho direto** (smoke/bench/dev tools) com
   o loadout fixo de sempre: a bench e os cenários de gate de antes não
@@ -348,7 +348,7 @@ O que você leva é decisão e o que extraiu vira memória (PLANO.md fase 5).
 
 ### 3.1.3. As relíquias raras e o códice (fase 6)
 
-A lore vira saque que ninguém tira (PLANO.md fase 6). Nada aloca: a tabela
+A lore vira saque que ninguém tira (prd-extracao-saqueadores-vida.md fase 6). Nada aloca: a tabela
 de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
 `thoughts.rs`), o estado é `static mut` e o exame não cria STATE novo.
 
@@ -398,7 +398,7 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
 
 ### 3.1.4. O ping do que chia (fase 7)
 
-O material errado custa dos dois lados (PLANO.md fase 7): o fragmento já
+O material errado custa dos dois lados (prd-extracao-saqueadores-vida.md fase 7): o fragmento já
 pulsava no peito; agora ele também entrega a sua posição a ela — em pings,
 não em GPS contínuo. A coroa, que era um farol contínuo, vira o mesmo pulso,
 com o dobro da cadência: o topo do custo continua sendo ela.
@@ -631,7 +631,8 @@ Decisoes:
 ### 3.3. Testes headless
 
 Nome: `scripts/smoke.mjs` (gate) e `scripts/debug6.mjs` (bancada de vitoria)
-e `scripts/fear_bench.mjs` (bancada do medo) e `scripts/js2rust.mjs` (auditoria
+e `scripts/fear_bench.mjs` (bancada do medo) e `scripts/winrate_bench.mjs`
+(bancada da vitoria por loadout) e `scripts/js2rust.mjs` (auditoria
 JS->RUST)
 
 Descricao: rodam o MESMO binario do navegador direto no Node. O smoke valida
@@ -645,6 +646,14 @@ ele tem cinco cenarios: `normal` (o playthrough da coroa), `extrator` (o loop
 da extracao parcial), `cacado` (o extrator que luta todo NPC encostado),
 `briga` (a Guarda x Cova chamando ELA) e `exame` (o leitor da rara) —
 `node scripts/fear_bench.mjs 40 <modo>`.
+
+O `winrate_bench` fixa o loadout pelo MODO DEBUG (`pfb_debug_start`: arma,
+armadura, sacola, fragmento, coroa e andar) e mede a tentativa da coroa —
+pegar o `§` no acervo e voltar ao portão do térreo vivo. Todas as células
+rodam as MESMAS seeds (ímpares: `pfb_debug_start` faz `seed|1`), então a
+comparação é pareada e o McNemar da célula contra a primeira é o que separa
+efeito de ruído: com a taxa de ~5% e 400 seeds, nenhuma diferença de loadout
+passa do ruído; com 2000 pareadas, a sacola já mostra a dose-resposta.
 
 Nota sobre o cenario do sibilo (evento 22): a GEOMETRIA E COMANDADA por
 design — teletransporte discreto dela a 3 tiles (debug_bas_place nao ticka o

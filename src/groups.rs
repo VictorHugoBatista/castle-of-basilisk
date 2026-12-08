@@ -1,4 +1,4 @@
-//! Os saqueadores (PLANO.md fase 3; canon SAQUEADORES.md §2): a casa
+//! Os saqueadores (prd-extracao-saqueadores-vida.md fase 3; canon SAQUEADORES.md §2): a casa
 //! habitada. Quatro grupos em array fixo de bytes (NPCS, stride NP_STRIDE),
 //! a IA com os MESMOS 3 estados dela (patrulha/invest/caça + a fuga do
 //! beira-rio), hostilidade por grupo (e a dinâmica da sacola do beira-rio),
@@ -106,7 +106,7 @@ pub(crate) fn npc_spawn(g: u8, x: usize, y: usize) -> Option<usize> {
         // o loadout de NASCIMENTO segue o canon (fase 8): a Guarda nasce de
         // sabre (alcance 2) e o Devoto de foice (cooldown 1) — o DROP já era
         // esta tabela (drop_wpn/drop_arm, ITENS §2/§3). O g+2 antigo dava a
-        // arma trocada e a dívida foi paga com bench (ver PLANO fase 8).
+        // arma trocada e a dívida foi paga com bench (ver prd-extracao-saqueadores-vida.md fase 8).
         NPCS[base + 12] = drop_wpn(g);
         NPCS[base + 13] = drop_arm(g); // a armadura também segue o canon
         NPCS[base + 15] = npc_roll(&mut R_NPC) as u8 & 1; // fase de cadência (duplas andam de prova)

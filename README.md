@@ -425,6 +425,7 @@ build.sh                   cargo build --release + copy para web/wasm
 scripts/smoke.mjs          gate de testes headless (roda o jogo no Node)
 scripts/debug6.mjs         bancada do bot playthrough
 scripts/fear_bench.mjs     bancada do medo: 5 cenários (normal · extrator · caçado · briga · exame)
+scripts/winrate_bench.mjs  bancada da vitória por loadout (MODO DEBUG + seeds pareadas)
 bin/back-to-master.sh      volta para master e faz pull — rode sempre após mergear um PR no GitHub
 ```
 
@@ -538,6 +539,20 @@ node scripts/fear_bench.mjs 40 briga      # a briga da casa chamando ELA
 node scripts/fear_bench.mjs 40 exame      # o leitor da rara
 ```
 
+A **bancada de vitória** usa o MODO DEBUG para fixar o loadout (arma, armadura,
+sacola, fragmento, coroa, andar) e mede a tentativa da coroa: pegar o `§` no
+acervo e voltar ao portão do térreo vivo. Todas as células rodam as MESMAS
+seeds, então a comparação é pareada e sai com o McNemar contra a primeira:
+
+```
+node scripts/winrate_bench.mjs 2000 wpn=0,4 arm=0 bag=0 crown=1 fight=1
+node scripts/winrate_bench.mjs 2000 wpn=0 arm=0 bag=0,1,2,3,4 crown=1
+```
+
+`crown=1` isola a VOLTA (nasce com a coroa no andar 8); sem ela, o bot ainda
+atravessa o acervo para buscar o `§`. `fight=1` golpeia o NPC que bloqueia a
+rota — é o que faz arma e armadura pesarem na medida.
+
 O **CI roda o gate inteiro automaticamente** (`.github/workflows/ci.yml`):
 `build.sh` + smoke, a cada push na `master` e em todo PR — sobre o wasm que
 o próprio runner compila.
@@ -619,7 +634,7 @@ fuga, salas com rachaduras de teto, e um final que explique porque uma besta
 gigante protege um rei morto.
 
 O plano do jogo grande — o loop de extração, os saqueadores, a vida e o
-combate melee, as relíquias com lore — vive em [`PLANO.md`](PLANO.md),
+combate melee, as relíquias com lore — vive em [`prd-extracao-saqueadores-vida.md`](prd-extracao-saqueadores-vida.md),
 dividido em fases; todo item do jogo (armas, armaduras, relíquias,
 drops) está catalogado em [`ITENS.md`](ITENS.md).
 
