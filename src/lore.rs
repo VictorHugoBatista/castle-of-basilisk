@@ -1,8 +1,8 @@
 //! A LORE DA FASE 6: relíquias raras, exame paginado e o códice.
 //!
 //! Todo texto de tela mora AQUI (ASCII, sem acento — LORE §9.3): o exame
-//! das raras (2-4 páginas), a lore das comuns (1-2) e a frase da primeira
-//! pega de arma/armadura (1). O runtime não aloca: tabelas `const` de
+//! das raras (3-4 páginas), a lore das comuns (3) e o texto da primeira
+//! pega de arma/armadura (2). O runtime não aloca: tabelas `const` de
 //! `&str`/`&[&str]` no segmento de dados, como os pensamentos.
 //!
 //! O exame NÃO pausa o tick (prd-extracao-saqueadores-vida.md fase 6): `exam_tick()` roda no topo
@@ -16,7 +16,7 @@ use crate::*;
 
 // Ids 1..18 (0 = nenhum). A ordem é contrato do CODEX (bits do u32).
 //   1..4   relíquias comuns (um tipo por tema; ITENS §4)
-//   5..8   relíquias raras (2-4 páginas; ITENS §5)
+//   5..8   relíquias raras (3-4 páginas; ITENS §5)
 //   9..14  armas (mãos/estilete/pá/foice/sabre/clava; ITENS §2)
 //   15..18 armaduras (roupas/manto/túnica/couraça; ITENS §3)
 pub(crate) const LORE_COUNT: usize = 19;
@@ -46,60 +46,105 @@ pub(crate) const LORE_NAMES: [&str; LORE_COUNT] = [
 ];
 
 // A pílula confirma imagem, jamais mecanismo (LORE §7) — o mesmo cuidado do
-// ITENS.md. As comuns e as raras seguem a linha da voz da cabeça (LORE §9.2:
-// o ladrão não fala, a cabeça observa); a frase da arma é a mesma do loadout.
+// ITENS.md. Comuns e raras seguem a linha da voz da cabeça (LORE §9.2: o
+// ladrão não fala, a cabeça observa), mas com a frase atravessando a virada:
+// a página 2 continua a ideia da 1, não começa outra. Nas peças, a legenda
+// fechada da estante (WPN_LORE/ARM_LORE) fica no menu; o exame abre o texto
+// de duas páginas daqui — o menu pede frase curta, o códice pede parágrafo.
 pub(crate) const LORE_PAGES: [&[&str]; LORE_COUNT] = [
     &[],
     // 1 moeda velha (térreo)
-    &["moeda velha. o cunho nao e de ninguem que existiu."],
+    &[
+        "o rei gravado na moeda nao esta mais vivo faz tempo.",
+        "nem sabia o que o olhava das profundezas",
+        "enquanto defendia um reino que ja estava condenado.",
+    ],
     // 2 insígnia de cela (masmorras)
     &[
-        "insignia de cela. sem numero.",
-        "as celas nao tinham nome: tinham dia.",
+        "a insignia nao tem numero: a cela nao tinha nome.",
+        "o nome era o dia que corria na parede,",
+        "e o dia acabava quando a racao nao vinha.",
     ],
     // 3 cunha de chumbo (canais)
     &[
-        "cunha de chumbo. o carimbo e de um oficio",
-        "que ninguem sabe ler.",
+        "a cunha carimba um oficio que ninguem vivo sabe ler.",
+        "a guarda ainda confere o selo na porta,",
+        "como se a ordem antiga pudesse acordar com o barulho.",
     ],
     // 4 botão de osso (Bocarra)
     &[
-        "botao de osso. do tamanho de um dedo.",
-        "de uma roupa que ninguem ficou para usar.",
+        "o botao e de osso, do tamanho de um dedo.",
+        "a roupa ficou sem dono porque o dono ajoelhou,",
+        "e a procissao nao espera quem para no meio do caminho.",
     ],
     // 5 insígnia do capitão da porta (térreo)
     &[
-        "o capitao da porta. a insignia ficou.",
-        "a porta ficou. ninguem ficou.",
+        "o capitao da porta largou a insignia no degrau.",
+        "o alfinete ficou aberto, como quem nao tinha pressa,",
+        "e a porta ficou aberta tempo demais",
+        "para quem tinha jurado fecha-la ate o fim.",
     ],
     // 6 colher de ração (masmorras)
     &[
-        "colher de racao, bronze. sem marca de boca.",
-        "o bronze nao guarda boca. a fome veio antes.",
+        "a colher de racao e de bronze e nao tem marca de boca.",
+        "na cela, a racao era contada em voz baixa,",
+        "para que o prisioneiro seguinte nao soubesse",
+        "que a fome ja tinha chegado antes dele.",
     ],
     // 7 sino sem badalo (canais)
     &[
-        "sino de procissao. sem badalo.",
-        "quem o pendurou quis que ele nao soasse mais.",
+        "o sino de procissao nao tem badalo e nunca vai ter.",
+        "quem o pendurou no canal quis que ele nao soasse mais,",
+        "e agora os devotos param embaixo para escutar o nada.",
     ],
     // 8 pá quebrada (Bocarra funda)
     &[
-        "a pa quebrou onde o dono parou.",
-        "a saida era trinta metros de pedra acima.",
-        "os riscos de unha continuam para baixo.",
+        "a pa quebrou no ponto exato em que o dono parou.",
+        "a saida era trinta metros de pedra acima,",
+        "e os riscos de unha na parede continuam para baixo.",
     ],
     // 9..14 armas
-    &["o que sobra quando tudo falta."],
-    &["feito para o que nao se conta."],
-    &["pa de cova. cava. corta. empurra o osso."],
-    &["foice de procissao. colhe o que nao e trigo."],
-    &["sabre de guarda. alcance de quem nao chega perto."],
-    &["clava de beira. o atordoado para dois passos."],
+    &[
+        "as maos sao o que sobra quando o castelo levou tudo.",
+        "e a unica arma que ele nao consegue tomar de volta.",
+    ],
+    &[
+        "o estilete foi feito para o que nao se conta.",
+        "a lamina nao brilha, e o punho conhece a mao.",
+    ],
+    &[
+        "a pa dos cova cava fundo e empurra o osso para o lado.",
+        "cavam onde o turno manda e nunca acharam o cemiterio.",
+    ],
+    &[
+        "a foice de procissao colhe o que nao e trigo,",
+        "e a lamina canta baixo quando a procissao anda.",
+    ],
+    &[
+        "o sabre da guarda alcanca quem nao chega perto,",
+        "porque o posto nao acabou quando a ordem acabou.",
+    ],
+    &[
+        "a clava de beira e de madeira com sal e sangue antigo,",
+        "e quem a levanta ainda ouve o grito de quem correu.",
+    ],
     // 15..18 armaduras
-    &["roupa de ladrao. seca. silenciosa."],
-    &["manto de terra. cheira a cova vazia."],
-    &["tunica palida. os irmaos nao olham duas vezes."],
-    &["couraca afogada. pesa o peito e o passo."],
+    &[
+        "a roupa de ladrao e seca, silenciosa e foi remendada",
+        "na medida de uma mao que entrou aqui antes da sua.",
+    ],
+    &[
+        "o manto dos cova cheira a terra e a cova vazia,",
+        "e o barro secou no ombro de quem cavava.",
+    ],
+    &[
+        "a tunica palida faz os irmaos nao olharem duas vezes,",
+        "e a barra gasta conta quantas vezes o dono ajoelhou.",
+    ],
+    &[
+        "a couraca afogada pesa o peito e o passo,",
+        "e por dentro a agua entrou e nunca mais saiu.",
+    ],
 ];
 
 // ---- build quebra se uma página nascer torta, vazia ou fora da régua ----
@@ -121,14 +166,16 @@ const fn lore_pages_ok() -> bool {
     }
     true
 }
-// As raras são o único exame longo (2-4 páginas); comuns 1-2; peças 1.
+// A régua do texto-prosa: comuns em 3 páginas, raras em 3-4 (a pá quebrada
+// fica em 3), peças em 2. O menu usa WPN_LORE/ARM_LORE (frase fechada); o
+// exame das peças é maior de propósito.
 const fn lore_len_ok() -> bool {
-    let mut id = 5;
-    while id <= 8 { if LORE_PAGES[id].len() < 2 || LORE_PAGES[id].len() > 4 { return false; } id += 1; }
     let mut c = 1;
-    while c <= 4 { if LORE_PAGES[c].len() > 2 { return false; } c += 1; }
+    while c <= 4 { if LORE_PAGES[c].len() != 3 { return false; } c += 1; }
+    let mut id = 5;
+    while id <= 8 { if LORE_PAGES[id].len() < 3 || LORE_PAGES[id].len() > 4 { return false; } id += 1; }
     let mut g = 9;
-    while g < LORE_COUNT { if LORE_PAGES[g].len() != 1 { return false; } g += 1; }
+    while g < LORE_COUNT { if LORE_PAGES[g].len() != 2 { return false; } g += 1; }
     true
 }
 const _: () = assert!(lore_pages_ok() && lore_len_ok());

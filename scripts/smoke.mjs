@@ -4291,7 +4291,8 @@ const examQueue = scenario('fase 6: a rara em curso nao e roubada por um texto n
     if (stats[46] === 1) break;
     if (stats[46] !== 8) return false;
   }
-  return stats[46] === 1 && stats[47] === 0 && uiText().includes('moeda velha');
+  return stats[46] === 1 && stats[47] === 0
+    && uiText().includes('rei gravado na moeda');
 });
 
 // a comum abre a lore UMA vez por tipo: a segunda moeda do térreo entra na
@@ -4309,8 +4310,8 @@ const relicLore = scenario('fase 6: a comum abre a lore na primeira pega (uma ve
   place(nb.x, nb.y);
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, at)); pump();
   const first = stats[0] === 1 && stats[46] === 1 && stats[47] === 0
-    && stats[22] === 1 && uiText().includes('moeda velha');
-  for (let k = 0; k < 40; k++) { keepAwayFrom(at); w.pfb_step(0); pump(); if (stats[46] === 0) break; }
+    && stats[22] === 1 && uiText().includes('rei gravado na moeda');
+  for (let k = 0; k < 100; k++) { keepAwayFrom(at); w.pfb_step(0); pump(); if (stats[46] === 0) break; }
   if (stats[46] !== 0) return false;
   const at2 = findTile(0xA2);
   const nb2 = at2 >= 0 ? walkNeighbor(at2) : null;
@@ -4339,7 +4340,7 @@ const gearLore = scenario('fase 6: a primeira pega da arma/armadura do grupo abr
   const first = stats[25] === 3 && stats[46] === 12
     && uiText().includes('foice de procissao')
     && wmap[spot.y * Wd + spot.x] === 0x2E; // o tile ficou chão, sem estilete fantasma
-  for (let k = 0; k < 40; k++) { keepAwayFrom(spot.y * Wd + spot.x); w.pfb_step(0); pump(); if (stats[46] === 0) break; }
+  for (let k = 0; k < 80; k++) { keepAwayFrom(spot.y * Wd + spot.x); w.pfb_step(0); pump(); if (stats[46] === 0) break; }
   if (stats[46] !== 0) return false;
   // mesma foice de novo: não reabre
   spot = plainPair();
@@ -4360,7 +4361,7 @@ const gearLore = scenario('fase 6: a primeira pega da arma/armadura do grupo abr
     && uiText().includes('tunica palida');
   // a Guarda é a OUTRA ponta da troca: sabre (id 4, lore 13) e couraça
   // (id 3, lore 18) — o drop antigo dava foice/túnica a ela
-  for (let k = 0; k < 40; k++) { keepAwayFrom(spot.y * Wd + spot.x); w.pfb_step(0); pump(); if (stats[46] === 0) break; }
+  for (let k = 0; k < 80; k++) { keepAwayFrom(spot.y * Wd + spot.x); w.pfb_step(0); pump(); if (stats[46] === 0) break; }
   spot = plainPair();
   if (!spot) return false;
   keepAwayFrom(spot.y * Wd + spot.x);
@@ -4368,8 +4369,8 @@ const gearLore = scenario('fase 6: a primeira pega da arma/armadura do grupo abr
   place(spot.nx, spot.ny);
   w.pfb_step(spot.dir); pump();
   const sabre = stats[25] === 4 && stats[46] === 13
-    && uiText().includes('sabre de guarda');
-  for (let k = 0; k < 40; k++) { keepAwayFrom(spot.y * Wd + spot.x); w.pfb_step(0); pump(); if (stats[46] === 0) break; }
+    && uiText().includes('sabre da guarda');
+  for (let k = 0; k < 80; k++) { keepAwayFrom(spot.y * Wd + spot.x); w.pfb_step(0); pump(); if (stats[46] === 0) break; }
   spot = plainPair();
   if (!spot) return false;
   keepAwayFrom(spot.y * Wd + spot.x);
@@ -4383,7 +4384,7 @@ const gearLore = scenario('fase 6: a primeira pega da arma/armadura do grupo abr
 
 // O CÓDICE sobrevive à run perdida: o id lido vira bit, o new_game não
 // apaga, e o reload simulado (set do espelho no boot) reabre o título com
-// o nome e a primeira página. A tela do CODICE é do título (estado 8).
+// o nome e o texto inteiro. A tela do CODICE é do título (estado 8).
 const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload é o espelho', () => {
   // a máscara do espelho é só bits 1..18: lixo acima não entra no contador
   w.pfb_codex_set(0xFFFFFFFF);
@@ -4398,23 +4399,23 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
   if (stats[0] !== 8 || !gridText().includes('nada lido ainda')) return false;
   w.pfb_menu(64);
   if (stats[0] !== 0) return false;
-  // lê o sino sem badalo (id 7, 2 páginas) em jogo
+  // lê a insígnia do capitão (id 5, 4 páginas) em jogo — o teto do render
   w.pfb_new_game(777);
   ensureViews();
   w.pfb_debug_codex_clear();
   keepAwayFrom(stats[3] + stats[4] * Wd);
-  w.pfb_debug_lore(7);
-  for (let k = 0; k < 80; k++) {
+  w.pfb_debug_lore(5);
+  for (let k = 0; k < 130; k++) {
     keepAwayFrom(stats[3] + stats[4] * Wd);
     w.pfb_step(0); pump();
     if (stats[46] === 0) break;
   }
   const mask = w.pfb_codex_get() >>> 0;
-  if (((mask >>> 7) & 1) !== 1) return false;
+  if (((mask >>> 5) & 1) !== 1) return false;
   // run nova (sem reload): o códice fica
   w.pfb_new_game(888);
   ensureViews();
-  if (((w.pfb_codex_get() >>> 7) & 1) !== 1) return false;
+  if (((w.pfb_codex_get() >>> 5) & 1) !== 1) return false;
   // reload simulado: o RT perde os statics, o JS reinjeta o localStorage
   // na ordem real do boot (pfb_init -> loadCodice/pfb_codex_set)
   w.pfb_codex_set(0);
@@ -4424,8 +4425,9 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
   w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
   if (stats[0] !== 8) return false;
   const g = gridText();
-  return g.includes('SINO SEM BADALO')
-    && g.includes('sino de procissao. sem badalo.')
+  return g.includes('INSIGNIA DO CAPITAO')
+    && g.includes('largou a insignia no degrau')
+    && g.includes('fecha-la ate o fim')
     && g.includes('lidos:');
 });
 

@@ -626,8 +626,9 @@ pub(crate) fn render_loadout() {
 
 // A TELA DO CODICE (fase 6): o que o ladrão leu vira memória entre runs.
 // O JS guarda os ids no localStorage; o RT recebe o espelho no boot. A tela
-// lista SÓ o que foi lido, em duas colunas, e mostra a PRIMEIRA PÁGINA do
-// texto selecionado — decisão de UI da fase 6 (ITENS §9: nome + 1ª página).
+// lista SÓ o que foi lido, em duas colunas, e mostra o TEXTO INTEIRO do
+// selecionado (até 4 páginas) — o exame paginado continua na run; aqui a
+// leitura é a memória, não a cena.
 pub(crate) fn render_codex() {
     for x in 0..W() {
         put(x, 0, b'-', A_TITLE);
@@ -669,12 +670,16 @@ pub(crate) fn render_codex() {
                 write_str(x, row, lore_name(id), if sel { A_TITLE } else { A_UI });
             }
             if CODE_SEL != 0 {
-                write_center(19, "primeira pagina:", A_UI);
+                write_center(19, "o que voce leu:", A_UI);
                 let pg = lore_pages(CODE_SEL);
-                if !pg.is_empty() { write_center(20, pg[0], A_LORE); }
+                let mut k = 0;
+                while k < pg.len() && k < 4 {
+                    write_center(20 + k, pg[k], A_LORE);
+                    k += 1;
+                }
             }
-            write_str(2, 23, "lidos:", A_UI);
-            put_num(9, 23, total, A_UI);
+            write_str(2, 24, "lidos:", A_UI);
+            put_num(9, 24, total, A_UI);
         }
     }
 

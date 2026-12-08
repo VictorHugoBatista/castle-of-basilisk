@@ -226,13 +226,13 @@ o faça (canon: SAQUEADORES.md §3).
 
 - Relíquia rara por tema: spawn do molde do `¤` (1–2 por run, andar
   sorteado por seed).
-- **Exame**: pisar abre texto de lore em 2–4 páginas pela linha da voz
+- **Exame**: pisar abre texto de lore em 3–4 páginas pela linha da voz
   da cabeça (`pfb_ui_ptr`) — **sem pausar o tick**: o mundo continua,
   o basilisco continua, ler no fundo da Bocarra é o gênero puro. Attr
   próprio (brilho pálido — lore não é pensamento).
-- Lore nas armas por grupo: primeira vez que pega o tipo abre uma
-  frase ("essa é a pá dos cova. corta acervo."); depois, o nome fica na
-  placa do HUD (mesmo quadro de `§`/`¤`).
+- Lore nas armas por grupo: primeira vez que pega o tipo abre um texto
+  de duas páginas (a legenda da estante continua uma frase fechada no
+  menu); depois, o nome fica na placa do HUD (mesmo quadro de `§`/`¤`).
 - **Códice**: todo texto lido acumula no título via `localStorage`
   (o Rust entrega só o id lido em STATS); relíquia lida numa run
   perdida *continua* no códice.
@@ -256,8 +256,8 @@ o faça (canon: SAQUEADORES.md §3).
   depois disso. O CÓDICE é um u32 de bits 1..18: o JS guarda em
   `localStorage` (`cob_codice`), publica no boot (`pfb_codex_set`) e
   persiste o retorno (`pfb_codex_get`) no instante da leitura; a tela
-  `ST_CODEX` (8, item CODICE no título) lista só o lido e a 1ª página do
-  selecionado. Eventos 32 (exame) e 33 (página); STATS[46]/[47] carregam
+  `ST_CODEX` (8, item CODICE no título) lista só o lido e o texto inteiro
+  do selecionado (até 4 páginas). Eventos 32 (exame) e 33 (página); STATS[46]/[47] carregam
   id/página. **Rodou**: smoke +7 cenários (a rara 1–2 por run nos andares
   do plano; o tile abre o tipo do andar e consome; as 3 páginas da pá
   quebrada chegam com o jogador ANDANDO e o mundo vivo; um texto novo

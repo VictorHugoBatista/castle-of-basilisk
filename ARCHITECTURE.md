@@ -386,11 +386,13 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   ele muda — a morte e o reload não apagam a lore lida. `STATS[46]/[47]`
   (id/página) são a telemetria do smoke. O RT usa o espelho para a tela
   `ST_CODEX` (8, item CODICE no título): lista os nomes lidos em duas
-  colunas e a primeira página do selecionado (decisão de UI da fase 6,
-  ITENS §9: nome + 1ª página). O cursor anda SÓ entre os lidos; ESC volta.
-- **Textos**: ASCII sem acento (LORE §9.3), 1–2 páginas para as comuns,
-  2–4 para as raras, 1 para a peça; o `assert!` de `lore.rs` quebra o build
-  se alguma página nascer vazia, torta ou fora das 54 colunas.
+  colunas e o texto inteiro do selecionado, até 4 páginas (ITENS §9: nome
+  + texto inteiro). O cursor anda SÓ entre os lidos; ESC volta.
+- **Textos**: ASCII sem acento (LORE §9.3), 3 páginas para as comuns,
+  3–4 para as raras, 2 para a peça; o `assert!` de `lore.rs` quebra o build
+  se alguma página nascer vazia, torta ou fora das 54 colunas. A legenda
+  da estante (`WPN_LORE`/`ARM_LORE`) é uma frase fechada do menu; o exame
+  da peça abre o texto de duas páginas de `LORE_PAGES`.
 - **Fase 8 (dívida paga)**: o loadout INICIAL do NPC passa a ser o canon —
   `npc_spawn` usa `drop_wpn` (Cova pá · Guarda sabre · Devoto foice ·
   Beira-rio clava), os MESMOS ids que o DROP entrega, e `drop_arm` segue

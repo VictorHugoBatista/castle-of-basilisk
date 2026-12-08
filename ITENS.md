@@ -44,7 +44,7 @@
 Golpe: 1 tile na direção olhada, bit de ataque 128 em `pfb_step`.
 Cooldown padrão 2 ticks. HP do alvo: 3.
 
-| arma | dano | alcance | ruído do golpe | especial | origem | lore de tela (primeira vez) |
+| arma | dano | alcance | ruído do golpe | especial | origem | legenda da estante |
 |---|---|---|---|---|---|---|
 | Estilete de ladrão | 1 | 1 | r6 | golpe nas costas mata de uma vez (ruído de passo; "dormindo" espera um estado de descanso que nenhum grupo tem) | loadout inicial | `feito para o que nao se conta.` |
 | Mãos | 1 | 1 | r0 (só o passo) | sempre disponível | — | `o que sobra quando tudo falta.` |
@@ -57,12 +57,14 @@ Trade de cada uma: a pá mata em 2 golpes e anuncia o tile para o
 andar; o estilete é quase silencioso e exige colar nas costas — no
 escuro, onde um olhar mata, isso é jogada de pânico. Lore em texto de
 tela sem acento (o glifo É o nome; a frase é a voz da cabeça, LORE §9.2).
-A **primeira pega do tipo** abre a frase na linha da voz; depois, o glifo
-da peça equipada fica na placa do HUD (fase 6).
+A **primeira pega do tipo** abre o exame de duas páginas do id 9..14 em
+`src/lore.rs`; a legenda acima é a do menu, que aparece sozinha e por
+isso fecha a frase. Depois, o glifo da peça equipada fica na placa do HUD
+(fase 6).
 
 ## 3. armaduras (fase 2; drops na fase 3)
 
-| peça | absorção | custo | origem | lore de tela (primeira vez) |
+| peça | absorção | custo | origem | legenda da estante |
 |---|---|---|---|---|
 | Roupas de ladrão | 0 | nenhum | loadout inicial + corpo do Beira-rio | `roupa de ladrao. seca. silenciosa.` |
 | Manto dos Cova | 1 | nenhum | drop dos Cova | `manto de terra. cheira a cova vazia.` |
@@ -71,7 +73,9 @@ da peça equipada fica na placa do HUD (fase 6).
 
 A couraça é a única de absorção 2 e paga no ouvido — o jogo inteiro é
 ouvir. A túnica é social: conserva vida na descida, jamais contra ELA
-(com ela vestida, o toque e o olhar matam igual — ela nunca poupa).
+(com ela vestida, o toque e o olhar matam igual — ela nunca poupa). O
+exame da primeira pega abre o texto de duas páginas do id 15..18 em
+`src/lore.rs`; a legenda da estante acima é a do menu.
 
 ## 4. relíquias comuns (fase 1; a lore entrou na fase 6)
 
@@ -80,12 +84,12 @@ profundidade), 1 slot, glifo `¢` com attr âmbar do tema. A **primeira**
 pega de cada tipo abre a lore no códice (o códice persiste entre runs; a
 próxima pega do mesmo tipo já entra calada).
 
-| relíquia | andar | lore de tela (códice) |
+| relíquia | andar | lore de tela (códice, 3 páginas) |
 |---|---|---|
-| Moeda velha | 1 | `moeda velha. o cunho nao e de ninguem que existiu.` |
-| Insígnia de cela | 2–3 | `insignia de cela. sem numero. as celas nao tinham nome: tinham dia.` |
-| Cunha de chumbo | 4–5 | `cunha de chumbo. o carimbo e de um oficio que ninguem sabe ler.` |
-| Botão de osso | 6–8 | `botao de osso. do tamanho de um dedo. de uma roupa que ninguem ficou para usar.` |
+| Moeda velha | 1 | `o rei gravado na moeda nao esta mais vivo faz tempo. nem sabia o que o olhava das profundezas enquanto defendia um reino que ja estava condenado.` |
+| Insígnia de cela | 2–3 | `a insignia nao tem numero: a cela nao tinha nome. o nome era o dia que corria na parede, e o dia acabava quando a racao nao vinha.` |
+| Cunha de chumbo | 4–5 | `a cunha carimba um oficio que ninguem vivo sabe ler. a guarda ainda confere o selo na porta, como se a ordem antiga pudesse acordar com o barulho.` |
+| Botão de osso | 6–8 | `o botao e de osso, do tamanho de um dedo. a roupa ficou sem dono porque o dono ajoelhou, e a procissao nao espera quem para no meio do caminho.` |
 
 A moeda velha é a pílula candidata 2 de `SAQUEADORES.md` §5 — o mesmo
 adiantado do ladrão, pago a quem desceu antes (a lacuna 9 fica de pé:
@@ -96,18 +100,18 @@ quem pagou, o jogo nunca diz).
 1–2 por run, andar sorteado por seed (molde do spawn do `¤`), **2 slots
 de spawn** (até dois andares; a rara não ocupa a sacola — o valor é o
 códice), glifo `*` com pulso pálido próprio (lore não é pensamento; o
-exame abre pela linha da voz, 2–4 páginas, **sem pausar o tick**). Textos
+exame abre pela linha da voz, 3–4 páginas, **sem pausar o tick**). Textos
 seguem a regra de pílula: confirma imagem, jamais mecanismo — e cada
 um sustenta leituras vivas. Ela não ocupa a sacola nem a estante — o
 objeto fica; o que sai com você é a história lida, e uma rara lida na
 run já basta para o portão do térreo abrir.
 
-| rara | andar | exame (texto candidato, 1ª página) | fonte da imagem |
+| rara | andar | exame (texto, páginas) | fonte da imagem |
 |---|---|---|---|
-| A insígnia do capitão da porta | 1 | `o capitao da porta. a insignia ficou. a porta ficou. ninguem ficou.` | nova — leituras: (a) morreu no portão; (b) deixou-a de propósito ao sair, como quem larga o cargo junto da cama |
-| A colher de ração | 2–3 | `colher de racao, bronze. sem marca de boca.` | nova — leituras: (a) a fome veio antes da primeira refeição; (b) quem a usou nunca a sujou porque nunca comeu da mão de outro |
-| O sino sem badalo | 4–5 | `sino de procissao. sem badalo. quem o pendurou quis que ele nao soasse mais.` | pílula 3 de `SAQUEADORES.md` §5 |
-| A pá quebrada | 8 | `a pa quebrou onde o dono parou. a saida era trinta metros de pedra acima. os riscos de unha continuam para baixo.` | pílula 1 de `SAQUEADORES.md` §5 |
+| A insígnia do capitão da porta | 1 | `o capitao da porta largou a insignia no degrau. / o alfinete ficou aberto, como quem nao tinha pressa, / e a porta ficou aberta tempo demais / para quem tinha jurado fecha-la ate o fim.` (4) | nova — leituras: (a) morreu no portão; (b) deixou-a de propósito ao sair, como quem larga o cargo junto da cama |
+| A colher de ração | 2–3 | `a colher de racao e de bronze e nao tem marca de boca. / na cela, a racao era contada em voz baixa, / para que o prisioneiro seguinte nao soubesse / que a fome ja tinha chegado antes dele.` (4) | nova — leituras: (a) a fome veio antes da primeira refeição; (b) quem a usou nunca a sujou porque nunca comeu da mão de outro |
+| O sino sem badalo | 4–5 | `o sino de procissao nao tem badalo e nunca vai ter. / quem o pendurou no canal quis que ele nao soasse mais, / e agora os devotos param embaixo para escutar o nada.` (3) | pílula 3 de `SAQUEADORES.md` §5 |
+| A pá quebrada | 8 | `a pa quebrou no ponto exato em que o dono parou. / a saida era trinta metros de pedra acima, / e os riscos de unha na parede continuam para baixo.` (3) | pílula 1 de `SAQUEADORES.md` §5 |
 
 A pá quebrada é relíquia, não arma: quebrou onde o dono parou — e não
 há corpo em lugar nenhum (a fábrica de ausência, `LORE.md` §3). As
@@ -165,6 +169,6 @@ eventos.
   o jogador sentir peso desigual, a régua da fase 8 decide com bench;
 - **a oferenda devoto** — attr e o que ela vale para a fé
   (SAQUEADORES.md §6: o que ela faz com a oferenda é lacuna 15);
-- **o códice guarda nome + primeira página** (decidido na fase 6: a tela
-  lista só o lido e mostra a 1ª página do selecionado; o texto inteiro
-  vive na run).
+- **o códice guarda nome + texto inteiro** (a tela lista só o lido e
+  mostra as páginas do selecionado, até 4; o exame paginado da run continua
+  sendo a cena — no título a leitura é memória).
