@@ -279,7 +279,8 @@ o faça (canon: SAQUEADORES.md §3).
   tela do desfecho ganhou a linha `a reliquia ficou. a historia saiu com
   voce.`. A peça que não é o próprio do ladrão (o drop do grupo ou a que a
   estante emprestou) também paga a saída e volta à estante no absorve; a
-  tela diz `a peca que estava em cima saiu com voce.`. O id da rara entra
+  tela NOMEIA a peça (`a clava dos beira-rio saiu com voce.`). O id da rara
+  entra
   no código já na pega (a fila de outro exame não perde a história na
   saída). Smoke: a rara no portão com `BAG=0` abre o estado 6 e a estante
   segue byte a byte idêntica; a clava sozinha e o manto sozinho também

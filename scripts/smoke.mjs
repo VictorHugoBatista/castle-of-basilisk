@@ -2521,8 +2521,26 @@ const extractOK = (() => {
   place(nb3.x, nb3.y);
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate3)); pump();
   const clavaOut = stats[0] === 6 && stats[22] === 0 && stats[25] === 5
-    && gridText().includes('a peca que estava em cima saiu com voce');
+    && gridText().includes('a clava dos beira-rio saiu com voce');
   if (!clavaOut) return false;
+  // a clava que saiu com ele tem que voltar à ESTANTE e ser SELECIONÁVEL:
+  // o bit 5 no espelho, o reload do localStorage simulado e o ciclo da tela
+  const sb = new Uint8Array(w.memory.buffer, w.pfb_shelf_ptr(), 16);
+  const saved = Array.from(sb);
+  const sdv = new DataView(sb.buffer, sb.byteOffset, 16);
+  const wm = sdv.getUint32(0, true), am = sdv.getUint32(4, true);
+  if ((wm & (1 << 5)) === 0) return false;
+  let rels = 0;
+  for (let k = 0; k < 8; k++) rels |= (saved[8 + k] & 15) << (k * 4);
+  // reload simulado: o RT perde a estante e o JS publica o localStorage
+  w.pfb_shelf_set(0, 0, 0);
+  w.pfb_shelf_set(wm, am, rels);
+  w.pfb_loadout_open(781);
+  if (stats[0] !== 7) return false;
+  if (!gridText().includes('CLAVA DOS BEIRA-RIO')) w.pfb_menu(8); // RIGHT: próxima disponível
+  if (!gridText().includes('CLAVA DOS BEIRA-RIO')) return false;
+  w.pfb_menu(16); // ENTER: entra com a clava na mão
+  if (stats[0] !== 1 || stats[25] !== 5) return false;
 
   // ---- e a armadura sozinha também: só o manto, sem arma de drop ----
   w.pfb_new_game(780);
@@ -2534,7 +2552,8 @@ const extractOK = (() => {
   keepAwayFrom(gate4);
   place(nb4.x, nb4.y);
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate4)); pump();
-  return stats[0] === 6 && stats[22] === 0 && stats[26] === 1;
+  return stats[0] === 6 && stats[22] === 0 && stats[26] === 1
+    && gridText().includes('o manto dos cova saiu com voce');
 })();
 console.log(extractOK
   ? 'PASS - extração parcial: com saque, rara lida ou peça na mão/corpo o portão é desfecho (estado 6), sem nada não abre; a rara abre a saída sem entrar na sacola e a estante fica; MAX_DEPTH sobrevive'

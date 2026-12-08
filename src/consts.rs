@@ -228,6 +228,21 @@ pub(crate) const ARM_LORE: [&str; 4] =
      "manto de terra. cheira a cova vazia.",
      "tunica palida. os irmaos nao olham duas vezes.",
      "couraca afogada. pesa o peito e o passo."];
+// a linha do DESFECHO de extração: a peça que pagou a saída, pelo NOME — o
+// jogador tem que saber o que saiu com ele (a tela antiga dizia só "a peça";
+// quem trocou de arma no caminho não tinha como conferir o que levou).
+pub(crate) const WPN_OUT: [&str; 6] =
+    ["as maos voltaram vazias.",
+     "o estilete saiu com voce.",
+     "a pa dos cova saiu com voce.",
+     "a foice dos devotos saiu com voce.",
+     "o sabre da guarda saiu com voce.",
+     "a clava dos beira-rio saiu com voce."];
+pub(crate) const ARM_OUT: [&str; 4] =
+    ["as roupas de ladrao sairam com voce.",
+     "o manto dos cova saiu com voce.",
+     "a tunica dos devotos saiu com voce.",
+     "a couraca afogada saiu com voce."];
 // o write_center corta acima de W0=56; a régua das linhas de tela é 54
 // (o mesmo teto dos pensamentos e do exame) — o build quebra se voltar
 const fn tela_cabe(lines: &[&str]) -> bool {
@@ -238,7 +253,8 @@ const fn tela_cabe(lines: &[&str]) -> bool {
     }
     true
 }
-const _: () = assert!(tela_cabe(&WPN_LORE) && tela_cabe(&ARM_LORE));
+const _: () = assert!(tela_cabe(&WPN_LORE) && tela_cabe(&ARM_LORE)
+    && tela_cabe(&WPN_OUT) && tela_cabe(&ARM_OUT));
 // nome da relíquia por tema (moeda 1 · insígnia 2-3 · cunha 4-5 · botão de
 // osso 6-8 — ITENS §4) na linha da estante na tela de loadout
 pub(crate) const REL_NAME: [&str; 4] = ["moeda", "insignia", "cunha", "osso"];

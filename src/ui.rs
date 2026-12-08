@@ -962,8 +962,14 @@ pub(crate) fn render_extract() {
         } else if WPN >= 2 || ARM >= 1 {
             // a extração também paga com uma peça que não é o próprio do
             // ladrão (o drop do grupo, ou a peça que a estante emprestou):
-            // ela sai com ele e volta para a estante no absorve
-            write_center(15, "a peca que estava em cima saiu com voce.", A_UI);
+            // ela sai com ele e volta para a estante no absorve — a tela
+            // NOMEIA o que saiu (quem trocou de arma no caminho confere)
+            if WPN >= 2 {
+                write_center(15, WPN_OUT[WPN as usize], A_UI);
+                if ARM >= 1 { write_center(16, ARM_OUT[ARM as usize], A_UI); }
+            } else {
+                write_center(15, ARM_OUT[ARM as usize], A_UI);
+            }
         } else {
             write_center(15, "as maos voltaram vazias.", A_UI);
         }
