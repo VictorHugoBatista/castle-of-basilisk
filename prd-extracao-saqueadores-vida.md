@@ -273,9 +273,10 @@ o faça (canon: SAQUEADORES.md §3).
   parcial com a sacola vazia — o `T_UP` do térreo aceita
   `BAG > 0 || RARE_TAKEN != 0`; a rara continua fora de `BAG`/`BAG_O` e
   da estante (o objeto fica, a história sai) e a tela do desfecho ganhou
-  a linha `a reliquia ficou. a historia saiu com voce.`. Smoke: a rara no
-  portão com `BAG=0` abre o estado 6 e a estante segue byte a byte
-  idêntica.
+  a linha `a reliquia ficou. a historia saiu com voce.`. O id da rara
+  entra no código já na pega (a fila de outro exame não perde a história
+  na saída). Smoke: a rara no portão com `BAG=0` abre o estado 6 e a
+  estante segue byte a byte idêntica.
 
 ## fase 7 — o debuff do fragmento (e o ping da coroa)
 

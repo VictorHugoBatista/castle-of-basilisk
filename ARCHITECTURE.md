@@ -363,7 +363,9 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
 - **A saída**: a rara lida na run também paga o `<` do térreo — o
   `T_UP` aceita `BAG > 0 || RARE_TAKEN != 0`. A rara continua fora de
   `BAG`/`BAG_O` e a estante não a recebe: o objeto fica, a história sai.
-  A tela de extração separa os casos (sacola, história, mãos vazias).
+  O id entra no CÓDICE já na pega (mesmo que o exame fique na fila), então
+  a saída antes de a sessão abrir não leva uma história que o código não
+  tem. A tela de extração separa os casos (sacola, história, mãos vazias).
 - **O exame** abre ao pisar (`flow.rs`, branch `T_RARE`), consome o tile e
   começa a sessão `EXAM_ON`/`EXAM_ID`/`EXAM_PG`/`EXAM_T`. O tick NÃO para:
   `exam_tick()` roda no topo de `game_step`, a página vira sozinha a cada

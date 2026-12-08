@@ -620,7 +620,13 @@ pub(crate) fn game_step(mut input: u32) {
                         MAP[ni] = T_FLOOR;
                         RARE_TAKEN |= 1u8 << (DEPTH - 1);
                         let id = lore_rare_id(DEPTH);
-                        if id != 0 { lore_open(id); }
+                        if id != 0 {
+                            // o código lembra a cena já na pega: se o exame
+                            // entrar na fila, a saída não leva uma história
+                            // que o códice não tem
+                            lore_mark(id);
+                            lore_open(id);
+                        }
                     }
                     // ---- fase 3: drops '!'/'']' e corpos '¶' (ITENS.md §7) ----
                     // PISAR TROCA: a nova entra na mão, a anterior cai no tile

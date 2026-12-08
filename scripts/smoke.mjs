@@ -2475,6 +2475,7 @@ const extractOK = (() => {
   // ---- a RARA: pisa nela, lê, e volta ao portão com a sacola VAZIA ----
   w.pfb_new_game(778);
   ensureViews();
+  w.pfb_debug_codex_clear(); // isola: o código do teste não herda leituras
   w.pfb_shelf_set(0, 0, 0); // a estante limpa: o absorve não pode ganhar a rara
   const shelf0 = Array.from(new Uint8Array(w.memory.buffer, w.pfb_shelf_ptr(), 16));
   const gate2 = findTile(0x3C);
@@ -2495,13 +2496,17 @@ const extractOK = (() => {
   keepAwayFrom(gate2);
   // o jogador nasce no '<' (place_player_at_up): pisa na rara e volta
   if (stats[3] !== gate2 % Wd || stats[4] !== ((gate2 / Wd) | 0)) return false;
+  // uma comum aberta ANTES: o exame da rara entra na fila e o código tem
+  // de lembrar a cena já na pega (a saída pode vir antes de a sessão abrir)
+  w.pfb_debug_lore(1);
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, spot.y * Wd + spot.x)); pump();
+  const codexRare = ((w.pfb_codex_get() >>> 0) & (1 << 5)) !== 0; // id 5: capitão
   const rareRead = stats[0] === 1 && stats[22] === 0 && wmap[spot.y * Wd + spot.x] === 0x2E;
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate2)); pump();
   const shelf1 = Array.from(new Uint8Array(w.memory.buffer, w.pfb_shelf_ptr(), 16));
   const storyOut = stats[0] === 6 && stats[22] === 0 && gridText().includes('a historia saiu com voce');
   const noShelf = shelf0.every((v, i) => shelf1[i] === v);
-  return rareRead && storyOut && noShelf;
+  return rareRead && codexRare && storyOut && noShelf;
 })();
 console.log(extractOK
   ? 'PASS - extração parcial: com saque ou rara lida o portão é desfecho (estado 6), sem nada não abre; a rara abre a saída sem entrar na sacola e a estante fica; MAX_DEPTH sobrevive'
