@@ -132,6 +132,7 @@ pub(crate) fn reset_run_state(seed: u32) {
     unsafe {
         CROWN = false;
         SHARD = false;
+        DBG_RUN = false; // run normal: só o caminho do modo debug liga a flag
         BAG = 0;      // sacola nova: run nova não herda o que queimou
         MAX_DEPTH = 1; // a descida da run recomeça do térreo
         BAG_O = [0; BAG_TOTAL]; // as origens queimam com a sacola
@@ -268,6 +269,10 @@ pub(crate) fn loadout_take() {
 // tem). A MORTE não chama: o loadout que estava em cima queima.
 pub(crate) fn shelf_absorb() {
     unsafe {
+        // a run do modo debug não escreve na estante: validar composições
+        // não pode presentear/queimar o localStorage do jogador. A estante
+        // continua testável pelo loadout normal.
+        if DBG_RUN { return; }
         for k in 0..BAG as usize {
             let f = BAG_O[k] as usize;
             if f >= 1 && f <= 8 {
@@ -316,6 +321,68 @@ pub(crate) fn loadout_cycle(dir: i32) {
                 if dir < 0 && LO_BAG > 0 { LO_BAG -= 1; }
             }
         }
+    }
+}
+
+// o ciclo dos campos do MODO DEBUG: arma e armadura giram nos intervalos
+// COMPLETOS (nada de shelf mask); as relíquias param no teto físico da
+// sacola; fragmento/coroa alternam.
+pub(crate) fn debug_cycle(dir: i32) {
+    unsafe {
+        match DBG_SEL {
+            0 => { KONSEL = ((KONSEL as i32 + dir + 8) % 8) as u8; }
+            1 => { DBG_WPN = ((DBG_WPN as i32 + dir + 6) % 6) as u8; }
+            2 => { DBG_ARM = ((DBG_ARM as i32 + dir + 4) % 4) as u8; }
+            3..=6 => {
+                let k = (DBG_SEL - 3) as usize;
+                let total = DBG_BAG[0] as usize + DBG_BAG[1] as usize
+                    + DBG_BAG[2] as usize + DBG_BAG[3] as usize;
+                if dir > 0 {
+                    if total < BAG_TOTAL { DBG_BAG[k] += 1; }
+                } else if DBG_BAG[k] > 0 {
+                    DBG_BAG[k] -= 1;
+                }
+            }
+            7 => { DBG_SHARD = !DBG_SHARD; }
+            _ => { DBG_CROWN = !DBG_CROWN; }
+        }
+    }
+}
+
+// MODO DEBUG (o konami -> ST_SELECT -> D): a run nasce com a composição
+// escolhida, SEM passar pela estante. O andar chega por parâmetro porque o
+// reset zera KONSEL; WPN/ARM entram direto (o loadout não filtra nada) e as
+// relíquias ganham a origem do primeiro andar do tipo (rel_kind): moeda 1,
+// insígnia 2, cunha 4, osso 6. O teto físico da sacola manda (16).
+pub(crate) fn debug_start(wpn: u8, arm: u8, bags: [u8; 4], shard: bool, crown: bool, depth: u8, seed: u32) {
+    unsafe {
+        let d = depth.max(1).min(FLOORS as u8);
+        reset_run_state(seed | 1);
+        DBG_RUN = true;
+        WPN = wpn.min(5);
+        ARM = arm.min(3);
+        let mut bag = 0usize;
+        let mut origins = [0u8; BAG_TOTAL];
+        let first_floor = [1u8, 2, 4, 6];
+        for k in 0..4usize {
+            let n = (bags[k] as usize).min(BAG_TOTAL - bag);
+            for _ in 0..n {
+                origins[bag] = first_floor[k];
+                bag += 1;
+            }
+        }
+        BAG = bag as u8;
+        BAG_O = origins;
+        SHARD = shard;
+        CROWN = crown;
+        // a Coroa na mão não remove o '§' do andar 8: ele é o tile exigido
+        // do fim do mapa (o gerador precisa de um destino). Pegar o § de
+        // novo só reafirma a flag — não duplica item nenhum.
+        if SHARD { push_event(EV_SHARD); }
+        if CROWN { push_event(EV_CROWN); }
+        if SHARD || CROWN { PING_T = 0; } // o material chia na mão: o ping sai já
+        if SHARD { HEART_T = 0; }         // e o pulso do peito bate já
+        jump_floor(d);
     }
 }
 

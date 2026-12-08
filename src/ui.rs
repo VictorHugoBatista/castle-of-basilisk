@@ -391,6 +391,8 @@ pub(crate) fn render() {
             render_controls();
         } else if st == ST_SELECT {
             render_select();
+        } else if st == ST_DEBUG {
+            render_debug();
         } else if st == ST_LOADOUT {
             render_loadout();
         } else if st == ST_CODEX {
@@ -795,7 +797,82 @@ pub(crate) fn render_select() {
     }
 
     write_center(20, "W/S - escolher  ·  ENTER - comecar la", A_UI);
-    write_center(21, "ESC - voltar", A_UI);
+    write_center(21, "D - modo debug  ·  ESC - voltar", A_UI);
+}
+
+// O MODO DEBUG (ST_SELECT -> D): a composição da run nasce livre — arma,
+// armadura, relíquias por tipo, fragmento e coroa, sem a estante. A tela é
+// filha da ESCOLHA DE ANDAR; o segredo continua só de quem digita o konami.
+pub(crate) fn render_debug() {
+    for x in 0..W() {
+        put(x, 0, b'-', A_TITLE);
+        put(x, H() - 2, b'-', A_TITLE);
+    }
+    for y in 0..H() {
+        put(0, y, b'|', A_TITLE);
+        put(W() - 1, y, b'|', A_TITLE);
+    }
+    put(0, 0, b'+', A_TITLE);
+    put(W() - 1, 0, b'+', A_TITLE);
+    put(0, H() - 2, b'+', A_TITLE);
+    put(W() - 1, H() - 2, b'+', A_TITLE);
+
+    write_big_center(2, "DEBUG", A_TITLE);
+    write_center(8, "comece com o que quiser:", A_UI);
+
+    unsafe {
+        let total = DBG_BAG[0] as usize + DBG_BAG[1] as usize
+            + DBG_BAG[2] as usize + DBG_BAG[3] as usize;
+        let rows = [10usize, 11, 12, 13, 14, 15, 16, 17, 18];
+        let labels = ["ANDAR", "ARMA", "PELE", "MOEDA", "INSIGNIA", "CUNHA",
+                      "OSSO", "FRAGMENTO", "COROA"];
+        for k in 0..9usize {
+            let y = rows[k];
+            let sel = DBG_SEL == k as u8;
+            let a = if sel { A_TITLE } else { A_UI };
+            if sel { write_str(6, y, ">", A_TITLE); }
+            write_str(8, y, labels[k], a);
+            match k {
+                0 => {
+                    let d = KONSEL + 1;
+                    put_num(19, y, d as u32, a);
+                    write_str(21, y, floor_name(d), a);
+                }
+                1 => { write_str(19, y, WPN_NAMES[DBG_WPN as usize], a); }
+                2 => { write_str(19, y, ARM_NAMES[DBG_ARM as usize], a); }
+                3..=6 => { put_num(19, y, DBG_BAG[k - 3] as u32, a); }
+                7 => { write_str(19, y, if DBG_SHARD { "SIM" } else { "NAO" }, a); }
+                _ => { write_str(19, y, if DBG_CROWN { "SIM" } else { "NAO" }, a); }
+            }
+        }
+
+        // a sacola: total e o teto físico (cada 2 = +1 de raio, teto 2)
+        write_str(8, 20, "sacola:", A_UI);
+        let x = put_num(16, 20, total as u32, if total > 0 { A_RELIC } else { A_UI });
+        write_str(x, 20, "/16", A_UI);
+
+        // a linha da voz: a lore da peça escolhida ou a regra do campo
+        let hint = match DBG_SEL {
+            1 => WPN_LORE[DBG_WPN as usize],
+            2 => ARM_LORE[DBG_ARM as usize],
+            3..=6 => "cada tipo de reliquia tem contador proprio.",
+            7 => "o fragmento chia: pulso e ping acordam na mao.",
+            8 => "a coroa chia: a cacada eterna comeca agora.",
+            _ => "o andar escolhido mantem as regras de sempre.",
+        };
+        write_center(22, hint, A_THOUGHT);
+
+        if total > 0 {
+            write_center(23, "sair pesado e sair barulhento.", A_UI);
+        }
+    }
+
+    // a mesa é de validação: o desfecho não alimenta a estante (o aviso
+    // existe para ninguém achar que o saque do debug virou troféu)
+    write_center(24, "esta run nao absorve a estante.", A_UI);
+
+    write_center(26, "W/S campo  ·  A/D muda  ·  ENTER comeca", A_UI);
+    write_center(27, "ESC - voltar", A_UI);
 }
 
 
@@ -848,6 +925,9 @@ pub(crate) fn render_win() {
     write_center(12, "voce escapou do olhar que comeu uma era.", A_UI);
     write_center(14, "o castelo fica orfao de reis.", A_UI);
     write_center(16, "a besta continua, paciente, no escuro.", A_UI);
+    unsafe {
+        if DBG_RUN { write_center(18, "modo debug: a estante nao recebe este saque.", A_UI); }
+    }
     write_center(30, "ENTER - OUTRO DESTINO", A_ALERT);
 }
 
@@ -868,6 +948,9 @@ pub(crate) fn render_extract() {
             }
         } else {
             write_center(15, "as maos voltaram vazias.", A_UI);
+        }
+        if DBG_RUN {
+            write_center(18, "modo debug: a estante nao recebe este saque.", A_UI);
         }
         write_center(19, "a coroa continua la dentro.", A_UI);
         write_center(30, "ENTER - OUTRO DESTINO", A_ALERT);

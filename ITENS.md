@@ -17,6 +17,10 @@
 
 - **Itens são tiles**: `[char][attr]` no grid; pegar = virar `T_FLOOR`
   ao pisar (`src/flow.rs`, mecânica provada de `§`/`¤`). Zero alocação.
+- **Modo debug**: o konami (**↑↑↓↓←→←→B A**) → ESCOLHA DE ANDAR → **D**
+  abre a mesa; **ENTER** começa a run com qualquer combinação de arma,
+  armadura, relíquia por tipo, Fragmento e Coroa, sem passar pela estante; a
+  estante não é lida nem absorvida no desfecho.
 - **Não há moeda**: o valor do saque é a **estante** (origem, na tela de
   loadout) e o **códice** (lore lida). Valor, aqui, não é número — quanto mais
   fundo o andar de origem, mais raro o spawn e mais funda a história.

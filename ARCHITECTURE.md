@@ -104,8 +104,9 @@ Exports (contrato publico — nao quebrar):
 | `pfb_codex_set` | `(mask: u32)`                | o CÓDICE (fase 6): o JS publica no boot o que o localStorage guardou — bits 1..18 dos textos lidos; o RT usa o espelho para a tela do título e para não repetir a primeira leitura de uma peça/comum já conhecida |
 | `pfb_codex_get` | `() u32`                     | espelho do códice para o JS persistir (bits 1..18; a verdade entre sessões é o localStorage) |
 | `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN, **128 ATACAR — o golpe consome o tick quando dispara; o cooldown conta no RT**) |
-| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**; no CODICE (estado 8), W/S andam SÓ entre os textos lidos e ESC volta — o ENTER que abriu a tela pode repetir e não pode virar toggle) |
-| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa), 7 loadout (a tela da estante), 8 códice (a memória do que foi lido) |
+| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**; no CODICE (estado 8), W/S andam SÓ entre os textos lidos e ESC volta — o ENTER que abriu a tela pode repetir e não pode virar toggle; no MODO DEBUG (estado 9), W/S escolhe o campo e A/D muda — D/→ na ESCOLHA DE ANDAR abre a mesa) |
+| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque; a vitória continua só a coroa), 7 loadout (a tela da estante), 8 códice (a memória do que foi lido), 9 modo debug (a mesa livre do konami) |
+| `pfb_debug_start` | `(wpn: u32, arm: u32, rels: u32, depth: u32, flags: u32, seed: u32)` | o MODO DEBUG por ABI: arma 0..5, armadura 0..3, `rels` com quatro contadores de 5 bits (bits 0..4 moeda, 5..9 insignia, 10..14 cunha, 15..19 osso; a soma respeita 16), `flags` bit0 fragmento · bit1 coroa, `depth` 1..8; a run nasce com `DBG_RUN` (a estante não é lida nem absorvida) |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
 | `pfb_ui_ptr`    | `() u32`                     | barra de UI fabricada (W0 celulas x [char,attr]): dica contextual / nome do andar / pensamentos (attr 16) / página do exame (attr 23) |
@@ -1274,5 +1275,24 @@ Ultima atualizacao: 2026-11-23
   (dev tool). Cursor em `KONSEL`, envolve (8 -> 1);
   ESC volta às CONTROLES. A abertura SÓ nas CONTROLES (fora, o rastro não
   anda — e os passos errados resetam no próprio lugar).
+- **MODO DEBUG (ST_DEBUG, estado 9)**: na ESCOLHA DE ANDAR, `D/→` abre a
+  mesa livre do konami. Nove campos: andar (`KONSEL` 0..7, exibido como
+  1..8), arma (0..5), armadura (0..3), quatro contadores de relíquia por
+  tipo (moeda, insígnia, cunha, osso; soma ≤ `BAG_TOTAL`=16) e os flags
+  Fragmento/Coroa. Arma e armadura giram nos intervalos COMPLETOS — esta
+  tela não usa `loadout_cycle` nem as máscaras da estante; qualquer arma
+  combina com qualquer armadura, inclusive mãos (0) e roupas de ladrão (0).
+  As relíquias ganham a origem do primeiro andar do tipo (`rel_kind`): moeda
+  1 · insígnia 2 · cunha 4 · osso 6. O Fragmento na mão suprime o `¤`
+  natural do gerador; a Coroa na mão NÃO remove o `§` do andar 8 — ele é o
+  tile exigido do fim do mapa (pegar de novo só reafirma a flag). O `ENTER`
+  chama `debug_start`, que faz o reset da
+  run, injeta `WPN`/`ARM`/`BAG`/`BAG_O`/`SHARD`/`CROWN` direto e salta por
+  `jump_floor`. A flag `DBG_RUN` marca a run: `shelf_absorb` não absorve o
+  desfecho (vitória/extração) e o modo não lê a estante — validar uma
+  composição não altera a estante do jogador (o códice continua como
+  sempre: ler uma lore no debug marca o texto). A semente da tela é `R32|1`
+  (o salto do konami); a ABI `pfb_debug_start` aceita semente explícita
+  para reprodutibilidade.
 - **ARRIV**: tick da chegada no andar; os primeiros 18 ticks exibem
   `floor_name` ("MASMORRA ASSOMBRADA", "CANAIS ENVENENADOS") na barra de UI.
