@@ -35,9 +35,15 @@
   estante forneceu").
 - **Morte queima tudo que estava em cima** (loadout + sacola). Só o
   extraído em runs anteriores persiste (`localStorage` no JS).
+- **Extração**: o portão `<` do térreo aceita a sacola com qualquer saque,
+  a rara lida na run **ou uma peça de arma/armadura que não seja o próprio
+  do ladrão** na mão/corpo. O próprio (mãos, estilete, roupas de ladrão)
+  não paga a saída; a peça que paga volta para a estante no absorve.
 - **HUD**: §/¤ e as relíquias comuns abrem o quadro da placa; a arma/
-  armadura equipada entra depois da primeira lore do tipo (fase 6). O
-  nome chega pela lore, o glifo é o nome em jogo.
+  armadura equipada entra depois da primeira lore do tipo (fase 6) — as
+  peças do próprio ladrão (estilete + roupas) já nascem conhecidas e
+  aparecem desde a primeira run. O nome chega pela lore, o glifo é o nome
+  em jogo.
 
 ## 2. armas (melee, fase 2; drops na fase 3)
 
@@ -60,7 +66,9 @@ tela sem acento (o glifo É o nome; a frase é a voz da cabeça, LORE §9.2).
 A **primeira pega do tipo** abre o exame de duas páginas do id 9..14 em
 `src/lore.rs`; a legenda acima é a do menu, que aparece sozinha e por
 isso fecha a frase. Depois, o glifo da peça equipada fica na placa do HUD
-(fase 6).
+(fase 6). O estilete e as roupas de ladrão são as peças PRÓPRIAS do
+ladrão: ele nasce com elas, então não têm primeira pega — já entram no
+códice e no HUD desde o boot (`CODEX_DEFAULT`).
 
 ## 3. armaduras (fase 2; drops na fase 3)
 

@@ -104,8 +104,10 @@ pub extern "C" fn pfb_shelf_ptr() -> u32 { unsafe { SHELF.as_ptr() as u32 } }
 /// O CÓDICE (fase 6): o JS publica no BOOT o que o localStorage guardou
 /// (bits 1..18 dos textos lidos) e o RT usa o espelho para a tela do título
 /// e para não repetir a primeira leitura de uma peça/comum já conhecida.
-/// A VERDADE entre sessões continua no navegador; o RT é a verdade da
-/// sessão (mesma disciplina da estante).
+/// As peças do próprio ladrão (estilete + roupas) entram SEMPRE na máscara:
+/// ele nasce com elas, então o códice as conhece desde o boot. A VERDADE
+/// entre sessões continua no navegador; o RT é a verdade da sessão (mesma
+/// disciplina da estante).
 #[no_mangle]
 pub extern "C" fn pfb_codex_set(mask: u32) {
     codex_set(mask);

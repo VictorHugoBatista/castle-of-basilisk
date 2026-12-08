@@ -198,9 +198,17 @@ pub(crate) fn lore_rare_id(depth: u8) -> u8 {
 pub(crate) fn lore_common_id(depth: u8) -> u8 { 1 + rel_kind(depth) as u8 }
 
 #[inline]
-pub(crate) fn lore_wpn_id(w: u8) -> u8 { 9 + w.min(5) }
+pub(crate) const fn lore_wpn_id(w: u8) -> u8 { 9 + if w > 5 { 5 } else { w } }
 #[inline]
-pub(crate) fn lore_arm_id(a: u8) -> u8 { 15 + a.min(3) }
+pub(crate) const fn lore_arm_id(a: u8) -> u8 { 15 + if a > 3 { 3 } else { a } }
+
+// As peças PRÓPRIAS do ladrão não têm "primeira pega": ele nasce com elas.
+// O CÓDICE as conhece desde o boot — os bits 10 (estilete) e 15 (roupas)
+// entram em toda máscara publicada pelo JS, e o HUD mostra o próprio
+// equipamento desde a primeira run. A frase delas nunca reabre numa troca de
+// drop (já estão lidas), e a legenda continua sendo a da estante.
+pub(crate) const CODEX_DEFAULT: u32 =
+    (1u32 << lore_wpn_id(W_STILETTO)) | (1u32 << lore_arm_id(AR_THIEF));
 
 // ================= leitura =================
 
@@ -334,13 +342,16 @@ pub(crate) fn exam_text() -> &'static str {
 pub(crate) fn codex_mask() -> u32 { unsafe { CODEX } }
 
 pub(crate) fn codex_set(mask: u32) {
-    // bits válidos: 1..18 (o 0 não é texto; 19..31 não existem).
-    unsafe { CODEX = mask & CODEX_MASK; }
+    // bits válidos: 1..18 (o 0 não é texto; 19..31 não existem). As peças do
+    // próprio ladrão (estilete + roupas) entram SEMPRE: ele nasce com elas,
+    // então o código as conhece desde o boot (o debug clear continua zerando
+    // para isolar cenário).
+    unsafe { CODEX = (mask | CODEX_DEFAULT) & CODEX_MASK; }
 }
 
 pub(crate) fn codex_count() -> u32 { codex_mask().count_ones() }
 
-// primeiro id lido (0 = códice vazio)
+// primeiro id conhecido (0 = códice vazio; só acontece no debug clear)
 pub(crate) fn codex_first() -> u8 {
     for id in 1..LORE_COUNT as u8 {
         if lore_seen(id) { return id; }
@@ -348,7 +359,7 @@ pub(crate) fn codex_first() -> u8 {
     0
 }
 
-// anda para o próximo/anterior id LIDO, dando a volta; sem nenhum, fica 0.
+// anda para o próximo/anterior id CONHECIDO, dando a volta; sem nenhum, fica 0.
 pub(crate) fn codex_step(from: u8, dir: i32) -> u8 {
     if codex_mask() == 0 { return 0; }
     let n = LORE_COUNT as i32;

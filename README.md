@@ -221,17 +221,20 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 - **O jingle das moedas**: cada 2 relíquias carregadas = passo **+1 de raio**
   (teto +2) — você não anda calado carregado, não importa a cadência. Correr
   com a sacola é o dobro do convite.
-- **O portão `<` do térreo**: com QUALQUER saque na sacola **ou com uma
-  relíquia rara lida na run**, pisar nele encerra a run em **extração
+- **O portão `<` do térreo**: com QUALQUER saque na sacola, com uma
+  relíquia rara lida na run **ou com uma peça de arma/armadura que não seja
+  o próprio do ladrão na mão/corpo**, pisar nele encerra a run em **extração
   parcial** (`VOCE SAIU VIVO.` — o saque segue seu). A rara não entra na
   sacola: o objeto fica, a história sai (a tela do desfecho diz isso). Sem
-  saque, sem rara e sem coroa, o portão não abre. E **morte não extrai**:
-  morrer carregado é só morrer — o que queima na morte é tudo que estava
-  em cima.
-- No HUD, a placa abre com a sacola: **um quadro por tipo de moeda com o
-  contador dele** (¢ na cor da origem) e rótulo em cada régua (SOM · FOLEGO ·
-  MEDO · VIDA) — §/¤ continuam com os seus quadros. A **régua da vida** mora
-  na placa desde a fase 2: cheia é o vermelho do sangue; a 1, pulsa.
+  saque, sem rara, sem peça e sem coroa, o portão não abre. E **morte não
+  extrai**: morrer carregado é só morrer — o que queima na morte é tudo que
+  estava em cima.
+- No HUD, a placa abre com o **próprio equipamento** (estilete e roupas são
+  conhecidos desde o boot) e cresce com a sacola: **um quadro por tipo de
+  moeda com o contador dele** (¢ na cor da origem) e rótulo em cada régua
+  (SOM · FOLEGO · MEDO · VIDA) — §/¤ continuam com os seus quadros. A
+  **régua da vida** mora na placa desde a fase 2: cheia é o vermelho do
+  sangue; a 1, pulsa.
 
 ## relíquias raras e o códice
 
@@ -244,8 +247,9 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   (nome + texto inteiro) — **morte não apaga o que você leu**. A rara não
   ocupa a sacola: o tile é consumido no exame, e o valor é a história — mas
   uma rara lida na run já paga a saída pelo portão do térreo.
-- **`CODICE` no título** lista o que você leu (só o lido, em duas colunas) e
-  mostra o texto do selecionado, até 4 páginas. **W/S** anda entre os
+- **`CODICE` no título** lista o que você conhece — o lido mais o próprio
+  do ladrão (estilete e roupas, que ele já nasce sabendo), em duas colunas —
+  e mostra o texto do selecionado, até 4 páginas. **W/S** anda entre os
   textos, **ESC** volta. Ele mora no `localStorage` do navegador: uma
   relíquia lida numa run perdida continua no códice para sempre.
 - **A primeira pega de uma arma/armadura dropada** abre o texto de duas

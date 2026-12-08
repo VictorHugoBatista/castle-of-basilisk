@@ -177,8 +177,10 @@ function hudKinds() {
   return kinds;
 }
 // O CÓDICE (fase 6): bits 1..18 dos textos lidos. O espelho vem do RT
-// (que recebeu o localStorage no boot); o HUD só mostra a peça cuja lore
-// o ladrão JÁ leu — o glifo é o nome em jogo, a cor é o grupo.
+// (que recebeu o localStorage no boot); o HUD mostra a peça cuja lore o
+// ladrão conhece — o glifo é o nome em jogo, a cor é o grupo. O próprio
+// ladrão (estilete + roupas) já nasce conhecido, então os dois quadros
+// aparecem desde a primeira run.
 let codexMask = 0;
 const codexHas = (id) => ((codexMask >>> id) & 1) === 1;
 // a cor da peça é do GRUPO, não do id da peça (a ordem dos ids não é a
@@ -191,9 +193,8 @@ function hudBoxes() {
   const list = [];
   if (stats[8] === 1) list.push({ g: 0xA7, kind: -1, a: 5 });       // § coroa
   else if (stats[20] === 1) list.push({ g: 0xA4, kind: -1, a: 5 }); // ¤ fragmento (enquanto é ELE)
-  // fase 6: a arma/armadura equipada de cujo TIPO o ladrão já leu a frase
-  // (as próprias do ladrão entram se ele largar e pegar de volta; as
-  // roupas também, porque o `]` de um Beira devolve AR_THIEF)
+  // fase 6: a arma/armadura equipada de cujo TIPO o ladrão já conhece a
+  // frase (o estilete e as roupas entram desde a primeira run: CODEX_DEFAULT)
   const wpn = stats[25] || 0;
   if (wpn > 0 && codexHas(9 + wpn)) {
     list.push({ g: 0x21, kind: -2, a: WPN_ATTR[wpn] }); // '!'
@@ -1105,6 +1106,9 @@ function loadCodice() {
   try { m = (parseInt(localStorage.getItem(CODEX_KEY) || '0', 10) | 0) >>> 0; } catch (err) {}
   codexMask = m & 0x7fffe; // bits 1..18 (LORE_COUNT 19)
   w.pfb_codex_set(codexMask);
+  // o RT devolve a máscara da SESSÃO: ele liga os bits do próprio ladrão
+  // (estilete + roupas) que nascem conhecidos; o HUD lê esta cópia
+  codexMask = (w.pfb_codex_get() >>> 0) & 0x7fffe;
 }
 function saveCodice() {
   try {

@@ -625,8 +625,9 @@ pub(crate) fn render_loadout() {
 }
 
 // A TELA DO CODICE (fase 6): o que o ladrão leu vira memória entre runs.
-// O JS guarda os ids no localStorage; o RT recebe o espelho no boot. A tela
-// lista SÓ o que foi lido, em duas colunas, e mostra o TEXTO INTEIRO do
+// O JS guarda os ids no localStorage; o RT recebe o espelho no boot e força
+// as peças do próprio ladrão (estilete + roupas) — ele nasce sabendo. A tela
+// lista SÓ o conhecido, em duas colunas, e mostra o TEXTO INTEIRO do
 // selecionado (até 4 páginas) — o exame paginado continua na run; aqui a
 // leitura é a memória, não a cena.
 pub(crate) fn render_codex() {
@@ -644,7 +645,7 @@ pub(crate) fn render_codex() {
     put(W() - 1, H() - 2, b'+', A_TITLE);
 
     write_big_center(1, "CODICE", A_TITLE);
-    write_center(7, "o que voce leu nao sai de voce", A_UI);
+    write_center(7, "o que voce sabe nao sai de voce", A_UI);
 
     let total = codex_count();
     unsafe {
@@ -958,6 +959,11 @@ pub(crate) fn render_extract() {
             }
         } else if RARE_TAKEN != 0 {
             write_center(15, "a reliquia ficou. a historia saiu com voce.", A_LORE);
+        } else if WPN >= 2 || ARM >= 1 {
+            // a extração também paga com uma peça que não é o próprio do
+            // ladrão (o drop do grupo, ou a peça que a estante emprestou):
+            // ela sai com ele e volta para a estante no absorve
+            write_center(15, "a peca que estava em cima saiu com voce.", A_UI);
         } else {
             write_center(15, "as maos voltaram vazias.", A_UI);
         }

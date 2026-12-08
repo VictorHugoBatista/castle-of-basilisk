@@ -569,10 +569,15 @@ pub(crate) fn game_step(mut input: u32) {
                     T_UP => {
                         if DEPTH > 1 { ascend(); portaled = true; }
                         else if CROWN { win(); portaled = true; }
-                        else if BAG > 0 || RARE_TAKEN != 0 { extract(); portaled = true; }
-                        // a RARA lida na run também paga a saída (a insígnia
-                        // não ocupa a sacola: o objeto fica, a história sai) —
-                        // sem coroa, sem saque e sem rara o portão não abre
+                        // o portão aceita QUALQUER saque: a sacola, a rara lida
+                        // na run (o objeto fica, a história sai) ou a PEÇA na
+                        // mão/corpo que não é o próprio do ladrão (o drop ou o
+                        // que a estante emprestou — o absorve a devolve)
+                        else if BAG > 0 || RARE_TAKEN != 0 || WPN >= 2 || ARM >= 1 {
+                            extract(); portaled = true;
+                        }
+                        // sem coroa, sem saque, sem rara e sem peça o portão
+                        // não abre
                     }
                     T_CROWN => {
                         CROWN = true;
