@@ -631,7 +631,8 @@ Decisoes:
 ### 3.3. Testes headless
 
 Nome: `scripts/smoke.mjs` (gate) e `scripts/debug6.mjs` (bancada de vitoria)
-e `scripts/fear_bench.mjs` (bancada do medo) e `scripts/js2rust.mjs` (auditoria
+e `scripts/fear_bench.mjs` (bancada do medo) e `scripts/winrate_bench.mjs`
+(bancada da vitoria por loadout) e `scripts/js2rust.mjs` (auditoria
 JS->RUST)
 
 Descricao: rodam o MESMO binario do navegador direto no Node. O smoke valida
@@ -645,6 +646,14 @@ ele tem cinco cenarios: `normal` (o playthrough da coroa), `extrator` (o loop
 da extracao parcial), `cacado` (o extrator que luta todo NPC encostado),
 `briga` (a Guarda x Cova chamando ELA) e `exame` (o leitor da rara) —
 `node scripts/fear_bench.mjs 40 <modo>`.
+
+O `winrate_bench` fixa o loadout pelo MODO DEBUG (`pfb_debug_start`: arma,
+armadura, sacola, fragmento, coroa e andar) e mede a tentativa da coroa —
+pegar o `§` no acervo e voltar ao portão do térreo vivo. Todas as células
+rodam as MESMAS seeds (ímpares: `pfb_debug_start` faz `seed|1`), então a
+comparação é pareada e o McNemar da célula contra a primeira é o que separa
+efeito de ruído: com a taxa de ~5% e 400 seeds, nenhuma diferença de loadout
+passa do ruído; com 2000 pareadas, a sacola já mostra a dose-resposta.
 
 Nota sobre o cenario do sibilo (evento 22): a GEOMETRIA E COMANDADA por
 design — teletransporte discreto dela a 3 tiles (debug_bas_place nao ticka o
