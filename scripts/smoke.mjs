@@ -4037,8 +4037,22 @@ const debugEstante = scenario('modo debug: a composicao livre nao le nem absorve
   if (stats[0] !== 3) return false; // ST_WIN
   // o desfecho não pode mentir: a tela avisa que a estante não recebe o saque
   if (!gridText().includes('nao recebe este saque')) return false;
-  const after = Array.from(shv());
-  return before.every((v, i) => after[i] === v);
+  const afterWin = Array.from(shv());
+  if (!before.every((v, i) => afterWin[i] === v)) return false;
+  // a EXTRAÇÃO PARCIAL (sem coroa, com sacola) também pula o absorve e avisa
+  w.pfb_debug_start(5, 3, 1, 1, 0, 424243);
+  ensureViews();
+  if (stats[0] !== 1 || stats[22] !== 1) return false;
+  const gate2 = findTile(0x3C);
+  const gn2 = gate2 >= 0 ? walkNeighbor(gate2) : null;
+  if (!gn2) return false;
+  keepAwayFrom(gate2);
+  place(gn2.x, gn2.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate2)); pump();
+  if (stats[0] !== 6) return false; // ST_EXTRACT
+  if (!gridText().includes('nao recebe este saque')) return false;
+  const afterExtract = Array.from(shv());
+  return before.every((v, i) => afterExtract[i] === v);
 });
 
 // 5e. o salto do KONAMI é uma RUN NOVA: a sacola da run anterior não
