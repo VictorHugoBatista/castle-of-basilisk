@@ -174,7 +174,10 @@ pub(crate) fn lore_seen(id: u8) -> bool {
     id > 0 && id < LORE_COUNT as u8 && unsafe { CODEX & (1u32 << id) != 0 }
 }
 
-fn lore_mark(id: u8) {
+// A rara marca o CÓDICE já na pega (o tile é a cena): se o exame dela entrar
+// na fila de outro texto, o id não se perde no desfecho — a saída com a rara
+// pode acontecer antes de a sessão dela começar.
+pub(crate) fn lore_mark(id: u8) {
     if id > 0 && id < LORE_COUNT as u8 {
         unsafe { CODEX |= 1u32 << id; }
     }

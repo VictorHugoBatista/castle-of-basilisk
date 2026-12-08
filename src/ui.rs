@@ -946,6 +946,13 @@ pub(crate) fn render_extract() {
                 3 => { write_center(16, "tres reliquias que o castelo nao recupera.", A_UI); }
                 _ => { write_center(16, "a sacola inteira. o castelo perdeu.", A_UI); }
             }
+            // a rara não ocupa a sacola: quando ela também veio, a história
+            // é uma linha própria — o objeto ficou, a lembrança saiu
+            if RARE_TAKEN != 0 {
+                write_center(17, "a historia tambem saiu com voce.", A_LORE);
+            }
+        } else if RARE_TAKEN != 0 {
+            write_center(15, "a reliquia ficou. a historia saiu com voce.", A_LORE);
         } else {
             write_center(15, "as maos voltaram vazias.", A_UI);
         }

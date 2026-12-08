@@ -190,8 +190,9 @@ pub const EV_PING: u32 = 38;   // fase 7: o ping do que chia — o material entr
                                // o som é o chiado curto do metal no JS (case 38)
 
 // ---- estados do jogo: o desfecho do ladrão ----
-// ST_EXTRACT: sair pelo portão do térreo com QUALQUER saque — a fuga parcial
-// vira desfecho próprio. A VITÓRIA continua sendo só a coroa (ST_WIN intacto).
+// ST_EXTRACT: sair pelo portão do térreo com QUALQUER saque — ou com a rara
+// lida na run (o objeto fica, a história sai) — a fuga parcial vira desfecho
+// próprio. A VITÓRIA continua sendo só a coroa (ST_WIN intacto).
 pub const ST_EXTRACT: u8 = 6;
 // ST_LOADOUT: a tela de seleção no início da run (fase 5). O prd-extracao-saqueadores-vida.md falava
 // "estado 6", mas o 6 já nasceu do ST_EXTRACT (fase 1): o 7 é o estado

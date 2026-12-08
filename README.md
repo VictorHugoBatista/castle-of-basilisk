@@ -221,10 +221,13 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 - **O jingle das moedas**: cada 2 relíquias carregadas = passo **+1 de raio**
   (teto +2) — você não anda calado carregado, não importa a cadência. Correr
   com a sacola é o dobro do convite.
-- **O portão `<` do térreo**: com QUALQUER saque na sacola, pisar nele encerra
-  a run em **extração parcial** (`VOCE SAIU VIVO.` — o saque segue seu). Sem
-  saque e sem coroa, o portão não abre. E **morte não extrai**: morrer
-  carregado é só morrer — o que queima na morte é tudo que estava em cima.
+- **O portão `<` do térreo**: com QUALQUER saque na sacola **ou com uma
+  relíquia rara lida na run**, pisar nele encerra a run em **extração
+  parcial** (`VOCE SAIU VIVO.` — o saque segue seu). A rara não entra na
+  sacola: o objeto fica, a história sai (a tela do desfecho diz isso). Sem
+  saque, sem rara e sem coroa, o portão não abre. E **morte não extrai**:
+  morrer carregado é só morrer — o que queima na morte é tudo que estava
+  em cima.
 - No HUD, a placa abre com a sacola: **um quadro por tipo de moeda com o
   contador dele** (¢ na cor da origem) e rótulo em cada régua (SOM · FOLEGO ·
   MEDO · VIDA) — §/¤ continuam com os seus quadros. A **régua da vida** mora
@@ -240,7 +243,8 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 - **O exame paga em memória, não em moeda**: o texto lido entra no **códice**
   (nome + primeira página; as páginas do exame vivem na run) — **morte não
   apaga o que você leu**. A rara não ocupa a sacola: o tile é consumido no
-  exame, e o valor é a história.
+  exame, e o valor é a história — mas uma rara lida na run já paga a saída
+  pelo portão do térreo.
 - **`CODICE` no título** lista o que você leu (só o lido, em duas colunas) e
   mostra a primeira página do texto selecionado. **W/S** anda entre os
   textos, **ESC** volta. Ele mora no `localStorage` do navegador: uma
@@ -485,9 +489,9 @@ Nada de wasm-bindgen: o módulo expõe funções `#[no_mangle] extern "C"`:
   confirma com o ack
 - `pfb_state()` — 0 título, 1 jogando, 2 morto, 3 vitória, 4 controles,
   5 escolha de andar (o konami), 6 extração parcial (o portão do térreo
-  com saque; a vitória continua só a coroa), 7 loadout (a estante),
-  8 códice (a memória do que foi lido), 9 modo debug (a mesa livre do
-  konami)
+  com saque ou rara lida na run; a vitória continua só a coroa), 7 loadout
+  (a estante), 8 códice (a memória do que foi lido), 9 modo debug (a mesa
+  livre do konami)
 - `pfb_debug_*` — ferramentas dos testes (place/bas_place/map/**dmap**/probe/body_ptr/
   ai/**room_of**/give_crown/**give_shard**/**shard_reset**/**bag**/**dummy**/**start**/fear/fear_ptr/floor)
 

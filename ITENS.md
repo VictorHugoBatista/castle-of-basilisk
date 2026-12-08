@@ -98,7 +98,9 @@ de spawn** (até dois andares; a rara não ocupa a sacola — o valor é o
 códice), glifo `*` com pulso pálido próprio (lore não é pensamento; o
 exame abre pela linha da voz, 2–4 páginas, **sem pausar o tick**). Textos
 seguem a regra de pílula: confirma imagem, jamais mecanismo — e cada
-um sustenta leituras vivas.
+um sustenta leituras vivas. Ela não ocupa a sacola nem a estante — o
+objeto fica; o que sai com você é a história lida, e uma rara lida na
+run já basta para o portão do térreo abrir.
 
 | rara | andar | exame (texto candidato, 1ª página) | fonte da imagem |
 |---|---|---|---|

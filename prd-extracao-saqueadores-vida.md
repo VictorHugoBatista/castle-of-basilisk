@@ -67,7 +67,8 @@
 **Objetivo**: entrar e sair vivo vale alguma coisa, mesmo sem a coroa —
 a fuga parcial vira desfecho.
 
-- O portão `<` do térreo aceita sair com **qualquer saque**: estado novo
+- O portão `<` do térreo aceita sair com **qualquer saque** (e, desde a
+  revisão da fase 6, com a **rara lida na run**): estado novo
   de extração (a vitória continua sendo só a coroa — `src/flow.rs`,
   condição atual em `pfb_state()`).
 - `MAX_DEPTH` alcançado na run: `static mut` + campo em STATS — hoje só
@@ -268,6 +269,14 @@ o faça (canon: SAQUEADORES.md §3).
   são o canon (pá/sabre/foice/clava; manto/couraça/túnica), mas o sabre
   de alcance 2/dano 2 no spawn derruba o playthrough do bot até a régua
   final.
+  **Revisão (o portão)**: a rara lida na run passou a pagar a extração
+  parcial com a sacola vazia — o `T_UP` do térreo aceita
+  `BAG > 0 || RARE_TAKEN != 0`; a rara continua fora de `BAG`/`BAG_O` e
+  da estante (o objeto fica, a história sai) e a tela do desfecho ganhou
+  a linha `a reliquia ficou. a historia saiu com voce.`. O id da rara
+  entra no código já na pega (a fila de outro exame não perde a história
+  na saída). Smoke: a rara no portão com `BAG=0` abre o estado 6 e a
+  estante segue byte a byte idêntica.
 
 ## fase 7 — o debuff do fragmento (e o ping da coroa)
 

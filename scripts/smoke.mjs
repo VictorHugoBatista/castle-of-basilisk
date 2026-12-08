@@ -2444,8 +2444,10 @@ const relicSpawn = (() => {
   return perFloorOK && picked;
 })();
 
-// 3f-b. a extração parcial: com saque, o '<' do térreo é DESFECHO (estado
-// 6); sem saque, o portão não abre. E o fundo da run (MAX_DEPTH) sobrevive
+// 3f-b. a extração parcial: com saque OU com a rara lida na run, o '<' do
+// térreo é DESFECHO (estado 6); sem nada, o portão não abre. A rara abre a
+// saída SEM entrar na sacola (o objeto fica, a história sai) e a estante não
+// recebe o tile. E o fundo da run (MAX_DEPTH) sobrevive
 const extractOK = (() => {
   w.pfb_new_game(777);
   w.pfb_debug_floor(4); // desceu a fundo: MAX_DEPTH crava 4
@@ -2467,10 +2469,47 @@ const extractOK = (() => {
   place(nb.x, nb.y);
   if (stats[0] !== 1) return false;
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate)); pump();
-  return noLoot && stats[0] === 6 && stats[22] === 1 && stats[23] === 4;
+  const bagExtract = noLoot && stats[0] === 6 && stats[22] === 1 && stats[23] === 4;
+  if (!bagExtract) return false;
+
+  // ---- a RARA: pisa nela, lê, e volta ao portão com a sacola VAZIA ----
+  w.pfb_new_game(778);
+  ensureViews();
+  w.pfb_debug_codex_clear(); // isola: o código do teste não herda leituras
+  w.pfb_shelf_set(0, 0, 0); // a estante limpa: o absorve não pode ganhar a rara
+  const shelf0 = Array.from(new Uint8Array(w.memory.buffer, w.pfb_shelf_ptr(), 16));
+  const gate2 = findTile(0x3C);
+  // vizinho do portão que o pfb_debug_rare aceita (piso ou sombra)
+  const spot = (() => {
+    if (gate2 < 0) return null;
+    const sx = gate2 % Wd, sy = (gate2 / Wd) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = sx + dx, y = sy + dy;
+      if (x < 0 || y < 0 || x >= Wd || y >= Hd) continue;
+      const t = wmap[y * Wd + x];
+      if (t === 0x2E || t === 0x2C) return { x, y }; // T_FLOOR / T_SHADOW
+    }
+    return null;
+  })();
+  if (!spot) return false;
+  w.pfb_debug_rare(spot.x, spot.y);
+  keepAwayFrom(gate2);
+  // o jogador nasce no '<' (place_player_at_up): pisa na rara e volta
+  if (stats[3] !== gate2 % Wd || stats[4] !== ((gate2 / Wd) | 0)) return false;
+  // uma comum aberta ANTES: o exame da rara entra na fila e o código tem
+  // de lembrar a cena já na pega (a saída pode vir antes de a sessão abrir)
+  w.pfb_debug_lore(1);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, spot.y * Wd + spot.x)); pump();
+  const codexRare = ((w.pfb_codex_get() >>> 0) & (1 << 5)) !== 0; // id 5: capitão
+  const rareRead = stats[0] === 1 && stats[22] === 0 && wmap[spot.y * Wd + spot.x] === 0x2E;
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate2)); pump();
+  const shelf1 = Array.from(new Uint8Array(w.memory.buffer, w.pfb_shelf_ptr(), 16));
+  const storyOut = stats[0] === 6 && stats[22] === 0 && gridText().includes('a historia saiu com voce');
+  const noShelf = shelf0.every((v, i) => shelf1[i] === v);
+  return rareRead && codexRare && storyOut && noShelf;
 })();
 console.log(extractOK
-  ? 'PASS - extração parcial: com saque o portão é desfecho (estado 6), sem saque não abre; MAX_DEPTH sobrevive'
+  ? 'PASS - extração parcial: com saque ou rara lida o portão é desfecho (estado 6), sem nada não abre; a rara abre a saída sem entrar na sacola e a estante fica; MAX_DEPTH sobrevive'
   : 'FAIL - extração parcial');
 
 // 3f-c. o contador de cada moeda (a mudança do dono: o poço único de 4
