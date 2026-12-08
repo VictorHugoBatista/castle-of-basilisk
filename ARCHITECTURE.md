@@ -1287,8 +1287,9 @@ Ultima atualizacao: 2026-11-23
   run, injeta `WPN`/`ARM`/`BAG`/`BAG_O`/`SHARD`/`CROWN` direto e salta por
   `jump_floor`. A flag `DBG_RUN` marca a run: `shelf_absorb` não absorve o
   desfecho (vitória/extração) e o modo não lê a estante — validar uma
-  composição não altera o `localStorage`. A semente da tela é `R32|1` (o
-  salto do konami); a ABI `pfb_debug_start` aceita semente explícita para
-  reprodutibilidade.
+  composição não altera a estante do jogador (o códice continua como
+  sempre: ler uma lore no debug marca o texto). A semente da tela é `R32|1`
+  (o salto do konami); a ABI `pfb_debug_start` aceita semente explícita
+  para reprodutibilidade.
 - **ARRIV**: tick da chegada no andar; os primeiros 18 ticks exibem
   `floor_name` ("MASMORRA ASSOMBRADA", "CANAIS ENVENENADOS") na barra de UI.

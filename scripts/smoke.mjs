@@ -194,13 +194,16 @@ const debugModo = scenario('modo debug: o konami -> D escolhe arma, armadura, re
   if (stats[0] !== 5) return false;
   w.pfb_menu(km.right);              // reabre, com o andar do cursor (1)
   if (stats[0] !== 9) return false;
+  // o aviso da mesa: a run não alimenta a estante
+  if (!gridText().includes('nao absorve a estante')) return false;
 
-  // ANDAR 1 -> 3; ARMA estilete -> clava (5); PELE roupas -> couraça (3)
-  w.pfb_menu(km.right); w.pfb_menu(km.right);
+  // o WRAP dos campos: ANDAR 1 -> 8 (A/←) -> 3; ARMA 1 -> 0 -> 5; PELE 0 -> 3
+  w.pfb_menu(km.left);               // 1 -> 8
+  w.pfb_menu(km.right); w.pfb_menu(km.right); w.pfb_menu(km.right); // 8 -> 3
   w.pfb_menu(km.down);
-  for (let k = 0; k < 4; k++) w.pfb_menu(km.right);
+  w.pfb_menu(km.left); w.pfb_menu(km.left); // estilete 1 -> mãos 0 -> clava 5
   w.pfb_menu(km.down);
-  for (let k = 0; k < 3; k++) w.pfb_menu(km.right);
+  w.pfb_menu(km.left);               // roupas 0 -> couraça 3
 
   // MOEDA 2 · INSIGNIA 1 · CUNHA 3 · OSSO 1 = 7 relíquias, origens 1/2/4/6
   w.pfb_menu(km.down); w.pfb_menu(km.right); w.pfb_menu(km.right);
@@ -4032,6 +4035,8 @@ const debugEstante = scenario('modo debug: a composicao livre nao le nem absorve
   place(gn.x, gn.y);
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate)); pump();
   if (stats[0] !== 3) return false; // ST_WIN
+  // o desfecho não pode mentir: a tela avisa que a estante não recebe o saque
+  if (!gridText().includes('nao recebe este saque')) return false;
   const after = Array.from(shv());
   return before.every((v, i) => after[i] === v);
 });

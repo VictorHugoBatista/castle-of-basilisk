@@ -848,8 +848,8 @@ pub(crate) fn render_debug() {
 
         // a sacola: total e o teto físico (cada 2 = +1 de raio, teto 2)
         write_str(8, 20, "sacola:", A_UI);
-        put_num(16, 20, total as u32, if total > 0 { A_RELIC } else { A_UI });
-        write_str(18, 20, "/16", A_UI);
+        let x = put_num(16, 20, total as u32, if total > 0 { A_RELIC } else { A_UI });
+        write_str(x, 20, "/16", A_UI);
 
         // a linha da voz: a lore da peça escolhida ou a regra do campo
         let hint = match DBG_SEL {
@@ -866,6 +866,10 @@ pub(crate) fn render_debug() {
             write_center(23, "sair pesado e sair barulhento.", A_UI);
         }
     }
+
+    // a mesa é de validação: o desfecho não alimenta a estante (o aviso
+    // existe para ninguém achar que o saque do debug virou troféu)
+    write_center(24, "esta run nao absorve a estante.", A_UI);
 
     write_center(26, "W/S campo  ·  A/D muda  ·  ENTER comeca", A_UI);
     write_center(27, "ESC - voltar", A_UI);
@@ -921,6 +925,9 @@ pub(crate) fn render_win() {
     write_center(12, "voce escapou do olhar que comeu uma era.", A_UI);
     write_center(14, "o castelo fica orfao de reis.", A_UI);
     write_center(16, "a besta continua, paciente, no escuro.", A_UI);
+    unsafe {
+        if DBG_RUN { write_center(18, "modo debug: a estante nao recebe este saque.", A_UI); }
+    }
     write_center(30, "ENTER - OUTRO DESTINO", A_ALERT);
 }
 
@@ -941,6 +948,9 @@ pub(crate) fn render_extract() {
             }
         } else {
             write_center(15, "as maos voltaram vazias.", A_UI);
+        }
+        if DBG_RUN {
+            write_center(18, "modo debug: a estante nao recebe este saque.", A_UI);
         }
         write_center(19, "a coroa continua la dentro.", A_UI);
         write_center(30, "ENTER - OUTRO DESTINO", A_ALERT);

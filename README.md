@@ -82,7 +82,8 @@ couraça), a sacola por tipo (moeda, insígnia, cunha, osso, até 16 no total),
 o Fragmento e a Coroa. **W/S** anda pelos campos, **A/D** muda, **ENTER**
 começa a run e **ESC** volta à lista. A composição entra direto na mão: o modo
 não lê a estante e o desfecho (vitória ou extração) também não absorve nada
-nela — validar uma combinação não altera o `localStorage` do jogador.
+nela — validar uma combinação não altera a estante do jogador. O códice
+continua como sempre: ler uma lore no debug ainda marca o texto como lido.
 
 ## como jogar (e sobreviver)
 
