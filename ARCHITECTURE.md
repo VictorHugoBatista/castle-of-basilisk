@@ -844,11 +844,13 @@ terreo.
   para `W0/H0` quando `STATE != ST_PLAY` (o JS fora de jogo le o grid como
   56 colunas; morrer no esgoto com stride 80 rasgava a tela em diagonal).
   `gen_once` restaura as dims do andar quando ele regenera.
-- **A versão no título** (`render_title`): o rodapé da moldura (linha
-  `H()-3`, `A_UI | DIM`) mostra `VERSION`, que nasce de
-  `env!("CARGO_PKG_VERSION")` em `consts.rs` — o `Cargo.toml` é a fonte
-  única e a string é literal de build (zero alocação). O smoke lê o
-  `Cargo.toml` e cobra a mesma string na linha 29 do grid.
+- **A versão no título** (`render_title`): a dica de teclas fica na última
+  linha interna (`H()-3`) e a versão fica ABAIXO da moldura (`H()-1`,
+  `A_UI | DIM`), fora da linha pontilhada de baixo — sem disputar espaço com
+  o menu nem com a dica. `VERSION` nasce de `env!("CARGO_PKG_VERSION")` em
+  `consts.rs`: o `Cargo.toml` é a fonte única e a string é literal de build
+  (zero alocação). O smoke lê o `Cargo.toml` e cobra a mesma string na
+  linha 31 do grid.
 - **Escada longe** (`lim_descida` + campo desde `'<'`): a descida `>` (ou a
   coroa `§`) NUNCA nasce colada na escada de entrada. Um `bfs` roda desde o
   `<` imediatamente apos o terreno ficar completo, e o LIM por tema (palacio/
