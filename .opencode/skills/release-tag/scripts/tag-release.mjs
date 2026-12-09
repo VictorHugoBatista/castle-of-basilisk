@@ -17,12 +17,16 @@ function die(msg) {
 
 function run(args, cwd) {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
-  return { ok: r.status === 0, out: `${r.stdout || ''}${r.stderr || ''}`.trim() };
+  return {
+    ok: r.status === 0,
+    out: (r.stdout || '').trim(),
+    err: (r.stderr || '').trim(),
+  };
 }
 
 function must(args, cwd) {
   const r = run(args, cwd);
-  if (!r.ok) die(`git ${args.join(' ')} falhou: ${r.out}`);
+  if (!r.ok) die(`git ${args.join(' ')} falhou: ${r.err || r.out}`);
   return r.out;
 }
 
@@ -94,9 +98,14 @@ if (dry) {
 
 must(['tag', '-a', tag, sha, '-m', tag], dir);
 if (must(['rev-parse', `${tag}^{commit}`], dir) !== sha) {
+  run(['tag', '-d', tag], dir);
   die(`a tag local nao aponta para ${sha.slice(0, 7)}`);
 }
-must(['push', remote, `refs/tags/${tag}`], dir);
+const push = run(['push', remote, `refs/tags/${tag}`], dir);
+if (!push.ok) {
+  run(['tag', '-d', tag], dir);
+  die(`push falhou; tag local removida: ${push.err || push.out}`);
+}
 if (must(['ls-remote', '--tags', remote, `refs/tags/${tag}`], dir) === '') {
   die(`tag ${tag} nao apareceu em ${remote}`);
 }

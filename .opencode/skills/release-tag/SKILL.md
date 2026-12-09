@@ -69,6 +69,8 @@ git show vX.Y.Z
   repo é `master`);
 - `--dry-run` faz todas as checagens e não cria nem envia;
 - `--root <dir>` aponta para outro checkout (útil para testar o script);
+- se o push falha, a tag local recém-criada é removida — o retry não fica
+  preso numa tag que nunca chegou ao remoto;
 - falha alto se não for um repo git, se o `Cargo.toml` da main não for o do
   `castle_of_basilisk`, se a versão não for `x.y.z` estável ou se a tag já
   existir.
