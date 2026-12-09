@@ -56,18 +56,20 @@ Na dúvida entre dois níveis, não infira: o dono decide.
    ```
 
    O script atualiza o `Cargo.toml` e a entrada do próprio pacote no
-   `Cargo.lock`, e recusa prerelease/build (esses exigem decisão manual).
+   `Cargo.lock`, roda `./build.sh` (o wasm nasce com o número novo) e confere
+   que o artefato carrega `vX.Y.Z`. Se o build falhar, ele restaura o
+   manifesto e o lock. Recusa prerelease/build (esses exigem decisão manual).
 
-6. Recompile e rode o gate:
+6. Rode o gate:
 
    ```bash
-   ./build.sh
    node scripts/smoke.mjs
    ```
 
    O wasm entra no mesmo commit. Se a checagem `versão no título` existir, ela
    tem que imprimir o número novo — a tela lê o `Cargo.toml` no build, sem
-   string duplicada.
+   string duplicada. Se você usou `--no-build`, rode `./build.sh` antes do
+   smoke.
 
 7. `git diff` só pode ter `Cargo.toml`, `Cargo.lock` e `web/wasm/`. Qualquer
    outro arquivo é colateral e sai do commit.
@@ -90,7 +92,10 @@ Na dúvida entre dois níveis, não infira: o dono decide.
 `scripts/bump-version.mjs`, Node puro, sem dependências:
 
 - argumento: `major`, `minor` ou `patch`;
-- `--dry-run` mostra `atual -> próxima` e não escreve;
+- por padrão roda `./build.sh` e confere `vX.Y.Z` dentro do wasm (quando a
+  linha tem a versão no título); se o build falhar, restaura manifesto e lock;
+- `--dry-run` mostra `atual -> próxima` e não escreve (nem builda);
+- `--no-build` pula o build (útil para testar o script);
 - `--root <dir>` aponta para outro checkout (útil para testar o script);
 - falha alto se o `Cargo.toml` não for o do `castle_of_basilisk`, se a versão
   não for `x.y.z` estável ou se o `Cargo.lock` não tiver a entrada do pacote.
