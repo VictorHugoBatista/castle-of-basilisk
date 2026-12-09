@@ -108,6 +108,24 @@ const pingLeft = () => new DataView(w.memory.buffer, w.pfb_debug_ai(), 64).getUi
 const bcount = (k) => { brCount[k] = (brCount[k] || 0) + 1; }; dump('TITLE');
 if (stats[0] !== 0) { console.error('FAIL: title state'); process.exit(1); }
 
+// a versão fica abaixo da linha pontilhada (linha 31) e a dica na última
+// linha interna (29): o Cargo.toml é a fonte única e o layout é o pedido
+{
+  const pkg = /^version = "([^"]+)"/m.exec(
+    readFileSync(new URL('../Cargo.toml', import.meta.url), 'utf8'))[1];
+  const row = (y) => {
+    let s = '';
+    for (let x = 0; x < Wd; x++) s += String.fromCharCode(grid[(y * Wd + x) * 2] || 32);
+    return s;
+  };
+  const verOk = row(31).slice(1, -1).trim() === 'v' + pkg;
+  const hintOk = row(29).includes('ENTER confirma');
+  console.log(verOk && hintOk
+    ? `PASS - versão no título (v${pkg}, abaixo da moldura)`
+    : `FAIL - título: versão=${JSON.stringify(row(31))} dica=${JSON.stringify(row(29))}`);
+  if (!verOk || !hintOk) process.exit(1);
+}
+
 // ---------- 1b. menu do título (navegar, controles, voltar, iniciar) ----------
 let menuOk;
 {

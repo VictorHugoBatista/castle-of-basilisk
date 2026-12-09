@@ -514,7 +514,10 @@ pub(crate) fn render_title() {
         }
     }
 
-    write_center(28, "W/S ou setas escolhem · ENTER confirma", A_UI);
+    write_center(H() - 3, "W/S ou setas escolhem · ENTER confirma", A_UI);
+    // a versão fica ABAIXO da moldura (H()-1), fora da linha pontilhada de
+    // baixo (H()-2): não disputa espaço com a dica nem com o menu.
+    write_center(H() - 1, VERSION, A_UI | DIM);
 }
 
 // número de 1-2 dígitos na célula (a estante e a carga não formatam strings:
