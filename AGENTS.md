@@ -195,3 +195,15 @@ automática do modelo e só carrega quando o dono chama `@bump-version`.
 
 Bump não é release: tag, GitHub Release e deploy continuam exigindo pedido
 explícito, e o merge do PR do bump continua sendo do dono.
+
+### `release-tag` — só o dono roda
+
+A skill `.opencode/skills/release-tag/` cria e publica a tag anotada `vX.Y.Z`
+no commit de `origin/master` (a main), conferindo que a versão do `Cargo.toml`
+nesse commit bate com a tag. Ela nunca move, sobrescreve nem apaga tag; tag
+errada é conserto manual do dono. Também é exclusiva dele:
+`metadata.opencode/autoinvoke: false` e o mesmo gate de pedido explícito —
+agentes não tagueiam por conta própria, nem depois de merge verde.
+
+Tag não passa pelo fluxo de branch/PR: é um ref, não um commit. Merge, deploy,
+GitHub Release e changelog continuam exigindo pedido explícito.
