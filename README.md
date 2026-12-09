@@ -68,7 +68,8 @@ CONTROLES lista os comandos e permite escolher
 jogar com **WASD** ou com **as setas** (A/D ou ←/→ alternam) — ambos os
 esquemas de mover e as duas teclas de correr funcionam sempre: o modo é só
 sua preferência guardada.
-ESC volta ao menu.
+ESC volta ao menu. No rodapé da moldura, a tela mostra a versão do jogo — a
+mesma do `Cargo.toml`, sem número duplicado no código.
 
 E, nas CONTROLES, o código de sempre — **↑ ↑ ↓ ↓ ← → ← → B A** — abre a
 **ESCOLHA DE ANDAR**: as oito fases num menu com cursor; **ENTER** nasce na

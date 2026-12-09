@@ -14,6 +14,10 @@ pub const H_MAX: usize = 48; // o MAPA MAIOR do jogo (o buffer dimensiona por el
 pub const N_MAX: usize = W_MAX * H_MAX;
 pub const FLOORS: usize = 8; // 1 = térreo · 2-3 = masmorras · 4-5 = esgotos · 6-8 = bocarra
 
+// a versão do produto: o Cargo.toml é a fonte única (env! resolve no build,
+// sem alocar string em runtime). A tela de título mostra no rodapé.
+pub(crate) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+
 // ---- temas de andar ----
 pub(crate) const TH_CASTLE: u8 = 1;
 pub(crate) const TH_DUNGEON: u8 = 2;

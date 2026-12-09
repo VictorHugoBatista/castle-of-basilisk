@@ -515,6 +515,9 @@ pub(crate) fn render_title() {
     }
 
     write_center(28, "W/S ou setas escolhem · ENTER confirma", A_UI);
+    // a versão mora no rodapé da moldura (H()-3), em dim para não competir
+    // com a dica; VERSION nasce do Cargo.toml no build (sem format!/alloc).
+    write_center(H() - 3, VERSION, A_UI | DIM);
 }
 
 // número de 1-2 dígitos na célula (a estante e a carga não formatam strings:
