@@ -43,6 +43,7 @@ Naming da branch:
 - `audio/<slug>` — só trilha/síntese sonora (`web/game.js`)
 - `docs/<slug>` — documentação (README, ARCHITECTURE, AGENTS)
 - `balance/<slug>` — ajuste de números de gameplay/medo
+- `release/<slug>` — bump de versão (ex.: `release/v0.30.0`)
 
 `<slug>` em kebab-case, curto e específico (`fix/smoke-cloaca-stride`,
 `audio/vento-terreo`). Nome da branch descreve o PR inteiro, não um passo dele.
@@ -177,3 +178,20 @@ PR para `master` (`base: master ← compare: <tipo>/<slug>`):
   preserva a narrativa; se a branch ficou suja (WIP, "esqueci um `,`"),
   squash antes do merge.
 - Depois do merge, apagar a branch remota e local.
+
+## 7. skills do repo
+
+### `bump-version` — só o dono roda
+
+A skill `.opencode/skills/bump-version/` sobe a versão semver em qualquer nível
+(major, minor ou patch), acerta `Cargo.toml`/`Cargo.lock` e passa pelo build +
+smoke. Ela é **exclusiva do dono do repo**: agentes não a executam por conta
+própria — nem depois de um merge, nem para "fechar release", nem porque o
+número parece velho. Só roda com pedido explícito dele na conversa, e o nível é
+decisão dele.
+
+A skill declara `metadata.opencode/autoinvoke: false`: fica fora da lista
+automática do modelo e só carrega quando o dono chama `@bump-version`.
+
+Bump não é release: tag, GitHub Release e deploy continuam exigindo pedido
+explícito, e o merge do PR do bump continua sendo do dono.
