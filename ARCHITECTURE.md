@@ -101,11 +101,11 @@ Exports (contrato publico — nao quebrar):
 | `pfb_loadout_open` | `(seed: u32)`             | reset completo de run pendente + a TELA DE LOADOUT (estado 7): a estante arma o ladrão, o confirmar semeia a run com a semente guardada |
 | `pfb_shelf_set` | `(wmask: u32, amask: u32, rels: u32)` | a ESTANTE (fase 5): o JS publica o que o localStorage guardou — bit id = peça que ela fornece (armas 2..5 · armaduras 1..3) e 8 nibbles de relíquias por andar de origem (nibble k = andar k+1, teto 15) |
 | `pfb_shelf_ptr` | `() u32`                     | espelho da estante (u8[16]: [0..3] máscara LE das armas · [4..7] das armaduras · [8..15] relíquias por andar) para o JS persistir |
-| `pfb_codex_set` | `(mask: u32)`                | o CÓDICE (fase 6): o JS publica no boot o que o localStorage guardou — bits 1..18 dos textos lidos; o RT usa o espelho para a tela do título e para não repetir a primeira leitura de uma peça/comum já conhecida |
+| `pfb_codex_set` | `(mask: u32)`                | o CÓDICE (fase 6): o JS publica no boot o que o localStorage guardou — bits 1..18 dos textos lidos; o RT força os bits do próprio ladrão (estilete/roupas, `CODEX_DEFAULT`) e usa o espelho para a tela do título e para não repetir a primeira leitura de uma peça/comum já conhecida |
 | `pfb_codex_get` | `() u32`                     | espelho do códice para o JS persistir (bits 1..18; a verdade entre sessões é o localStorage) |
 | `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN, **128 ATACAR — o golpe consome o tick quando dispara; o cooldown conta no RT**) |
-| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**; no CODICE (estado 8), W/S andam SÓ entre os textos lidos e ESC volta — o ENTER que abriu a tela pode repetir e não pode virar toggle; no MODO DEBUG (estado 9), W/S escolhe o campo e A/D muda — D/→ na ESCOLHA DE ANDAR abre a mesa) |
-| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque ou rara lida na run; a vitória continua só a coroa), 7 loadout (a tela da estante), 8 códice (a memória do que foi lido), 9 modo debug (a mesa livre do konami) |
+| `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**; no CODICE (estado 8), W/S andam SÓ entre os textos conhecidos e ESC volta — o ENTER que abriu a tela pode repetir e não pode virar toggle; no MODO DEBUG (estado 9), W/S escolhe o campo e A/D muda — D/→ na ESCOLHA DE ANDAR abre a mesa) |
+| `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque, rara lida na run ou peça que não seja o próprio do ladrão; a vitória continua só a coroa), 7 loadout (a tela da estante), 8 códice (a memória do que foi conhecido), 9 modo debug (a mesa livre do konami) |
 | `pfb_debug_start` | `(wpn: u32, arm: u32, rels: u32, depth: u32, flags: u32, seed: u32)` | o MODO DEBUG por ABI: arma 0..5, armadura 0..3, `rels` com quatro contadores de 5 bits (bits 0..4 moeda, 5..9 insignia, 10..14 cunha, 15..19 osso; a soma respeita 16), `flags` bit0 fragmento · bit1 coroa, `depth` 1..8; a run nasce com `DBG_RUN` (a estante não é lida nem absorvida) |
 | `pfb_grid_ptr`  | `() u32`                     | ponteiro do grid de render (dims atuais em STATS[16]/[17]) |
 | `pfb_max_n`     | `() u32`                     | tamanho MAXIMO do grid (W_MAX*H_MAX = 3520): o JS dimensiona as views |
@@ -337,7 +337,9 @@ O que você leva é decisão e o que extraiu vira memória (prd-extracao-saquead
   LISTA da estante em até duas linhas por lista — por tema com nome e por
   andar de origem (a estante cheia não cabe numa linha de 56; a pedido do
   dono, a LISTA da estante fala SÓ nesta tela — o título ganhou o CODICE na
-  fase 6, mas a estante continua sem lista lá).
+  fase 6, mas a estante continua sem lista lá). A linha `na estante: armas
+  N · peles N` mostra as PEÇAS guardadas (o campo acima só mostra a
+  escolhida) e o `a estante tem` não diz mais `nada` quando só há peça.
   A sacola não carrega mais que a estante
   forneceu — sair pesado é sair barulhento (a régua do prd-extracao-saqueadores-vida.md: o jingle das
   moedas nasce no primeiro passo).
@@ -361,11 +363,17 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   marca o andar cuja rara já foi lida: voltar ao andar não rebrota a cena
   (o `¢` comum rebrota).
 - **A saída**: a rara lida na run também paga o `<` do térreo — o
-  `T_UP` aceita `BAG > 0 || RARE_TAKEN != 0`. A rara continua fora de
-  `BAG`/`BAG_O` e a estante não a recebe: o objeto fica, a história sai.
-  O id entra no CÓDICE já na pega (mesmo que o exame fique na fila), então
-  a saída antes de a sessão abrir não leva uma história que o código não
-  tem. A tela de extração separa os casos (sacola, história, mãos vazias).
+  `T_UP` aceita `BAG > 0 || RARE_TAKEN != 0 || WPN >= 2 || ARM >= 1`. A
+  rara continua fora de `BAG`/`BAG_O` e a estante não a recebe: o objeto
+  fica, a história sai. A peça que não é o próprio do ladrão (o drop do
+  grupo ou a que a estante emprestou, ids 2..5 de arma / 1..3 de armadura)
+  também paga a fuga e o `shelf_absorb` a devolve à estante; o estilete, as
+  mãos e as roupas (ids 1/0/0) não pagam — o ladrão já nasce com eles.
+  O id da rara entra no CÓDICE já na pega (mesmo que o exame fique na
+  fila), então a saída antes de a sessão abrir não leva uma história que o
+  código não tem. A tela de extração separa os casos (sacola, história,
+  peça, mãos vazias) e nomeia a peça que pagou a fuga, mesmo quando a
+  sacola ou a rara também saiu.
 - **O exame** abre ao pisar (`flow.rs`, branch `T_RARE`), consome o tile e
   começa a sessão `EXAM_ON`/`EXAM_ID`/`EXAM_PG`/`EXAM_T`. O tick NÃO para:
   `exam_tick()` roda no topo de `game_step`, a página vira sozinha a cada
@@ -377,17 +385,26 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   abre quando a sessão fecha — a rara nunca perde as páginas que faltam.
 - **A primeira pega** de uma comum (`¢`), de uma arma dropada (`!`) ou de
   uma armadura dropada (`]`) abre a frase do tipo — `lore_open_new` só
-  abre se o id ainda não está no CÓDICE nem na fila. A partir daí o glifo
-  da peça equipada mora na placa do HUD (`hudBoxes` no JS: `!`/`]` na cor
-  do grupo), e o nome em palavras fica no códice.
+  abre se o id ainda não está no CÓDICE nem na fila. As peças do próprio
+  ladrão (estilete 10 e roupas 15) não têm primeira pega: `CODEX_DEFAULT`
+  as liga em toda máscara publicada por `codex_set`, então o código e o
+  HUD as mostram desde o boot. A partir daí o glifo da peça equipada mora
+  na placa do HUD (`hudBoxes` no JS: `!`/`]` na cor do grupo), e o nome em
+  palavras fica no códice.
 - **O CÓDICE** é a memória entre runs: bits 1..18 dos textos lidos. O JS
   guarda em `localStorage` (`cob_codice`), publica o espelho no boot
   (`pfb_codex_set`) e persiste o espelho de bits (`pfb_codex_get`) quando
-  ele muda — a morte e o reload não apagam a lore lida. `STATS[46]/[47]`
+  ele muda — a morte e o reload não apagam a lore lida. O RT força os bits
+  do próprio ladrão na leitura do espelho (`CODEX_DEFAULT`) e o JS relê a
+  máscara resultante para o HUD. `STATS[46]/[47]`
   (id/página) são a telemetria do smoke. O RT usa o espelho para a tela
-  `ST_CODEX` (8, item CODICE no título): lista os nomes lidos em duas
+  `ST_CODEX` (8, item CODICE no título): lista os nomes conhecidos em duas
   colunas e o texto inteiro do selecionado, até 4 páginas (ITENS §9: nome
-  + texto inteiro). O cursor anda SÓ entre os lidos; ESC volta.
+  + texto inteiro). O cursor anda SÓ entre os conhecidos; ESC volta. O
+  marcador `+` é o próprio do ladrão (sempre com ele), `*` é a peça que
+  está na estante agora e a ausência de marca é **só a história** — o
+  código não é inventário: a clava lida numa run perdida continua listada
+  e não vira arma selecionável.
 - **Textos**: ASCII sem acento (LORE §9.3), 3 páginas para as comuns,
   3–4 para as raras, 2 para a peça; o `assert!` de `lore.rs` quebra o build
   se alguma página nascer vazia, torta ou fora das 54 colunas. A legenda

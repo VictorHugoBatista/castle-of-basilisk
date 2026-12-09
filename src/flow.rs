@@ -569,10 +569,15 @@ pub(crate) fn game_step(mut input: u32) {
                     T_UP => {
                         if DEPTH > 1 { ascend(); portaled = true; }
                         else if CROWN { win(); portaled = true; }
-                        else if BAG > 0 || RARE_TAKEN != 0 { extract(); portaled = true; }
-                        // a RARA lida na run também paga a saída (a insígnia
-                        // não ocupa a sacola: o objeto fica, a história sai) —
-                        // sem coroa, sem saque e sem rara o portão não abre
+                        // o portão aceita QUALQUER saque: a sacola, a rara lida
+                        // na run (o objeto fica, a história sai) ou a PEÇA na
+                        // mão/corpo que não é o próprio do ladrão (o drop ou o
+                        // que a estante emprestou — o absorve a devolve)
+                        else if BAG > 0 || RARE_TAKEN != 0 || WPN >= 2 || ARM >= 1 {
+                            extract(); portaled = true;
+                        }
+                        // sem coroa, sem saque, sem rara e sem peça o portão
+                        // não abre
                     }
                     T_CROWN => {
                         CROWN = true;
@@ -636,10 +641,14 @@ pub(crate) fn game_step(mut input: u32) {
                         if let Some((_, g)) = drop_take(nx, ny) {
                             let old = WPN;
                             WPN = drop_wpn(g);
-                            // mãos não são item: não deixam um "estilete
-                            // fantasma" no chão da troca (o drop da peça
-                            // anterior só existe quando havia peça)
-                            if old != WPN && old != 0 { drop_plant(nx, ny, 0, wpn_group(old)); }
+                            // o PRÓPRIO do ladrão (mãos e estilete) não vira
+                            // item no chão: o estilete plantado no MESMO tile
+                            // da peça nova era uma armadilha silenciosa — o
+                            // jogador voltava um passo, re-pegava o estilete e
+                            // a clava caía, sem aviso (o códice ficava com a
+                            // lore e a estante sem a peça). A troca entre
+                            // peças DE VERDADE (2..5) continua caindo no tile.
+                            if old != WPN && old >= 2 { drop_plant(nx, ny, 0, wpn_group(old)); }
                             // fase 6: a primeira pega do TIPO abre a frase da
                             // arma (o nome depois mora na placa do HUD)
                             lore_open_new(lore_wpn_id(WPN));
@@ -649,7 +658,10 @@ pub(crate) fn game_step(mut input: u32) {
                         if let Some((_, g)) = drop_take(nx, ny) {
                             let old = ARM;
                             ARM = drop_arm(g);
-                            if old != ARM { drop_plant(nx, ny, 1, arm_group(old)); }
+                            // as roupas do próprio também não viram drop (a
+                            // mesma armadilha do estilete); a troca entre
+                            // peças 1..3 continua caindo no tile
+                            if old != ARM && old >= 1 { drop_plant(nx, ny, 1, arm_group(old)); }
                             lore_open_new(lore_arm_id(ARM));
                         }
                     }

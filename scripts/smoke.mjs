@@ -2506,10 +2506,84 @@ const extractOK = (() => {
   const shelf1 = Array.from(new Uint8Array(w.memory.buffer, w.pfb_shelf_ptr(), 16));
   const storyOut = stats[0] === 6 && stats[22] === 0 && gridText().includes('a historia saiu com voce');
   const noShelf = shelf0.every((v, i) => shelf1[i] === v);
-  return rareRead && codexRare && storyOut && noShelf;
+  if (!(rareRead && codexRare && storyOut && noShelf)) return false;
+
+  // ---- a PEÇA da run também paga a saída: só a clava dos beira-rio na
+  // mão, sem sacola e sem rara, o '<' abre a extração (o próprio do ladrão
+  // continua não pagando: o noLoot acima saiu com estilete + roupas). A
+  // pega é a de VERDADE (o '!' no chão): o `debug_hold` pularia o T_WEAPON,
+  // que é justamente o caminho do jogador.
+  w.pfb_new_game(779);
+  ensureViews();
+  w.pfb_debug_npc_clear();
+  const clSpot = plainPair();
+  if (!clSpot) return false;
+  keepAwayFrom(clSpot.y * Wd + clSpot.x);
+  w.pfb_debug_drop(clSpot.x, clSpot.y, 0, 3); // clava dos Beira-rio no chão
+  place(clSpot.nx, clSpot.ny);
+  w.pfb_step(clSpot.dir); pump();
+  if (stats[25] !== 5) return false; // o T_WEAPON equipou a clava
+  // a armadilha silenciosa: voltar um passo e pisar de novo no tile da clava
+  // NÃO pode devolver o estilete (o próprio do ladrão não vira drop no chão)
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, clSpot.ny * Wd + clSpot.nx)); pump();
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, clSpot.y * Wd + clSpot.x)); pump();
+  if (stats[25] !== 5 || wmap[clSpot.y * Wd + clSpot.x] === 0x21) return false;
+  // e a troca entre peças DE VERDADE continua: uma pá pega deixa a clava no
+  // tile (a anterior cai); voltar e pisar nela devolve a clava
+  const pSpot = plainPair();
+  if (!pSpot) return false;
+  w.pfb_debug_drop(pSpot.x, pSpot.y, 0, 0); // pá dos Cova
+  place(pSpot.nx, pSpot.ny);
+  w.pfb_step(pSpot.dir); pump();
+  if (stats[25] !== 2 || wmap[pSpot.y * Wd + pSpot.x] !== 0x21) return false;
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, pSpot.ny * Wd + pSpot.nx)); pump();
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, pSpot.y * Wd + pSpot.x)); pump();
+  if (stats[25] !== 5) return false;
+  const gate3 = findTile(0x3C);
+  const nb3 = gate3 >= 0 ? walkNeighbor(gate3) : null;
+  if (!nb3) return false;
+  keepAwayFrom(gate3);
+  place(nb3.x, nb3.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate3)); pump();
+  const clavaOut = stats[0] === 6 && stats[22] === 0 && stats[25] === 5
+    && gridText().includes('a clava dos beira-rio saiu com voce');
+  if (!clavaOut) return false;
+  // a clava que saiu com ele tem que voltar à ESTANTE e ser SELECIONÁVEL:
+  // o bit 5 no espelho, o reload do localStorage simulado e o ciclo da tela
+  const sb = new Uint8Array(w.memory.buffer, w.pfb_shelf_ptr(), 16);
+  const saved = Array.from(sb);
+  const sdv = new DataView(sb.buffer, sb.byteOffset, 16);
+  const wm = sdv.getUint32(0, true), am = sdv.getUint32(4, true);
+  if ((wm & (1 << 5)) === 0) return false;
+  let rels = 0;
+  for (let k = 0; k < 8; k++) rels |= (saved[8 + k] & 15) << (k * 4);
+  // reload simulado: o RT perde a estante e o JS publica o localStorage
+  w.pfb_shelf_set(0, 0, 0);
+  w.pfb_shelf_set(wm, am, rels);
+  w.pfb_loadout_open(781);
+  if (stats[0] !== 7) return false;
+  if (!gridText().includes('na estante: armas 1')) return false; // a clava está lá, mesmo sem relíquia
+  if (!gridText().includes('a estante tem: armas 1')) return false; // o "nada" antigo mentia
+  if (!gridText().includes('CLAVA DOS BEIRA-RIO')) w.pfb_menu(8); // RIGHT: próxima disponível
+  if (!gridText().includes('CLAVA DOS BEIRA-RIO')) return false;
+  w.pfb_menu(16); // ENTER: entra com a clava na mão
+  if (stats[0] !== 1 || stats[25] !== 5) return false;
+
+  // ---- e a armadura sozinha também: só o manto, sem arma de drop ----
+  w.pfb_new_game(780);
+  ensureViews();
+  w.pfb_debug_wear(1); // o manto dos Cova
+  const gate4 = findTile(0x3C);
+  const nb4 = gate4 >= 0 ? walkNeighbor(gate4) : null;
+  if (!nb4) return false;
+  keepAwayFrom(gate4);
+  place(nb4.x, nb4.y);
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate4)); pump();
+  return stats[0] === 6 && stats[22] === 0 && stats[26] === 1
+    && gridText().includes('o manto dos cova saiu com voce');
 })();
 console.log(extractOK
-  ? 'PASS - extração parcial: com saque ou rara lida o portão é desfecho (estado 6), sem nada não abre; a rara abre a saída sem entrar na sacola e a estante fica; MAX_DEPTH sobrevive'
+  ? 'PASS - extração parcial: com saque, rara lida ou peça na mão/corpo o portão é desfecho (estado 6), sem nada não abre; a rara abre a saída sem entrar na sacola e a estante fica; MAX_DEPTH sobrevive'
   : 'FAIL - extração parcial');
 
 // 3f-c. o contador de cada moeda (a mudança do dono: o poço único de 4
@@ -4006,6 +4080,12 @@ const estanteCiclo = scenario('fase 5: extração enche a estante, morte queima 
   place(gn.x, gn.y);
   w.pfb_step(dirTo(stats[3] + stats[4] * Wd, gate)); pump();
   if (stats[0] !== 6) return false;
+  // a sacola não esconde a peça: o desfecho nomeia sabre e manto em linha
+  // própria, além da relíquia
+  const ex = gridText();
+  if (!ex.includes('tambem saiu com voce:')) return false;
+  if (!ex.includes('o sabre da guarda saiu com voce.')) return false;
+  if (!ex.includes('o manto dos cova saiu com voce.')) return false;
   let s = shv();
   const grew = s[9] === 1 && s[0] === 16 && s[4] === 2; // ¢ do andar 2 · sabre · manto
   if (!grew) return false;
@@ -4394,9 +4474,16 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
   w.pfb_init();
   ensureViews();
   w.pfb_codex_set(0);
-  // códice vazio: a tela abre e diz que nada foi lido
+  // o próprio ladrão nasce no códice: estilete (10) + roupas (15) entram
+  // em toda máscara publicada — não há "primeira pega" para elas
+  const defaultMask = (1 << 10) | (1 << 15);
+  if ((w.pfb_codex_get() >>> 0) !== defaultMask) return false;
+  // a tela abre já com os dois textos do próprio e o do estilete selecionado
   w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
-  if (stats[0] !== 8 || !gridText().includes('nada lido ainda')) return false;
+  if (stats[0] !== 8) return false;
+  const g0 = gridText();
+  if (!g0.includes('ESTILETE') || !g0.includes('ROUPAS DE LADRAO')
+      || !g0.includes('o estilete foi feito')) return false;
   w.pfb_menu(64);
   if (stats[0] !== 0) return false;
   // lê a insígnia do capitão (id 5, 4 páginas) em jogo — o teto do render
@@ -4428,10 +4515,42 @@ const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload 
   return g.includes('INSIGNIA DO CAPITAO')
     && g.includes('largou a insignia no degrau')
     && g.includes('fecha-la ate o fim')
+    && g.includes('ESTILETE') // o próprio do ladrão sobrevive ao reload
     && g.includes('lidos:');
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
+// O CÓDICE (história) e a ESTANTE (objeto) são memórias diferentes: o
+// marcador '+' é o próprio do ladrão, '*' é a peça que está na estante, e
+// sem marca é só a história que ficou — a clava lida e perdida/queimada
+// aparece no códice e não na estante, e a tela precisa dizer isso.
+const codexMarca = scenario('fase 6: o códice marca o próprio, a peça na estante e a história', () => {
+  w.pfb_new_game(777); // reset_run_state zera o cursor do menu
+  w.pfb_init();
+  ensureViews();
+  w.pfb_debug_codex_clear();
+  w.pfb_codex_set(0); // boot: o próprio do ladrão volta (CODEX_DEFAULT)
+  w.pfb_shelf_set(1 << 5, 0, 0); // a clava na estante
+  w.pfb_debug_lore(14);          // a lore dela foi lida (o exame abriu)
+  w.pfb_init();                  // a tela do códice é do título
+  w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
+  if (stats[0] !== 8) return false;
+  const g1 = gridText();
+  const marked = g1.includes('CLAVA DOS BEIRA-RIO *')
+    && g1.includes('ESTILETE +')
+    && g1.includes('+ proprio · * na estante')
+    && g1.includes('sem marca = so historia');
+  if (!marked) return false;
+  w.pfb_shelf_set(0, 0, 0); // a clava saiu da estante (perdida/queimada)
+  w.pfb_new_game(778);      // cursor do menu de volta ao zero
+  w.pfb_init();
+  w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
+  const g2 = gridText();
+  return stats[0] === 8 && g2.includes('CLAVA DOS BEIRA-RIO')
+    && !g2.includes('CLAVA DOS BEIRA-RIO *') && g2.includes('ESTILETE +');
+});
+
+
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

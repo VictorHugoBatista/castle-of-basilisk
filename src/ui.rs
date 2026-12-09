@@ -579,6 +579,10 @@ pub(crate) fn render_loadout() {
         // e o put() cortaria o último tipo sem avisar
         let mut kinds = [0usize; 4];
         for f in 1..=8usize { kinds[rel_kind(f as u8)] += shelf_r(f) as usize; }
+        // peças da estante: bits 2..5 de arma (o estilete/maos são próprios)
+        // e 1..3 de armadura (as roupas são próprias) — ITENS §2/§3
+        let wn = ((shelf_wmask() >> 2) & 0b1111).count_ones();
+        let an = ((shelf_amask() >> 1) & 0b111).count_ones();
         write_str(2, 18, "a estante tem:", A_UI);
         let (mut krow, mut kx, mut kplace) = (18usize, 17usize, 0usize);
         for k in 0..4usize {
@@ -590,7 +594,41 @@ pub(crate) fn render_loadout() {
             kx = put_num(kx, krow, kinds[k] as u32, A_UI) + 1; // o respiro antes do ·
             kplace += 1;
         }
-        if total == 0 { write_str(17, 18, "nada", A_UI); }
+        if total == 0 {
+            // "nada" antigo mentia quando a estante só tinha PEÇA (a clava
+            // extraída não é relíquia): o campo ARMA só mostra o SELECIONADO,
+            // então o jogador lia "nada" e achava que a clava não voltou.
+            if wn == 0 && an == 0 {
+                write_str(17, 18, "nada", A_UI);
+            } else {
+                let mut x = 17;
+                if wn > 0 {
+                    write_str(x, 18, "armas ", A_UI); x += 6;
+                    x = put_num(x, 18, wn, A_UI);
+                }
+                if an > 0 {
+                    if wn > 0 { put(x, 18, 0xB7, A_UI); x += 2; }
+                    write_str(x, 18, "peles ", A_UI); x += 6;
+                    put_num(x, 18, an, A_UI);
+                }
+            }
+        }
+        // as PEÇAS da estante em linha própria (o campo acima mostra só a
+        // escolhida; sem esta linha, uma clava extraída sumia atrás do
+        // "ESTILETE" do loadout e o jogador achava que ela não voltou)
+        if wn + an > 0 {
+            let mut x = 2;
+            write_str(x, 24, "na estante:", A_UI); x += 12;
+            if wn > 0 {
+                write_str(x, 24, "armas ", A_UI); x += 6;
+                x = put_num(x, 24, wn, A_UI);
+            }
+            if an > 0 {
+                if wn > 0 { put(x, 24, 0xB7, A_UI); x += 2; }
+                write_str(x, 24, "peles ", A_UI); x += 6;
+                put_num(x, 24, an, A_UI);
+            }
+        }
 
         // o saque POR ANDAR DE ORIGEM (a mesma lista compacta que um dia
         // morou no título — o dono a mandou para dentro do menu próprio);
@@ -624,9 +662,27 @@ pub(crate) fn render_loadout() {
     write_center(27, "ESC - voltar", A_UI);
 }
 
+// O CÓDICE é a HISTÓRIA; a ESTANTE é o objeto. O marcador evita a leitura
+// de que um nome no código é uma posse: '+' = o próprio do ladrão (sempre
+// com ele), '*' = a peça está na estante agora, sem marca = só a história
+// ficou (a clava lida e depois perdida/queimada é o caso real).
+fn lore_gear_mark(id: u8) -> u8 {
+    if (9..=14).contains(&id) {
+        let w = id - 9;
+        if w <= 1 { return b'+'; }
+        if (shelf_wmask() & (1u32 << w)) != 0 { return b'*'; }
+    } else if (15..=18).contains(&id) {
+        let a = id - 15;
+        if a == 0 { return b'+'; }
+        if (shelf_amask() & (1u32 << a)) != 0 { return b'*'; }
+    }
+    0
+}
+
 // A TELA DO CODICE (fase 6): o que o ladrão leu vira memória entre runs.
-// O JS guarda os ids no localStorage; o RT recebe o espelho no boot. A tela
-// lista SÓ o que foi lido, em duas colunas, e mostra o TEXTO INTEIRO do
+// O JS guarda os ids no localStorage; o RT recebe o espelho no boot e força
+// as peças do próprio ladrão (estilete + roupas) — ele nasce sabendo. A tela
+// lista SÓ o conhecido, em duas colunas, e mostra o TEXTO INTEIRO do
 // selecionado (até 4 páginas) — o exame paginado continua na run; aqui a
 // leitura é a memória, não a cena.
 pub(crate) fn render_codex() {
@@ -644,7 +700,7 @@ pub(crate) fn render_codex() {
     put(W() - 1, H() - 2, b'+', A_TITLE);
 
     write_big_center(1, "CODICE", A_TITLE);
-    write_center(7, "o que voce leu nao sai de voce", A_UI);
+    write_center(7, "o que voce sabe nao sai de voce", A_UI);
 
     let total = codex_count();
     unsafe {
@@ -667,7 +723,10 @@ pub(crate) fn render_codex() {
                 let x = if col == 0 { 4 } else { 30 };
                 let sel = CODE_SEL == id;
                 if sel { write_str(x - 2, row, "> ", A_TITLE); }
-                write_str(x, row, lore_name(id), if sel { A_TITLE } else { A_UI });
+                let name = lore_name(id);
+                write_str(x, row, name, if sel { A_TITLE } else { A_UI });
+                let mk = lore_gear_mark(id);
+                if mk != 0 { put(x + name.len() + 1, row, mk, A_RELIC); }
             }
             if CODE_SEL != 0 {
                 write_center(19, "o que voce leu:", A_UI);
@@ -680,6 +739,9 @@ pub(crate) fn render_codex() {
             }
             write_str(2, 24, "lidos:", A_UI);
             put_num(9, 24, total, A_UI);
+            // a diferença entre as duas memórias, na tela (o caso da clava:
+            // lida no código, queimada na morte, ausente da estante)
+            write_center(25, "+ proprio · * na estante · sem marca = so historia", A_UI);
         }
     }
 
@@ -958,8 +1020,27 @@ pub(crate) fn render_extract() {
             }
         } else if RARE_TAKEN != 0 {
             write_center(15, "a reliquia ficou. a historia saiu com voce.", A_LORE);
+        } else if WPN >= 2 || ARM >= 1 {
+            // a extração também paga com uma peça que não é o próprio do
+            // ladrão (o drop do grupo, ou a peça que a estante emprestou):
+            // ela sai com ele e volta para a estante no absorve — a tela
+            // NOMEIA o que saiu (quem trocou de arma no caminho confere)
+            if WPN >= 2 {
+                write_center(15, WPN_OUT[WPN as usize], A_UI);
+                if ARM >= 1 { write_center(16, ARM_OUT[ARM as usize], A_UI); }
+            } else {
+                write_center(15, ARM_OUT[ARM as usize], A_UI);
+            }
         } else {
             write_center(15, "as maos voltaram vazias.", A_UI);
+        }
+        // a sacola/rara não esconde a peça: quando as duas coisas saíram, a
+        // peça ganha a linha própria para o jogador conferir o que voltou
+        if (BAG > 0 || RARE_TAKEN != 0) && (WPN >= 2 || ARM >= 1) {
+            write_center(20, "tambem saiu com voce:", A_UI);
+            let mut gy = 21;
+            if WPN >= 2 { write_center(gy, WPN_OUT[WPN as usize], A_UI); gy += 1; }
+            if ARM >= 1 { write_center(gy, ARM_OUT[ARM as usize], A_UI); }
         }
         if DBG_RUN {
             write_center(18, "modo debug: a estante nao recebe este saque.", A_UI);

@@ -68,9 +68,11 @@
 a fuga parcial vira desfecho.
 
 - O portão `<` do térreo aceita sair com **qualquer saque** (e, desde a
-  revisão da fase 6, com a **rara lida na run**): estado novo
-  de extração (a vitória continua sendo só a coroa — `src/flow.rs`,
-  condição atual em `pfb_state()`).
+  revisão da fase 6, com a **rara lida na run**; e, desde a revisão do
+  portão, com uma **peça de arma/armadura que não seja o próprio do
+  ladrão**, na mão ou no corpo): estado novo de extração (a vitória
+  continua sendo só a coroa — `src/flow.rs`, condição atual em
+  `pfb_state()`).
 - `MAX_DEPTH` alcançado na run: `static mut` + campo em STATS — hoje só
   existe o andar atual (`STATS[2]`).
 - Saque comum por tema: 1 tipo de relíquia por andar/tema (tile novo,
@@ -256,8 +258,11 @@ o faça (canon: SAQUEADORES.md §3).
   depois disso. O CÓDICE é um u32 de bits 1..18: o JS guarda em
   `localStorage` (`cob_codice`), publica no boot (`pfb_codex_set`) e
   persiste o retorno (`pfb_codex_get`) no instante da leitura; a tela
-  `ST_CODEX` (8, item CODICE no título) lista só o lido e o texto inteiro
-  do selecionado (até 4 páginas). Eventos 32 (exame) e 33 (página); STATS[46]/[47] carregam
+  `ST_CODEX` (8, item CODICE no título) lista o lido (e o próprio do
+  ladrão — estilete e roupas, `CODEX_DEFAULT`, que ele nasce sabendo) e o
+  texto inteiro do selecionado (até 4 páginas). O marcador `+` é o próprio,
+  `*` é a peça que está na estante e sem marca é só a história (o código
+  não é inventário). Eventos 32 (exame) e 33 (página); STATS[46]/[47] carregam
   id/página. **Rodou**: smoke +7 cenários (a rara 1–2 por run nos andares
   do plano; o tile abre o tipo do andar e consome; as 3 páginas da pá
   quebrada chegam com o jogador ANDANDO e o mundo vivo; um texto novo
@@ -271,12 +276,18 @@ o faça (canon: SAQUEADORES.md §3).
   final.
   **Revisão (o portão)**: a rara lida na run passou a pagar a extração
   parcial com a sacola vazia — o `T_UP` do térreo aceita
-  `BAG > 0 || RARE_TAKEN != 0`; a rara continua fora de `BAG`/`BAG_O` e
-  da estante (o objeto fica, a história sai) e a tela do desfecho ganhou
-  a linha `a reliquia ficou. a historia saiu com voce.`. O id da rara
-  entra no código já na pega (a fila de outro exame não perde a história
-  na saída). Smoke: a rara no portão com `BAG=0` abre o estado 6 e a
-  estante segue byte a byte idêntica.
+  `BAG > 0 || RARE_TAKEN != 0 || WPN >= 2 || ARM >= 1`. A rara continua
+  fora de `BAG`/`BAG_O` e da estante (o objeto fica, a história sai) e a
+  tela do desfecho ganhou a linha `a reliquia ficou. a historia saiu com
+  voce.`. A peça que não é o próprio do ladrão (o drop do grupo ou a que a
+  estante emprestou) também paga a saída e volta à estante no absorve; a
+  tela NOMEIA a peça (`a clava dos beira-rio saiu com voce.`); quando a
+  sacola ou a rara também saiu, a peça ganha a linha própria
+  `tambem saiu com voce:` para a conferência. O id da rara entra
+  no código já na pega (a fila de outro exame não perde a história na
+  saída). Smoke: a rara no portão com `BAG=0` abre o estado 6 e a estante
+  segue byte a byte idêntica; a clava sozinha e o manto sozinho também
+  abrem, e o estilete + roupas (o próprio) continuam não abrindo.
 
 ## fase 7 — o debuff do fragmento (e o ping da coroa)
 

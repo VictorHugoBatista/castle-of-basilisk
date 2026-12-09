@@ -35,9 +35,16 @@
   estante forneceu").
 - **Morte queima tudo que estava em cima** (loadout + sacola). Só o
   extraído em runs anteriores persiste (`localStorage` no JS).
+- **Extração**: o portão `<` do térreo aceita a sacola com qualquer saque,
+  a rara lida na run **ou uma peça de arma/armadura que não seja o próprio
+  do ladrão** na mão/corpo. O próprio (mãos, estilete, roupas de ladrão)
+  não paga a saída; a peça que paga volta para a estante no absorve e o
+  desfecho a nomeia, mesmo quando a sacola ou a rara também saiu.
 - **HUD**: §/¤ e as relíquias comuns abrem o quadro da placa; a arma/
-  armadura equipada entra depois da primeira lore do tipo (fase 6). O
-  nome chega pela lore, o glifo é o nome em jogo.
+  armadura equipada entra depois da primeira lore do tipo (fase 6) — as
+  peças do próprio ladrão (estilete + roupas) já nascem conhecidas e
+  aparecem desde a primeira run. O nome chega pela lore, o glifo é o nome
+  em jogo.
 
 ## 2. armas (melee, fase 2; drops na fase 3)
 
@@ -60,7 +67,11 @@ tela sem acento (o glifo É o nome; a frase é a voz da cabeça, LORE §9.2).
 A **primeira pega do tipo** abre o exame de duas páginas do id 9..14 em
 `src/lore.rs`; a legenda acima é a do menu, que aparece sozinha e por
 isso fecha a frase. Depois, o glifo da peça equipada fica na placa do HUD
-(fase 6).
+(fase 6). O estilete e as roupas de ladrão são as peças PRÓPRIAS do
+ladrão: ele nasce com elas, então não têm primeira pega — já entram no
+códice e no HUD desde o boot (`CODEX_DEFAULT`). No códice, `+` marca o
+próprio (sempre com ele), `*` a peça que está na estante e a ausência de
+marca é só a história: a arma lida numa run perdida não é posse.
 
 ## 3. armaduras (fase 2; drops na fase 3)
 
@@ -132,8 +143,8 @@ mesma régua de ferro velo — o jogo nunca diz; quem vê juntar sozinho
 
 | o que | glifo | attr | regra |
 |---|---|---|---|
-| Arma no chão | `!` | cor do grupo de origem | pisar troca a arma (a anterior cai no tile) |
-| Armadura no chão | `]` | cor do grupo de origem | idem — trocar é dropar |
+| Arma no chão | `!` | cor do grupo de origem | pisar troca a arma (a anterior de DROP cai no tile; o estilete, que é o próprio do ladrão, não vira item) |
+| Armadura no chão | `]` | cor do grupo de origem | idem — trocar é dropar (peças 1..3; as roupas do próprio não) |
 | Saqueador morto | `¶` | attr do grupo | saqueável UMA vez (o drop nasce ao lado); depois vira decoração do acervo |
 | Oferenda devoto | `ª` (glifo definitivo desde a fase 3; `o` está tomado pelo fantasma e não pode) | pálido | nasce ao lado do devoto vivo e morre com ele; saqueá-la com túnica quebra o disfarce. EXCEÇÃO da fase 4: no assentamento (o devoto morto POR ELA, ajoelhado) ela FICA ao lado do `¶` — a cena do canon |
 
