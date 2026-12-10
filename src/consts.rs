@@ -228,7 +228,7 @@ pub(crate) const WPN_NAMES: [&str; 6] =
 pub(crate) const WPN_LORE: [&str; 6] =
     ["o que sobra quando tudo falta.",
      "feito para o que nao se conta.",
-     "pa de cova. cava. corta. empurra o osso.",
+     "pa de cova. cava e empurra o osso.",
      "foice de procissao. colhe o que nao e trigo.",
      "sabre de guarda. alcance de quem nao chega perto.",
      "clava de beira. o atordoado para dois passos."];
