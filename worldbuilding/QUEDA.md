@@ -31,8 +31,8 @@ de ter sido ferido. Ri. Sangue de inimigo não mancha: consagra.
 
 O chão estava frio. Nenhum som.
 
-Não é estranho que um corredor esteja vazio de manhã; é estranho que
-esteja vazio depois de uma vitória. Não havia guarda na porta, não havia
+Um corredor vazio de manhã é normal. Vazio depois de uma vitória, não.
+Não havia guarda na porta, não havia
 criado com a bacia, não havia o cheiro de pão que a cozinha mandava subir
 antes do sol. Só o sangue. Tinha secado em placas escuras, como se alguém
 tivesse derramado tinta e deixado a noite inteira para assentar. Passei o
@@ -66,7 +66,7 @@ mesas. O sangue formava poças compridas, como se as pessoas tivessem
 derretido de pé. Havia uma marca de dedos na toalha. Havia um
 brinco. Havia um sapato de criança, um sapato só, sem pé dentro.
 
-Foi então que comecei a achar graça. Não a graça da vitória: a graça
+Foi então que comecei a achar graça. A graça
 nervosa de quem chega cedo demais a uma festa e ainda não viu o anfitrião.
 As casas estavam mortas. Os meus rivais estavam mortos. Mas os criados
 também. Os guardas também. Até os cães. A vitória não era só minha; era
@@ -235,10 +235,9 @@ confio no recado. A beira inteira devia estar de pé antes do banquete
 acabar. Eu só precisava sair daquele castelo.
 
 A coroa de festa ficou na cabeceira dele. A de ouro que ele mandou fazer
-para a Partilha, para a festa, para a foto que nunca foi tirada. A de
-ferro, a de juramento, estava com o rei morto, no fundo da água, desde
-antes. A corte inteira sabia. O senhor também sabia. Só gostava de fingir
-que a de ouro era a verdadeira.
+para a Partilha, para a festa. A de ferro, a de juramento, estava com o
+rei morto, no fundo da água, desde antes. A corte inteira sabia. O senhor
+também sabia. Só gostava de fingir que a de ouro era a verdadeira.
 
 Eu não voltei para acordar o senhor. Eu tinha gente para salvar. Se eu
 acordasse o senhor, ele ia querer que eu acordasse os convidados, que eu
@@ -326,12 +325,11 @@ estava ocupado com o papel.
 
 — Não tem tinta — eu disse. — E não tem testemunha.
 
-Ele riu. Foi a primeira vez que eu tive pena dele. Não a pena que a gente
-sente de um homem mau; a pena de um homem que ainda não entendeu que
-perdeu. Ele procurou a pena na mesa. Não achou. Molhou o dedo no sangue e
-assinou o papel. O nome saiu torto, vermelho, sem sentido. Ele soprou para
-secar. Depois olhou para mim, satisfeito, como um menino que terminou a
-lição.
+Ele riu. Foi a primeira vez que eu tive pena dele. A pena de um homem que
+ainda não entendeu que perdeu. Ele procurou a pena na mesa. Não achou.
+Molhou o dedo no sangue e assinou o papel. O nome saiu torto, vermelho,
+sem sentido. Ele soprou para secar. Depois olhou para mim, satisfeito,
+como um menino que terminou a lição.
 
 — Pronto — ele disse. — A guerra acabou.
 
@@ -466,7 +464,7 @@ não olhar para a água.
 
 A conta dos grandes é outra. Diz que o rei morreu no ano passado, que a
 coroa de ferro desceu com ele, que a coisa subiu e matou a corte. A conta
-não tem regente bêbado. A conta não tem servo nenhum. A conta é mais limpa
+não tem regente bêbado nem servo nenhum. A conta é mais limpa
 que o sangue.
 
 Mas a lenda que ficou foi a minha. A coroa ainda está no castelo. Enquanto
