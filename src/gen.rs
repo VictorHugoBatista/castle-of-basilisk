@@ -691,7 +691,21 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
             let r = tile_at(x + 1, y);
             let pinch_v = u == T_WALL && d == T_WALL && l != T_WALL && r != T_WALL;
             let pinch_h = l == T_WALL && r == T_WALL && u != T_WALL && d != T_WALL;
-            if (pinch_v || pinch_h) && rndn(5) < door_pct {
+            if !(pinch_v || pinch_h) { continue; }
+            // A porta só nasce na BOCA da sala: um lado é sala e o outro é
+            // corredor, ou são duas salas diferentes. Pinch de corredor com
+            // corredor (o meio do caminho) NÃO vira porta — era a origem dos
+            // corredores cheios de '+' do palácio e dos canais.
+            let (ra, rb) = if pinch_v {
+                (room_of((x - 1) as i32, y as i32), room_of((x + 1) as i32, y as i32))
+            } else {
+                (room_of(x as i32, (y - 1) as i32), room_of(x as i32, (y + 1) as i32))
+            };
+            let room_edge = (ra >= 0) != (rb >= 0) || (ra >= 0 && rb >= 0 && ra != rb);
+            // o rndn é consumido SEMPRE no pinch (mesma stream do mapa
+            // antigo); só o lugar da porta muda.
+            let roll = rndn(5);
+            if room_edge && roll < door_pct {
                 unsafe { MAP[i] = T_DOOR; }
             }
         }

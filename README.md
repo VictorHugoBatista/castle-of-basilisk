@@ -648,7 +648,7 @@ e fuzz de 6000 ticks sem estados impossíveis.
 
 Escopo *proof of concept*: 8 andares temáticos e procedurais — térreo do
 palácio: grandes salões com colunata interna cercados por corredores e
-cômodos pendurados nas paredes deles (portas nos gargalos), masmorras de
+cômodos pendurados nas paredes deles (portas nas bocas das salas), masmorras de
 celas com grades (a luz atravessa, o corpo não), caveiras nas celas abertas
 e poças rasas no andar fundo, esgoto imperial 80×44 com **canais imperiais
 verticais** (1–2 rios `=` de cima a baixo, largura e posição à sorte,
