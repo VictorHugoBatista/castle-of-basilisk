@@ -633,6 +633,16 @@ pub(crate) fn game_step(mut input: u32) {
                             lore_open(id);
                         }
                     }
+                    // ---- fase 9: o OBJETO DA QUEDA (a história no chão) ----
+                    // O '?' é o achado que o jogador ainda não sabe o que é:
+                    // pisar abre o exame do andar e o texto entra no código.
+                    // Não ocupa a sacola e não paga a saída — como a rara, o
+                    // valor é a história. O tile é consumido; o código guarda.
+                    T_PILL => {
+                        MAP[ni] = T_FLOOR;
+                        let id = lore_pill_id(DEPTH);
+                        if id != 0 { lore_open(id); }
+                    }
                     // ---- fase 3: drops '!'/'']' e corpos '¶' (ITENS.md §7) ----
                     // PISAR TROCA: a nova entra na mão, a anterior cai no tile
                     // (o pegar é o passo do pé, como o '¢'; a identidade do

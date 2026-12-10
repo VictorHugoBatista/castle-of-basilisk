@@ -14,13 +14,14 @@ use crate::*;
 
 // ================= a tabela (id -> nome + páginas) =================
 
-// Ids 1..18 (0 = nenhum). A ordem é contrato do CODEX (bits do u32).
+// Ids 1..23 (0 = nenhum). A ordem é contrato do CODEX (bits do u32).
 //   1..4   relíquias comuns (um tipo por tema; ITENS §4)
 //   5..8   relíquias raras (3-4 páginas; ITENS §5)
 //   9..14  armas (mãos/estilete/pá/foice/sabre/clava; ITENS §2)
 //   15..18 armaduras (roupas/manto/túnica/couraça; ITENS §3)
-pub(crate) const LORE_COUNT: usize = 19;
-// bits 1..18 (o 0 não é texto) — o espelho do JS usa a MESMA máscara
+//   19..23 os objetos da queda (3-4 páginas; a história no chão, ITENS §9)
+pub(crate) const LORE_COUNT: usize = 24;
+// bits 1..23 (o 0 não é texto) — o espelho do JS usa a MESMA máscara
 pub(crate) const CODEX_MASK: u32 = (1u32 << LORE_COUNT as u32) - 2;
 
 pub(crate) const LORE_NAMES: [&str; LORE_COUNT] = [
@@ -43,6 +44,11 @@ pub(crate) const LORE_NAMES: [&str; LORE_COUNT] = [
     "MANTO DOS COVA",
     "TUNICA DOS DEVOTOS",
     "COURACA AFOGADA",
+    "TACA DO BRINDE",
+    "LISTA DO SERVO",
+    "FOLHA DO TRATADO",
+    "COROA DE FESTA",
+    "PREGO DE QUILHA",
 ];
 
 // A pílula confirma imagem, jamais mecanismo (LORE §7) — o mesmo cuidado do
@@ -145,6 +151,38 @@ pub(crate) const LORE_PAGES: [&[&str]; LORE_COUNT] = [
         "a couraca afogada pesa o peito e o passo,",
         "e por dentro a agua entrou e nunca mais saiu.",
     ],
+    // 19 taça do brinde (andar 1) — a voz do rei no banquete sem fim
+    &[
+        "a mesa so sai quando a paz estiver assinada.",
+        "sentei as tres casas lado a lado. era o meu trunfo.",
+        "quem come junto nao corta junto. o sangue e a divida.",
+    ],
+    // 20 lista do servo (andar 2) — o objeto que ele deixou cair; a
+    // última página é a lenda que põe o ladrão na pedra
+    &[
+        "a lista de lugares caiu no corredor de servico.",
+        "eu escrevi cada casa e cada nome. o rei mudou tudo.",
+        "quando a agua parou de pingar, eu risquei a saida.",
+        "a coroa ficou no castelo. eu voltei para os meus.",
+    ],
+    // 21 folha do tratado (andar 3) — três assinaturas e o branco
+    &[
+        "tres assinaturas. um espaco em branco.",
+        "a tinta secou antes do sangue.",
+        "o nome que falta nao e de nenhuma das casas.",
+    ],
+    // 22 coroa de festa (andar 4) — o ouro que o regente usou
+    &[
+        "a coroa de ouro pesa menos que a de ferro.",
+        "o rei a usou no brinde. todos riram.",
+        "a de juramento ficou na agua, com o rei morto.",
+    ],
+    // 23 prego de quilha (andar 5) — a travessia, sem nome
+    &[
+        "o prego segurava a quilha de um navio que nao voltou.",
+        "as frotas vieram de longe. as casas ja se odiavam.",
+        "a costa era de alguem. ninguem perguntou.",
+    ],
 ];
 
 // ---- build quebra se uma página nascer torta, vazia ou fora da régua ----
@@ -175,7 +213,9 @@ const fn lore_len_ok() -> bool {
     let mut id = 5;
     while id <= 8 { if LORE_PAGES[id].len() < 3 || LORE_PAGES[id].len() > 4 { return false; } id += 1; }
     let mut g = 9;
-    while g < LORE_COUNT { if LORE_PAGES[g].len() != 2 { return false; } g += 1; }
+    while g <= 18 { if LORE_PAGES[g].len() != 2 { return false; } g += 1; }
+    let mut s = 19;
+    while s < LORE_COUNT { if LORE_PAGES[s].len() < 3 || LORE_PAGES[s].len() > 4 { return false; } s += 1; }
     true
 }
 const _: () = assert!(lore_pages_ok() && lore_len_ok());
@@ -201,6 +241,20 @@ pub(crate) fn lore_common_id(depth: u8) -> u8 { 1 + rel_kind(depth) as u8 }
 pub(crate) const fn lore_wpn_id(w: u8) -> u8 { 9 + if w > 5 { 5 } else { w } }
 #[inline]
 pub(crate) const fn lore_arm_id(a: u8) -> u8 { 15 + if a > 3 { 3 } else { a } }
+
+// O OBJETO DA QUEDA: um por andar (1..5), na ordem em que a história desce —
+// a taça do rei, a lista do servo, o tratado, a coroa de festa e o prego da
+// travessia. Os andares 6-8 não têm objeto humano: lá é o acervo dela.
+pub(crate) const fn lore_pill_id(depth: u8) -> u8 {
+    match depth {
+        1 => 19,
+        2 => 20,
+        3 => 21,
+        4 => 22,
+        5 => 23,
+        _ => 0,
+    }
+}
 
 // As peças PRÓPRIAS do ladrão não têm "primeira pega": ele nasce com elas.
 // O CÓDICE as conhece desde o boot — os bits 10 (estilete) e 15 (roupas)
@@ -342,7 +396,7 @@ pub(crate) fn exam_text() -> &'static str {
 pub(crate) fn codex_mask() -> u32 { unsafe { CODEX } }
 
 pub(crate) fn codex_set(mask: u32) {
-    // bits válidos: 1..18 (o 0 não é texto; 19..31 não existem). As peças do
+    // bits válidos: 1..23 (o 0 não é texto; 24..31 não existem). As peças do
     // próprio ladrão (estilete + roupas) entram SEMPRE: ele nasce com elas,
     // então o código as conhece desde o boot (o debug clear continua zerando
     // para isolar cenário).

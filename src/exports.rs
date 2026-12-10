@@ -102,7 +102,7 @@ pub extern "C" fn pfb_shelf_set(wmask: u32, amask: u32, rels: u32) {
 pub extern "C" fn pfb_shelf_ptr() -> u32 { unsafe { SHELF.as_ptr() as u32 } }
 
 /// O CÓDICE (fase 6): o JS publica no BOOT o que o localStorage guardou
-/// (bits 1..18 dos textos lidos) e o RT usa o espelho para a tela do título
+/// (bits 1..23 dos textos lidos) e o RT usa o espelho para a tela do título
 /// e para não repetir a primeira leitura de uma peça/comum já conhecida.
 /// As peças do próprio ladrão (estilete + roupas) entram SEMPRE na máscara:
 /// ele nasce com elas, então o códice as conhece desde o boot. A VERDADE
@@ -118,7 +118,7 @@ pub extern "C" fn pfb_codex_set(mask: u32) {
     sync_stats();
 }
 
-/// Espelho do códice para o JS persistir: bits 1..18 dos textos lidos.
+/// Espelho do códice para o JS persistir: bits 1..23 dos textos lidos.
 #[no_mangle]
 pub extern "C" fn pfb_codex_get() -> u32 { codex_mask() }
 
@@ -665,7 +665,25 @@ pub extern "C" fn pfb_debug_rare(px: u32, py: u32) {
     }
 }
 
-/// [DEBUG] abre um exame direto pelo id (1..18) — o smoke lê todas as
+/// [DEBUG] põe um objeto da queda no tile (a história do andar; o id sai de
+/// lore_pill_id(DEPTH)) — o smoke prova o exame sem atravessar o andar.
+#[no_mangle]
+pub extern "C" fn pfb_debug_pill(px: u32, py: u32) {
+    unsafe {
+        let (x, y) = (px as usize, py as usize);
+        if x >= W() || y >= H() { return; }
+        match MAP[idx(x, y)] {
+            T_FLOOR | T_SHADOW => {
+                MAP[idx(x, y)] = T_PILL;
+                render();
+                sync_stats();
+            }
+            _ => {}
+        }
+    }
+}
+
+/// [DEBUG] abre um exame direto pelo id (1..23) — o smoke lê todas as
 /// páginas e o códice sem depender do spawn.
 #[no_mangle]
 pub extern "C" fn pfb_debug_lore(id: u32) {

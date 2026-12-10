@@ -174,7 +174,32 @@ Payload simples: o id é `u32`; dados extras (qual arma, qual página)
 passam por STATS — a janela aditiva é o contrato, não o buffer de
 eventos.
 
-## 9. o que este catálogo não fecha
+## 9. os objetos da queda (fase 9)
+
+O `?` no chão é um dos cinco objetos da história; **não vai para a sacola e
+não paga a saída**. Pisar abre o exame e o texto entra no códice (como a
+rara). Um por andar 1..5, na ordem em que a história desce; os andares 6..8
+(o acervo dela) não têm objeto humano.
+
+| glifo | objeto | andar | id do código | lore de tela (primeira página) |
+|---|---|---|---|---|
+| `?` | Taça do brinde | 1 | 19 | `a mesa so sai quando a paz estiver assinada.` |
+| `?` | Lista do servo | 2 | 20 | `a lista de lugares caiu no corredor de servico.` |
+| `?` | Folha do tratado | 3 | 21 | `tres assinaturas. um espaco em branco.` |
+| `?` | Coroa de festa | 4 | 22 | `a coroa de ouro pesa menos que a de ferro.` |
+| `?` | Prego de quilha | 5 | 23 | `o prego segurava a quilha de um navio que nao voltou.` |
+
+- **A lista do servo** é o item que ele deixou cair: a lista de lugares do
+  banquete, com as casas, o rei que mudou os lugares e a saída marcada
+  quando a água parou. A última das quatro páginas é a lenda de que **a
+  coroa ainda está no castelo** — a fonte da lenda que põe o ladrão na
+  pedra.
+- Os objetos **não entram na estante/BAG**; a história é o saque. O código
+  guarda nome + texto inteiro, como as raras.
+- Texto ASCII sem acento, 54 colunas, 3–4 páginas; o `assert!` de
+  `src/lore.rs` quebra o build se uma página passar da régua.
+
+## 10. o que este catálogo não fecha
 
 - **o valor relativo entre raras** — sem moeda, raro vale história; se
   o jogador sentir peso desigual, a régua da fase 8 decide com bench;

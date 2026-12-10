@@ -129,7 +129,7 @@ fn spawn_tile_ok(x: i32, y: i32) -> bool {
         if npc_at(x, y) || player_at(x, y) { return false; }
         // a rara nasce no mapa: ninguém NASCE em cima do exame (andar por
         // cima é livre — o tile é chão com um objeto)
-        if MAP[idx(x, y)] == T_RARE { return false; }
+        if MAP[idx(x, y)] == T_RARE || MAP[idx(x, y)] == T_PILL { return false; }
         let d = DMAP[idx(x, y)];
         d != 0xFFFF && (d as i32) >= NPC_SPAWN_MIN
     }

@@ -61,7 +61,7 @@ pub(crate) fn bas_walkable(x: i32, y: i32) -> bool {
 pub(crate) fn spawn_clear(x: i32, y: i32) -> bool {
     walkable(x, y) && {
         let t = tile_at(x as usize, y as usize);
-        t != T_SHARD && t != T_RARE
+        t != T_SHARD && t != T_RARE && t != T_PILL
     }
 }
 

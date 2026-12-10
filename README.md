@@ -250,13 +250,15 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   ocupa a sacola: o tile é consumido no exame, e o valor é a história — mas
   uma rara lida na run já paga a saída pelo portão do térreo.
 - **`CODICE` no título** lista o que você conhece — o lido mais o próprio
-  do ladrão (estilete e roupas, que ele já nasce sabendo), em duas colunas —
-  e mostra o texto do selecionado, até 4 páginas. O marcador `+` é o próprio
-  do ladrão, `*` é a peça que está na **estante** agora, e **sem marca é só
-  a história**: a clava lida e depois perdida/queimada continua no códice,
-  mas não vira arma selecionável. **W/S** anda entre os textos, **ESC**
-  volta. Ele mora no `localStorage` do navegador: uma relíquia lida numa run
-  perdida continua no códice para sempre.
+  do ladrão (estilete e roupas, que ele já nasce sabendo), em duas colunas
+  de 9 (uma janela de 18; quando o total passa de 18, **W/S** anda e a
+  janela rola, com `^`/`v` nas bordas) — e mostra o texto do selecionado,
+  até 4 páginas. O marcador `+` é o próprio do ladrão, `*` é a peça que
+  está na **estante** agora, e **sem marca é só a história**: a clava lida
+  e depois perdida/queimada continua no códice, mas não vira arma
+  selecionável. **W/S** anda entre os textos, **ESC** volta. Ele mora no
+  `localStorage` do navegador: uma relíquia lida numa run perdida continua
+  no códice para sempre.
 - **A primeira pega de uma arma/armadura dropada** abre o texto de duas
   páginas da peça; a legenda da estante continua uma frase fechada
   (`pa de cova. cava. corta. empurra o osso.`). Depois, o glifo da peça
@@ -264,6 +266,20 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
   nome em jogo, o texto é do códice. A pá é dos Cova, a foice dos Devotos, o
   sabre da Guarda (alcance 2) e a clava dos Beira-rio; o manto, a túnica, a
   couraça e as roupas gastas do Beira-rio vêm dos corpos.
+
+### os objetos da queda (`?`)
+
+- **`?` = um dos cinco objetos da história**, um por andar (1–5): a taça do
+  brinde, a lista do servo, a folha do tratado, a coroa de festa e o prego de
+  quilha. Pisar abre o exame e o texto entra no código; o objeto **não ocupa
+  a sacola** e não paga a saída — como a rara, o valor é a história.
+- **A `LISTA DO SERVO` (andar 2) é o item que ele deixou cair**: a lista de
+  lugares do banquete, com as casas, o rei que mudou os lugares e a saída
+  marcada quando a água parou. A última das quatro páginas é a lenda de que
+  **a coroa ainda está no castelo** — a mesma que põe o ladrão na pedra.
+- Os cinco objetos aparecem no **códice** junto das relíquias; a lista de 23
+  textos rola na janela de 18 com **W/S**, e as setas `^`/`v` avisam quando
+  há mais acima ou abaixo.
 
 ## o golpe (a vida do ladrão)
 

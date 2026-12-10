@@ -1001,6 +1001,10 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
     // '¢' para não mexer no saque comum: o mapa dela só ocupa o que sobrou
     // em T_FLOOR
     spawn_rare(depth, seed);
+    // ---- o OBJETO DA QUEDA (fase 9): um por andar 1..5, na ordem em que a
+    // história desce. Depois da rara: o '?' ocupa o que sobrou em T_FLOOR
+    // e não mexe na cena da relíquia rara.
+    spawn_story(depth, seed);
 }
 
 pub(crate) fn set_room_t(x: i32, y: i32, t: u8) {
@@ -1318,6 +1322,66 @@ pub(crate) fn spawn_rare(depth: u8, seed: u32) {
     }
 }
 
+// O OBJETO DA QUEDA nasce um por andar (1..5), em piso comum e longe da
+// entrada — a mesma disciplina da rara, com stream própria. É o achado que
+// abre a história no exame; os andares 6-8 não têm objeto humano: lá é o
+// acervo dela.
+pub(crate) fn spawn_story(depth: u8, seed: u32) {
+    if lore_pill_id(depth) == 0 { return; }
+    let mut sr = (seed ^ 0x51A7E5A5) | 1;
+    for _ in 0..3 { rare_roll(&mut sr); }
+    unsafe {
+        let zi = (rare_roll(&mut sr) % 9) as usize;
+        let (zxi, zyi) = (zi % 3, zi / 3);
+        let zw = (W() / 3).max(1);
+        let zh = (H() / 3).max(1);
+        let in_zone = |i: usize| -> bool {
+            let x = i % W();
+            let y = i / W();
+            x >= zxi * zw && (zxi == 2 || x < (zxi + 1) * zw)
+                && y >= zyi * zh && (zyi == 2 || y < (zyi + 1) * zh)
+        };
+        // o objeto não nasce sob a boca do portal (a mesma trava da rara)
+        let mut up_r = -1i32;
+        let mut down_r = -1i32;
+        for i in 0..N_MAX {
+            match MAP[i] {
+                T_UP => up_r = room_of((i % W()) as i32, (i / W()) as i32),
+                T_DOWN | T_CROWN => down_r = room_of((i % W()) as i32, (i / W()) as i32),
+                _ => {}
+            }
+        }
+        let clean = |i: usize| -> bool {
+            let r = room_of((i % W()) as i32, (i / W()) as i32);
+            !(r >= 0 && (r == up_r || r == down_r))
+        };
+        // tiers: [zona · rota · limpa] -> [rota · limpa] -> [limpa] -> [qualquer]
+        for (use_zone, min_route, use_clean) in
+            [(true, 5u16, true), (false, 5, true), (false, 0, true), (false, 0, false)]
+        {
+            let mut n = 0usize;
+            for i in 0..N_MAX {
+                if MAP[i] != T_FLOOR { continue; }
+                if DMAP[i] == 0xFFFF || DMAP[i] < min_route { continue; }
+                if use_zone && !in_zone(i) { continue; }
+                if use_clean && !clean(i) { continue; }
+                n += 1;
+            }
+            if n == 0 { continue; }
+            let pick = (rare_roll(&mut sr) % n as u32) as usize;
+            let mut k = 0usize;
+            for i in 0..N_MAX {
+                if MAP[i] != T_FLOOR { continue; }
+                if DMAP[i] == 0xFFFF || DMAP[i] < min_route { continue; }
+                if use_zone && !in_zone(i) { continue; }
+                if use_clean && !clean(i) { continue; }
+                if k == pick { MAP[i] = T_PILL; return; }
+                k += 1;
+            }
+        }
+    }
+}
+
 // ================= becos de escombro =================
 
 // algo especial (<, >, §, ¤, outro escombro) perto demais do ponto (px,py)?
@@ -1327,7 +1391,7 @@ pub(crate) fn near_tile(px: i32, py: i32, lim: i32) -> bool {
     unsafe {
         for i in 0..N_MAX {
             let t = MAP[i];
-            if t == T_UP || t == T_DOWN || t == T_CROWN || t == T_RUBBLE || t == T_SHARD || t == T_RELIC {
+            if t == T_UP || t == T_DOWN || t == T_CROWN || t == T_RUBBLE || t == T_SHARD || t == T_RELIC || t == T_PILL {
                 let (ix, iy) = ((i % W()) as i32, (i / W()) as i32);
                 if (ix - px).abs() + (iy - py).abs() <= lim { return true; }
             }
