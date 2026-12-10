@@ -641,7 +641,14 @@ pub(crate) fn game_step(mut input: u32) {
                     T_PILL => {
                         MAP[ni] = T_FLOOR;
                         let id = lore_pill_id(DEPTH);
-                        if id != 0 { lore_open(id); }
+                        if id != 0 {
+                            // o código lembra o achado JÁ NA PEGA: se um
+                            // exame já estiver aberto, o '?' entra na fila e
+                            // a saída antes da sessão não leva a história que
+                            // o código não tem (a mesma trava da rara).
+                            lore_mark(id);
+                            lore_open(id);
+                        }
                     }
                     // ---- fase 3: drops '!'/'']' e corpos '¶' (ITENS.md §7) ----
                     // PISAR TROCA: a nova entra na mão, a anterior cai no tile

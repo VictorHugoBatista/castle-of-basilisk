@@ -4361,7 +4361,24 @@ const storyTile = scenario('fase 9: pisar o objeto abre o exame do andar e conso
     if (((w.pfb_codex_get() >>> id) & 1) !== 1) return false;
     w.pfb_debug_codex_clear();
   }
-  return true;
+  // a trava da fila: um exame comum já aberto não pode engolir o bit do '?'
+  // (o texto entra na fila; a saída antes da sessão não pode perder a história)
+  w.pfb_new_game(781);
+  w.pfb_debug_codex_clear();
+  w.pfb_debug_floor(3);
+  ensureViews();
+  w.pfb_debug_npc_clear();
+  const atQ = findTile(0x3F);
+  const nbQ = atQ >= 0 ? walkNeighbor(atQ) : null;
+  if (!nbQ) return false;
+  keepAwayFrom(atQ);
+  place(nbQ.x, nbQ.y);
+  w.pfb_debug_lore(1); // exame comum aberto: o '?' vai para a fila
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, atQ)); pump();
+  const idQ = 21; // andar 3
+  if (stats[46] === idQ) return false; // a fila ainda está no exame 1
+  if (((w.pfb_codex_get() >>> idQ) & 1) !== 1) return false; // mas o bit já entrou
+  return wmap[atQ] === 0x2E;
 });
 
 // A LISTA DO SERVO tem 4 páginas; a última é a lenda que põe o ladrão na
