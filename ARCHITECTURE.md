@@ -29,7 +29,7 @@ castle-of-basilisc/
 │   ├── game.js             # Glue JS: tick de 140ms, camera, render diff, WebAudio
 │   ├── music/              # Trilhas modulares: conductor.js (maestro) + track-*.js (receitas)
 │   └── wasm/
-│       └── castle_of_basilisk.wasm   # Binario compilado (~37 KB), comitado
+│       └── castle_of_basilisk.wasm   # Binario compilado (~105 KB), comitado
 ├── scripts/
 │   ├── smoke.mjs           # Gate de testes headless (so merge com "SMOKE OK")
 │   ├── debug6.mjs          # Bancada do bot playthrough (mede taxa de vitoria)
@@ -85,7 +85,7 @@ Tecnologia: Rust 1.99, target `wasm32-unknown-unknown`.
 
 Decisoes-chave:
 - **ABI crua** — `#[no_mangle] pub extern "C"`. Nao usa wasm-bindgen/wasm-pack.
-  Racional: zero crates = build em segundos, binario de ~28 KB, controle total
+  Racional: zero crates = build em segundos, binario de ~105 KB, controle total
   do layout de memoria. As estruturas (grid, stats, eventos) sao `static mut`
   em enderecos estaveis; o JS cria as views `Uint8Array` UMA vez sobre essas
   regioes e as reutiliza para sempre.
@@ -558,7 +558,7 @@ Decisoes:
   herda o brilho por construcao (indistinguivel do real).
   - **Serpente em 3 efeitos JS** (baratos: ~25 glyphs/frame, so quando visivel):
     sombra de glyph deslocada (+3px quase-preta = "saltando do CRT"), halo
-    `shadowBlur` vermelho e onda de brilho que percorre os anels a partir da
+    `shadowBlur` vermelho e onda de brilho que percorre os anéis a partir da
     cabeca (+ tremor sub-clinico de ±1px). O corpo/cabeca entram no grupo
     "repinta todo frame" do diff.
   - **Glitch raro e curto** (eventos 5/14/15/16): ~0.25 s de fatias horizontais
@@ -893,7 +893,7 @@ terreo.
   xorshift é função LINEAR do seed em GF(2) — seeds vizinhas saíam
   casadas, a varredura contígua do gate mediu ~2x a taxa real),
   com raridade escadinha nos andares 1-4: 1/4 no térreo · 2/5 no 2 · 1/2
-  no 3 · COBERTO no 4 (um, e um só — se nada brotou antes: TODES as runs
+  no 3 · COBERTO no 4 (um, e um só — se nada brotou antes: TODAS as runs
   do gate saem com o seu um, 48/48); dos 5 para baixo NUNCA (o fundo já
   pulsa por si — a coroa é a matéria toda). Posição em duas caras de
   aleatoriedade: a ZONA é uma grade 3x3 do mapa (uniforme, 1/9 cada — a
@@ -919,7 +919,6 @@ terreo.
   `STATS[20]` expõe "carrega o que chia" (fragmento OU coroa).
 - **Agua** (tile `'='` / attr 13, e fundura `'÷'`= 0xF7 / attr 13): nos CANAIS
    IMPERIAIS do esgoto sao 1-2 rios verticais de teto a fundo: leito de 1 a 5
-  IMPERIAIS do esgoto sao 1-2 rios verticais de teto a fundo: leito de 1 a 5
   de largura com MARGENS SECAS de alvenaria (1-3 de cada lado, pisaveis) e
   lados que meandram devagar (o leito nao e reta de regua); os corredores que
   os cruzam mantem o leito (ponte molhada). O grafo de caminhabilidade nao
@@ -1250,7 +1249,7 @@ Ultima atualizacao: 2026-11-23
   `pfb_debug_fear_ptr()` publica o espelho `[FEAR, nivel, n fantasmas, fake B,
   coroa falsa]` para o smoke.
 - **EV_18..21**: eventos mentais (sussurro / soluço / evaporou / coroa mentiu).
-  O JS não os panlama pela posição real da besta: acontecem dentro da cabeça.
+  Esses eventos não seguem o pan da besta: acontecem dentro da cabeça.
 - **EV_23/24 e STATS[20]**: borda do FRAGMENTO SOMBRIO — `EV_SHARD` (o
   achado) e `EV_HEART` (o pulso do ladrão pela distância dela; decisão no
   RT, `heart_tick` de fear.rs). **Fragmento sombrio** (`¤`, `T_SHARD`,

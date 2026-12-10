@@ -124,7 +124,7 @@ As reações, e o preço de cada uma:
 - **os Cova escondem**: sombra, imóveis, espera de geração — vivem mais
   que qualquer um, e saqueiam o que a confusão deixa;
 - **a Guarda forma**: lado a lado, sabre alto — morrem em um toque cada,
-  como morre todo mundo, e o som da fútil é o grito de duas vítimas de
+  como morre todo mundo, e o som da luta fútil é o grito de duas vítimas de
   uma vez;
 - **os Beira-rio correm e gritam**: r15 de pânico — a fuga os condena;
 - **os Devotos ajoelham**: param o sino, abaixam a cabeça, esperam o

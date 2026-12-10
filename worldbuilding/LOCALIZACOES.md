@@ -85,7 +85,7 @@ mesmo chão há cem anos (LORE.md §4, a periferia). Aldeias de palafita
 sobre a água, espalhadas **ao longo do Y inteiro**: margem do Manso,
 margem do Fundo e as beiras do Cala — o protocolo da maré tem sotaque em
 cada aldeia, mas a régua é uma: a água para de pingar, o peixe muda de
-tóca, a mochila levanta.
+toca, a mochila levanta.
 
 É por aqui que dormem no nível dela — e por isso o sonho chegou primeiro e
 de graça. É a pátria da Liga das Beiras (o conselho), do caderno da ladrã
@@ -155,7 +155,7 @@ Regra comum do Y inteiro:
   comanda contra os dois e desce pelo stem;
 - **ninguém navega**: quem dorme no meio do rio sonha colado na maré — os
   barcos do império apodreceram encostados até virar madeira morta;
-- o peixe muda de tóca — e a mudança dele é a régua (o protocolo de beira
+- o peixe muda de toca — e a mudança dele é a régua (o protocolo de beira
   inteiro segura nisso, dos três lados);
 - as margens do Y: só palafitas, e cada aldeia uma orelha — a rede de
   escuta da maré é a única infraestrutura que cresceu nos últimos cem
