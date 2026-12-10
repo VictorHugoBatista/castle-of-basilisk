@@ -820,8 +820,8 @@ pub(crate) fn render_controls() {
         write_str(45, 19, "Z", A_TITLE);
     }
 
-    write_center(22, "os dois esquemas de mover e as duas", A_UI);
-    write_center(23, "teclas de correr e de golpe valem sempre;", A_UI);
+    write_center(22, "os dois esquemas de mover e as duplas", A_UI);
+    write_center(23, "de correr e de golpe valem sempre;", A_UI);
     write_center(24, "o modo so registra sua preferencia.", A_UI);
 
     // piscar: JS faz attr 9 tremer
