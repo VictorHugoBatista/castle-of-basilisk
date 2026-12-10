@@ -181,6 +181,29 @@ PR para `master` (`base: master ← compare: <tipo>/<slug>`):
 
 ## 7. skills do repo
 
+### `humanizer-pt-br` — sempre, em todo texto e doc
+
+A skill `.opencode/skills/humanizer-pt-br/` (vendida do
+[mackswendhell/humanizer-pt-br](https://github.com/mackswendhell/humanizer-pt-br) —
+update manual, copiando SKILL.md/README/LICENSE da fonte) entra em TODO texto
+novo ou editado: documentação (README, ARCHITECTURE, ITENS, PRDs),
+worldbuilding e texto de jogo (lore, cutscene, pensamentos). Fluxo: escrever →
+passar o checklist do SKILL.md → consertar o que disparar → só então commit.
+
+Duas travas da casa vencem a skill — ela manda manter tom e significado, e as
+travas são exatamente isso:
+
+- **O registro é decisão do dono.** A voz literária da abertura (período
+  longo, maiúscula, acentos), as duas vozes da QUEDA e a minúscula seca da
+  lore não viram "prosa neutra" por causa do checklist; aforismo que é voz de
+  personagem fica.
+- **O texto de tela segue o tabu de `LORE.md` §9.3** (ASCII sem acento, régua
+  de colunas, contagem de páginas) — humanizar nunca quebra a régua que o
+  `assert!` confere no build.
+
+Commit de texto que passou pelo pass cita isso na mensagem (padrão: "a
+humanizer-pt-br passou por...").
+
 ### `bump-version` — só o dono roda
 
 A skill `.opencode/skills/bump-version/` sobe a versão semver em qualquer nível
