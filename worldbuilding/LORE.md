@@ -16,6 +16,7 @@
 |---|---|---|
 | **Qual o ano atual?** | **Ano 100 da Regência** — a única contagem que ainda existe | Dentro dos muros é sempre Ano 100: não sobrou ninguém para virar o número. Fora deles, ninguém usa essa régua desde o massacre |
 | **Há quanto tempo é ruína?** | ~100 anos — mas "ruína" é a palavra errada | O castelo não desabou: foi **abandonado de uma vez e nunca mais tocado**. Há salões onde a pedra está inexplicavelmente limpa (por onde ela passa) e onde os objetos da fuga continuam no chão do primeiro dia. A periferia do entorno **nunca desocupou** — só se muda quando a maré dela manda. E nenhum corpo em toda a pedra, salvo as ossadas das celas: o resto desce para o acervo (§3) |
+| **De onde veio o reino?** | **De além-mar** — frotas rivais de um continente distante, em navios de madeira pequenos demais para a gente que levavam | O reino não nasceu da terra: foi **plantado** nela. As casas que o fundaram já se odiavam antes de avistar a costa; a travessia não as uniu — deu a todas o mesmo chão. A pedra nunca escreveu de onde veio: a corte tratou a origem como assunto encerrado, e "encerrado", naquela corte, queria dizer proibido |
 | **O que aconteceu?** | O **Massacre Silencioso** | Não houve grito, fogo ou exército: morreram parados os que viram o olhar, e o resto saiu antes do amanhecer, sem encostar mais. E o pior: **a tragédia veio anunciada** — em pesadelos — e os grandes ignoraram placidamente. Da coroa: dizem que desceu ao fundo junto do rei morto e de todos à volta — todos contam, nenhum provou |
 | **O que é o basilisco?** | A coisa da bacia — sem nome verdadeiro, sem acordo com ninguém | "Basilisco" é palavra emprestada dos livros de fora; o nome verdadeiro, ninguém tem. Ninguém a firmou, a convidou nem a temeu a tempo: quando ela subiu, não havia regimento nenhum a atender. Os canais do castelo são a sala da frente do lar dela; o porão é a caverna abaixo — cheia de corpos e de água envenenada, com o Ferro no meio. As pálpebras jamais abriram; o "olhar" que mata não sai dos olhos dela — sai do SEU. De onde veio e por que caça o Ferro: lacunas 13 e 15 |
 | **Quem é o player?** | Um ladrão pago adiantado pela **Liga das Beiras**; sem nome no canon | Não é a primeira vez dele ali — a cicatriz do medo (metade do pico que nunca decai) é a prova, e ele não se lembra da primeira visita. E nem ele nem a Liga sabem o que a coroa DE FATO faz |
@@ -24,9 +25,55 @@
 
 ## 2. cronologia
 
+### a travessia (a origem que a pedra apagou)
+
+O reino não nasceu da terra: foi **instalado** nela. As casas que o
+fundaram vieram de um continente distante, atravessando o mar em navios de
+madeira pequenos demais para a gente que levavam — frotas rivais, com
+bandeiras diferentes e a mesma conta do que era devido. Amontoaram-se no
+convés, dividiram água e carga, e desembarcaram sem dividir nada: o mesmo
+chão, a mesma foz, a mesma pedra na garganta do rio. A travessia não as
+uniu. Deu a todas o que faltava para a briga durar: um lugar para ficar.
+
+A costa não estava vazia. A beira já morava nela — a palafita, o protocolo
+da maré, a régua que se aprende dormindo sobre a água. As casas que
+venceram levantaram pedra na goela do Y e escreveram a chegada como
+fundação; as que perderam ficaram na margem, misturadas a quem já estava
+lá. A beira não tinha reino para oferecer, e por isso recebeu todo mundo
+pela mesma medida: a maré. É essa a origem da divisão que o jogo mostra sem
+explicar: de um lado a pedra, do outro a água — e, entre as duas, séculos
+de gente que sabia que a terra era a mesma.
+
+A rixa veio junto. Não nasceu aqui: já vinha de antes, de dívidas, mortos
+e nomes que cada casa contava do seu jeito. Aqui ela ganhou novos motivos e
+os mesmos vícios: terra, sal, passagem, precedência. Durou séculos. Cada
+tratado era uma pausa; cada casamento, uma cerca; cada fronteira, um
+desenho que o mapa seguinte desmentia. A Guerra por Pouco, quando veio, não
+era guerra nova: era o capítulo mais caro da mesma rixa. E não teve fim —
+teve pausa, e a pausa foi armada. A lei que prendia por "semear o medo"
+nasceu dessa guerra sem assinatura: todo rumor virava inimigo, e todo
+inimigo virava cela.
+
+A corte chamava de **crendice** tudo o que a beira dizia sobre a água — e o
+sonho, quando veio, entrou nessa mesma conta (§4). Não era só soberba: era
+fundação. Se a beira tinha razão, o reino não era posse — era hóspede.
+Admitir o aviso era admitir que a terra já tinha dono, que a maré tinha
+régua, e que a guerra que os nobres não conseguiam terminar tinha uma
+resposta que não passava por eles. Enquanto a resposta fosse crendice, a
+guerra não tinha como acabar. Proibiram de ouvir. Prenderam quem
+apontava. Mandaram não olhar. Quando o aviso deixou de precisar de
+intérprete, a corte já não tinha ouvido para ele — e a guerra que não teve
+fim não foi vencida nem assinada: foi **esvaziada**. A Partilha devia fechar
+a guerra dos tronos; a rixa das frotas não estava na mesa, nunca esteve. A
+coisa subiu e matou os herdeiros daquela rixa entre uma assinatura e a
+seguinte. O reino ficou órfão de reis — e de paz.
+
+A cronologia do reino, então:
+
 | quando | o que aconteceu | o jogador pode ver? |
 |---|---|---|
-| antes do ano 0 | A bacia já tem gente de beira — e a coisa do leito já tem maré: povos de palafita convivem com ela por protocolo sem nome (a água para de pingar, o peixe muda de toca, a mochila levanta). Não há registro: é hábito de corpo. E as paredes da caverna pintam que o culto começou antes ainda — lacuna 16 | não |
+| antes de qualquer ano contado | A bacia já tem gente de beira — e a coisa do leito já tem maré: povos de palafita convivem com ela por protocolo sem nome (a água para de pingar, o peixe muda de toca, a mochila levanta). Não há registro: é hábito de corpo. E as paredes da caverna pintam que o culto começou antes ainda — lacuna 16 | não |
+| séculos antes do ano 0 | **A travessia**: casas rivais de um continente distante desembarcam na mesma costa, em frotas de madeira. A rixa que já traziam de lá não fica no mar: ganha chão, séculos e nomes novos. O reino de pedra é a casa que venceu; a beira é o que ficou na água — e a rixa das frotas chega sem assinatura à noite do massacre | não — a pedra não escreveu a travessia |
 | ano 0 do Império | A capital é fundada **em cima da água doce** sobre uma coisa que dorme no leito. Os engenheiros acreditam ter fundado uma cidade; fundaram uma **tampa** | nunca — só como tagarelice de pescadores fora dos muros |
 | ~ano 280 | A placa de pedra: **"NÃO OLHE A ÁGUA."** Sem explicação, sem assinatura — a única concessão da corte: gente morria "de olhar" nos canais, e a corte NÃO nomeia a coisa (nomear é confirmar); manda não olhar e volta para a guerra. Na beira, ninguém precisa de placa: já existe a régua da maré | nunca (a placa é pílula candidata, §7) |
 | anos ~200–311 | **A Guerra por Pouco**: o Império e o reino vizinho sangram décadas por três ilhotas de sal e uma divisa que nenhum mapa respeita. Leva, imposto de guerra e canal alargado a bico de pá — a logística naval atravessa o berço dela: **a guerra alarga a porta do lar dela** | não |
@@ -475,7 +522,10 @@ o que é mecânica e o que é narrativa.
    porque os pactos e os cargos são invenções de depois —, o nome de guerra
    alguma ou o nome da casa
    real — e o pagante aparece
-   só por sigla (`L.B.`), jamais por nome. Pílula
+   só por sigla (`L.B.`), jamais por nome. A travessia também não se
+   nomeia: nem o continente de origem, nem as casas das frotas, nem o mar
+   que atravessaram — em tela, o passado do reino é pedra, água e chão,
+   nunca um mapa de além-mar. Pílula
    fala de **pedra, água, fome e pergunta** — nunca de história.
 4. **Alucinação mente; lógica jamais.** Conteúdo narrativo nunca pode existir
    fora do render — se aparece, é mentira.
