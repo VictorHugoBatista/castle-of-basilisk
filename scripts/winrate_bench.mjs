@@ -63,9 +63,14 @@ ensureViews();
 // pass: piso e portais, água, ossos e a coroa. O que contamina a célula fica
 // de fora quando dá: '¢' (0xA2) soma sacola, '¤' (0xA4) liga o fragmento e
 // '*' (0x2A) abre exame; '!'/']' trocariam a arma/armadura. Quando o único
-// caminho passa por eles, o fallback aceita e a contaminação é CONTADA.
+// caminho passa por eles, o fallback aceita e a contaminação é CONTADA. A
+// OFERENDA 'ª' (0xAA) e o OBJETO DA QUEDA '?' (0x3F) não contaminam o
+// loadout — são PISO pisável (tocar a fé acorda a procissão, o '?' abre o
+// exame) — e ficam fora do pass estrito só como preferência: sem eles no
+// fallback, a rota que passa pela oferenda virava 'semRota' falso. O espelho
+// do smoke já os lista como pisáveis.
 const pass = (i) => [0x2E, 0x2C, 0x3E, 0x3C, 0x2B, 0xA7, 0x3D, 0xA5, 0xB6].includes(map[i]);
-const dirtyPass = (i) => pass(i) || map[i] === 0xA2 || map[i] === 0xA4 || map[i] === 0x2A;
+const dirtyPass = (i) => pass(i) || map[i] === 0xA2 || map[i] === 0xA4 || map[i] === 0x2A || map[i] === 0xAA || map[i] === 0x3F;
 const findTile = (t) => { for (let i = 0; i < W * H; i++) if (map[i] === t) return i; return -1; };
 
 const STRIDE = 24;
