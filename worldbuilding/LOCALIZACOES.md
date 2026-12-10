@@ -12,7 +12,8 @@
 O reino não tem nome impresso — como a cidade: os documentos de pedra
 morreram com os escribas. O que existe é o que a cerrada segura: um Y de
 rio, uma pedra na garganta, margens e clareiras. Fora do anel de floresta,
-o mundo é outro país e não é assunto deste documento.
+o mundo é outro país e não é assunto deste documento — como o continente
+de onde as frotas vieram (LORE.md §2).
 
 Estados que restam (ver LORE.md §2):
 
@@ -164,6 +165,7 @@ Regra comum do Y inteiro:
 
 ## cross-refs
 
+- A travessia das frotas e a origem do reino: LORE.md §2.
 - O Massacre Silencioso e o êxodo da noite: LORE.md §4.
 - A periferia que nunca desocupou: LORE.md §4 (a periferia).
 - A maré dela e o destino da fome: LORE.md §3 (o lar e a maré) + lacuna 12.
