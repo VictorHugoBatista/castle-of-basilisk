@@ -269,7 +269,8 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 
 ### os objetos da queda (`?`)
 
-- **`?` = um dos cinco objetos da história**, um por andar (1–5): a taça do
+- **`?` = um dos cinco objetos da história**, **1–2 por run**, em andares
+  sorteados entre 1 e 5: a taça do
   brinde, a lista do servo, a folha do tratado, a coroa de festa e o prego de
   quilha. Pisar abre o exame e o texto entra no código; o objeto **não ocupa
   a sacola** e não paga a saída — como a rara, o valor é a história.

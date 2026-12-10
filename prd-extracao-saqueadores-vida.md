@@ -378,14 +378,15 @@ o faça (canon: SAQUEADORES.md §3).
 
 ## fase 9 — os objetos da queda (implementada nesta branch)
 
-O caminho 1 da análise da história no jogo: **cinco objetos `?`**, um por
-andar 1..5, cada um abrindo uma entrada do códice (ids 19..23) — a taça do
+O caminho 1 da análise da história no jogo: **cinco objetos `?`**, **1-2 por
+run**, em andares sorteados (1..5), cada um abrindo uma entrada do códice
+(ids 19..23) — a taça do
 brinde, a lista do servo, a folha do tratado, a coroa de festa e o prego de
 quilha. A **lista do servo** é o item que ele deixou cair; a última página
 é a lenda de que a coroa ainda está no castelo. O objeto não ocupa a sacola
 e não paga a saída; o exame não pausa o tick; o códice persiste. Os textos
 moram em `src/lore.rs`; o spawn em `spawn_story`; o formato da tela em
-ITENS.md §9. O smoke cobre o spawn por andar, o exame certo, as quatro
+ITENS.md §9. O smoke cobre o spawn 1-2 por run, o exame certo, as quatro
 páginas da lista e a janela do códice.
 
 ## futuro (não implementado) — a história no jogo

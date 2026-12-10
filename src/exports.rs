@@ -647,6 +647,24 @@ pub extern "C" fn pfb_debug_rare_flags() -> u32 {
     unsafe { (RARE_FL[0] as u32) | ((RARE_FL[1] as u32) << 8) }
 }
 
+/// [DEBUG] força o plano dos objetos da queda (andares 0..5; 0 = vazio) —
+/// o smoke é dono da geometria e do andar da cena.
+#[no_mangle]
+pub extern "C" fn pfb_debug_story_plan(f0: u32, f1: u32) {
+    unsafe {
+        STORY_FL[0] = if f0 <= 5 { f0 as u8 } else { 0 };
+        STORY_FL[1] = if f1 <= 5 { f1 as u8 } else { 0 };
+        sync_stats();
+    }
+}
+
+/// [DEBUG] o plano corrente dos objetos da queda: [0] primeiro andar,
+/// [1] segundo (0 = vazio) — o smoke prova o 1-2 por run.
+#[no_mangle]
+pub extern "C" fn pfb_debug_story_flags() -> u32 {
+    unsafe { (STORY_FL[0] as u32) | ((STORY_FL[1] as u32) << 8) }
+}
+
 /// [DEBUG] põe uma relíquia rara no tile (piso comum), para o exame sem
 /// atravessar o andar atrás do spawn.
 #[no_mangle]

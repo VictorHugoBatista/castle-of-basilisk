@@ -147,6 +147,7 @@ pub(crate) fn reset_run_state(seed: u32) {
         SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
         RARE_FL = rare_plan(seed); // a rara da run (1-2 andares) nasce por seed
         RARE_TAKEN = 0;            // e o que foi lido na run anterior não conta
+        STORY_FL = story_plan(seed); // os objetos da queda: 1-2 andares por run
         EXAM_ON = false;           // a leitura é da run: a nova nasce calada
         EXAM_ID = 0;
         EXAM_PG = 0;

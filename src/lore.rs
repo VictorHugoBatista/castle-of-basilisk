@@ -242,7 +242,8 @@ pub(crate) const fn lore_wpn_id(w: u8) -> u8 { 9 + if w > 5 { 5 } else { w } }
 #[inline]
 pub(crate) const fn lore_arm_id(a: u8) -> u8 { 15 + if a > 3 { 3 } else { a } }
 
-// O OBJETO DA QUEDA: um por andar (1..5), na ordem em que a história desce —
+// O OBJETO DA QUEDA: o id por andar (1..5), na ordem em que a história
+// desce — o plano da run (STORY_FL) escolhe 1-2 desses andares.
 // a taça do rei, a lista do servo, o tratado, a coroa de festa e o prego da
 // travessia. Os andares 6-8 não têm objeto humano: lá é o acervo dela.
 pub(crate) const fn lore_pill_id(depth: u8) -> u8 {

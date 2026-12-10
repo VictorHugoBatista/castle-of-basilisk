@@ -440,8 +440,9 @@ caverna. O que ela ensinou, em uma frase, o jogador repete todas as noites:
 - **O acervo fundo:** a coroa dorme **em cama de corpo** — todo piso a dois
   tiles de `§` é `¶` (andar 8, na Bocarra), e o jogo explica coisa nenhuma:
   a conta de toda boca, em cena.
-- **Os objetos da queda (`?`):** um por andar 1..5 — a taça do brinde, a
-  lista do servo, a folha do tratado, a coroa de festa e o prego de quilha.
+- **Os objetos da queda (`?`):** **1-2 por run**, em andares sorteados
+  (1..5) — a taça do brinde, a lista do servo, a folha do tratado, a coroa
+  de festa e o prego de quilha.
   Pisar abre o exame e o texto entra no códice; o objeto não vai para a
   sacola e não paga a saída. A **lista do servo** é o item que ele deixou
   cair; a última página é a lenda de que a coroa ainda está no castelo

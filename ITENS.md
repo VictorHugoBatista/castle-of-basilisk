@@ -178,7 +178,7 @@ eventos.
 
 O `?` no chão é um dos cinco objetos da história; **não vai para a sacola e
 não paga a saída**. Pisar abre o exame e o texto entra no códice (como a
-rara). Um por andar 1..5, na ordem em que a história desce; os andares 6..8
+rara). **Um a dois por run**, em andares sorteados (1..5); os andares 6..8
 (o acervo dela) não têm objeto humano.
 
 | glifo | objeto | andar | id do código | lore de tela (primeira página) |

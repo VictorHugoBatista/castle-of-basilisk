@@ -4323,20 +4323,30 @@ const rareTile = scenario('fase 6: pisar a rara abre o exame certo e consome o t
   return opened && findTile(0x2A) < 0;
 });
 
-// O OBJETO DA QUEDA: um por andar (1..5), nenhum na Bocarra (6..8). A
-// história humana desce junto com o jogador; o acervo dela não tem objeto
-// de gente.
-const storySpawn = scenario('fase 9: o objeto da queda nasce 1 por andar (1..5)', () => {
-  for (const seed of [111, 222, 333]) {
+// O OBJETO DA QUEDA: 1-2 por run, em andares sorteados pela seed (1..5);
+// nenhum na Bocarra (6..8). A história humana desce junto com o jogador; o
+// acervo dela não tem objeto de gente.
+const storySpawn = scenario('fase 9: o objeto da queda nasce 1-2 por run, nos andares do plano', () => {
+  for (const seed of [111, 222, 333, 444]) {
     w.pfb_new_game(seed);
     ensureViews();
+    let total = 0;
+    const floors = [];
     for (let d = 1; d <= 8; d++) {
       w.pfb_debug_floor(d);
       ensureViews();
       let n = 0;
       for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0x3F) n++;
-      if (d <= 5 ? n !== 1 : n !== 0) return false;
+      if (n > 1) return false;
+      if (n === 1) { total++; floors.push(d); }
     }
+    if (total < 1 || total > 2) return false;
+    const flags = w.pfb_debug_story_flags();
+    const f0 = flags & 0xFF, f1 = (flags >>> 8) & 0xFF;
+    const planned = [f0, f1].filter((f) => f !== 0);
+    if (floors.length !== planned.length) return false;
+    for (const d of floors) if (!planned.includes(d)) return false;
+    for (const d of planned) if (!floors.includes(d)) return false;
   }
   return true;
 });
@@ -4347,6 +4357,7 @@ const storyTile = scenario('fase 9: pisar o objeto abre o exame do andar e conso
   w.pfb_new_game(778);
   w.pfb_debug_codex_clear();
   for (let d = 1; d <= 5; d++) {
+    w.pfb_debug_story_plan(d, 0); // força o objeto no andar d
     w.pfb_debug_floor(d);
     ensureViews();
     w.pfb_debug_npc_clear();
@@ -4365,6 +4376,7 @@ const storyTile = scenario('fase 9: pisar o objeto abre o exame do andar e conso
   // (o texto entra na fila; a saída antes da sessão não pode perder a história)
   w.pfb_new_game(781);
   w.pfb_debug_codex_clear();
+  w.pfb_debug_story_plan(3, 0);
   w.pfb_debug_floor(3);
   ensureViews();
   w.pfb_debug_npc_clear();

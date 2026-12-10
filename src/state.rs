@@ -100,6 +100,10 @@ pub(crate) static mut CODEX: u32 = 0;
 // rebrota a mesma cena (o '¢' comum rebrota, o exame não).
 pub(crate) static mut RARE_FL: [u8; 2] = [0; 2];
 pub(crate) static mut RARE_TAKEN: u8 = 0; // bit (depth-1) do andar já lido
+// O OBJETO DA QUEDA por run: até 2 andares sorteados pela seed (STORY_FL;
+// 0 = vazio). A mesma régua da rara: a história se junta entre runs, e um
+// achado por andar era frequente demais.
+pub(crate) static mut STORY_FL: [u8; 2] = [0; 2];
 // o cursor da tela do CODICE (1..23; 0 = nenhum texto lido)
 pub(crate) static mut CODE_SEL: u8 = 0;
 

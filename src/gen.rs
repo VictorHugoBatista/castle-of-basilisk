@@ -1001,9 +1001,9 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
     // '¢' para não mexer no saque comum: o mapa dela só ocupa o que sobrou
     // em T_FLOOR
     spawn_rare(depth, seed);
-    // ---- o OBJETO DA QUEDA (fase 9): um por andar 1..5, na ordem em que a
-    // história desce. Depois da rara: o '?' ocupa o que sobrou em T_FLOOR
-    // e não mexe na cena da relíquia rara.
+    // ---- o OBJETO DA QUEDA (fase 9): 1-2 por run, nos andares do plano,
+    // na ordem em que a história desce. Depois da rara: o '?' ocupa o que
+    // sobrou em T_FLOOR e não mexe na cena da relíquia rara.
     spawn_story(depth, seed);
 }
 
@@ -1256,6 +1256,21 @@ pub(crate) fn rare_plan(seed: u32) -> [u8; 2] {
     [f0, f1]
 }
 
+// O PLANO DO OBJETO DA QUEDA: 1-2 andares (1..5), distintos, por seed. A
+// stream é própria (salt diferente da rara): o plano da rara não muda.
+pub(crate) fn story_plan(seed: u32) -> [u8; 2] {
+    let mut sr = ((seed | 1) ^ 0x5EEDC0DE) | 1;
+    for _ in 0..3 { rare_roll(&mut sr); } // warm-up, a mesma disciplina
+    let count = 1 + (rare_roll(&mut sr) % 2) as usize;
+    let f0 = 1 + (rare_roll(&mut sr) % 5) as u8;
+    let f1 = if count == 2 {
+        let mut f = 1 + (rare_roll(&mut sr) % 5) as u8;
+        if f == f0 { f = 1 + (f % 5); } // distinto: 5 -> 1, 1 -> 2
+        f
+    } else { 0 };
+    [f0, f1]
+}
+
 // A RARA nasce no andar que o plano apontou (uma por andar), em piso comum
 // e longe o bastante da entrada — o molde do '¤' em escala menor: stream
 // própria, zona 3x3 para espalhar, rota >= 6 e as salas de escada fora
@@ -1322,12 +1337,13 @@ pub(crate) fn spawn_rare(depth: u8, seed: u32) {
     }
 }
 
-// O OBJETO DA QUEDA nasce um por andar (1..5), em piso comum e longe da
-// entrada — a mesma disciplina da rara, com stream própria. É o achado que
-// abre a história no exame; os andares 6-8 não têm objeto humano: lá é o
-// acervo dela.
+// O OBJETO DA QUEDA nasce 1-2 vezes por run, nos andares do plano
+// (STORY_FL), em piso comum e longe da entrada — a mesma disciplina da
+// rara, com stream própria. É o achado que abre a história no exame; os
+// andares 6-8 não têm objeto humano: lá é o acervo dela.
 pub(crate) fn spawn_story(depth: u8, seed: u32) {
     if lore_pill_id(depth) == 0 { return; }
+    if unsafe { STORY_FL[0] != depth && STORY_FL[1] != depth } { return; }
     let mut sr = (seed ^ 0x51A7E5A5) | 1;
     for _ in 0..3 { rare_roll(&mut sr); }
     unsafe {

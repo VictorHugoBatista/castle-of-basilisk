@@ -510,11 +510,12 @@ A água parou de pingar. Eu não olhei. Fui para casa.
 
 ## no jogo (o que o jogador encontra)
 
-- O `?` no chão é um dos **cinco objetos da queda**, um por andar 1..5:
-  a taça do brinde (1), a lista do servo (2), a folha do tratado (3), a
-  coroa de festa (4) e o prego de quilha (5). Pisar consome o objeto, abre
-  o exame e guarda o texto no códice; não ocupa a sacola e não paga a
-  saída. O texto completo vive em `src/lore.rs` (ids 19..23).
+- O `?` no chão é um dos **cinco objetos da queda**, **1-2 por run**, em
+  andares sorteados entre 1 e 5: a taça do brinde (1), a lista do servo
+  (2), a folha do tratado (3), a coroa de festa (4) e o prego de quilha
+  (5). Pisar consome o objeto, abre o exame e guarda o texto no códice; não
+  ocupa a sacola e não paga a saída. O texto completo vive em
+  `src/lore.rs` (ids 19..23).
 - **A lista do servo** é o item que ele deixou cair: a lista de lugares com
   as casas, o rei que mudou os lugares e a saída marcada quando a água
   parou. A última das quatro páginas é a lenda de que a coroa ainda está no
