@@ -1,11 +1,11 @@
-# Visao Geral de Arquitetura
+# visão geral de arquitetura
 
-Documento vivo: reune TODAS as decisoes arquiteturais do Castle of Basilisk,
-racional incluido, para que qualquer dev (ou agente) entenda e contribua no
-mesmo dia. Atualize a cada mudanca de contrato (exports, layout de memoria,
-regras de jogo). O gameplay em si esta detalhado no README.
+Documento vivo: reúne TODAS as decisões arquiteturais do Castle of Basilisk,
+racional incluído, para que qualquer dev (ou agente) entenda e contribua no
+mesmo dia. Atualize a cada mudança de contrato (exports, layout de memória,
+regras de jogo). O gameplay em si está detalhado no README.
 
-## 1. Estrutura do Projeto
+## 1. estrutura do projeto
 
 ```
 castle-of-basilisc/
@@ -29,7 +29,7 @@ castle-of-basilisc/
 │   ├── game.js             # Glue JS: tick de 140ms, camera, render diff, WebAudio
 │   ├── music/              # Trilhas modulares: conductor.js (maestro) + track-*.js (receitas)
 │   └── wasm/
-│       └── castle_of_basilisk.wasm   # Binario compilado (~37 KB), comitado
+│       └── castle_of_basilisk.wasm   # Binario compilado (~105 KB), comitado
 ├── scripts/
 │   ├── smoke.mjs           # Gate de testes headless (so merge com "SMOKE OK")
 │   ├── debug6.mjs          # Bancada do bot playthrough (mede taxa de vitoria)
@@ -54,7 +54,7 @@ arquivo so — o .wasm resultante e identico em comportamento (gate: smoke verde
 e ~76 bytes maiores no total. Nada de crates: a regra de zero dependencias e
 zero alocacao se mantem.
 
-## 2. Diagrama do Sistema
+## 2. diagrama do sistema
 
 ```
 [Usuario]
@@ -71,21 +71,18 @@ zero alocacao se mantem.
 Nao existe server, banco de dados ou rede. O jogo roda inteiro no navegador;
 todo o estado vive na memoria linear do WASM.
 
-## 3. Componentes Nucleo
+## 3. componentes do núcleo
 
-### 3.1. Nucleo do jogo (WASM)
+### 3.1. núcleo do jogo (WASM)
 
-Nome: `src/*.rs` -> `castle_of_basilisk.wasm`
+O núcleo é `src/*.rs`, compilado para `castle_of_basilisk.wasm`. Gera os
+andares, roda a IA do basilisco, processa input, calcula FOV, desenha o grid
+ASCII e publica eventos de áudio. Nada de I/O: sem alocação dinâmica, sem
+pânico, sem chamadas de sistema. Rust 1.99, target `wasm32-unknown-unknown`.
 
-Descricao: gera os andares, roda a IA do basilisco, processa input, calcula
-FOV, desenha o grid ASCII e publica eventos de audio. Nada de I/O: sem
-alocacao dinamica, sem panico, sem chamadas de sistema.
-
-Tecnologia: Rust 1.99, target `wasm32-unknown-unknown`.
-
-Decisoes-chave:
+Decisões-chave:
 - **ABI crua** — `#[no_mangle] pub extern "C"`. Nao usa wasm-bindgen/wasm-pack.
-  Racional: zero crates = build em segundos, binario de ~28 KB, controle total
+  Racional: zero crates = build em segundos, binario de ~105 KB, controle total
   do layout de memoria. As estruturas (grid, stats, eventos) sao `static mut`
   em enderecos estaveis; o JS cria as views `Uint8Array` UMA vez sobre essas
   regioes e as reutiliza para sempre.
@@ -269,7 +266,7 @@ A casa habitada (fase 3) tem memória própria, tudo byte puro e layout fixo
 - **`SEEN_G: [bool; 4]`**: a primeira vista de cada grupo NA RUN observa
   UMA vez (a voz da cabeça nomeia o ofício, nunca o nome do grupo).
 
-### 3.1.1. O ecossistema dela (fase 4)
+### 3.1.1. o ecossistema dela (fase 4)
 
 A caça da besta lê o DONO do ruído (canon SAQUEADORES §3): o som mais alto
 do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
@@ -311,7 +308,7 @@ do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
   "caça dela apontada para NPC" com isso (o gate do prd-extracao-saqueadores-vida.md: os ticks têm
   de subir).
 
-### 3.1.2. A estante e o loadout (fase 5)
+### 3.1.2. a estante e o loadout (fase 5)
 
 O que você leva é decisão e o que extraiu vira memória (prd-extracao-saqueadores-vida.md fase 5).
 
@@ -350,7 +347,7 @@ O que você leva é decisão e o que extraiu vira memória (prd-extracao-saquead
   mudam um byte de comportamento (a ORDEM das rolagens é a mesma —
   `reset_run_state` + `start_run` reproduzem o prologue de sempre).
 
-### 3.1.3. As relíquias raras e o códice (fase 6)
+### 3.1.3. as relíquias raras e o códice (fase 6)
 
 A lore vira saque que ninguém tira (prd-extracao-saqueadores-vida.md fase 6). Nada aloca: a tabela
 de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
@@ -434,7 +431,7 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   (o bench está na §3.6). A lore da fase 6 lê o drop, então o jogador pega o
   tipo certo; agora o NPC carrega o tipo certo também.
 
-### 3.1.4. O ping do que chia (fase 7)
+### 3.1.4. o ping do que chia (fase 7)
 
 O material errado custa dos dois lados (prd-extracao-saqueadores-vida.md fase 7): o fragmento já
 pulsava no peito; agora ele também entrega a sua posição a ela — em pings,
@@ -471,19 +468,13 @@ com o dobro da cadência: o topo do custo continua sendo ela.
   extrator 21/40 → 20/40 extrações, 12 → 12 mortes, 7 → 8 travados (o
   fragmento agora cobra no caminho; a fase 8 rebalanceia).
 
-### 3.2. Front-end web
+### 3.2. front-end web
 
-Nome: `web/index.html` + `web/game.js`
-
-Descricao: canvas de 56x32 celulas (12x18 px), loop `requestAnimationFrame`
-com acumulador de tick fixo (140 ms), render por diff byte-a-byte, audio
-sintetizado disparado pelos eventos do WASM.
-
-Tecnologia: JS puro (ES module), Canvas 2D, WebAudio, CSS.
-
-Deploy: estatico (GitHub Pages / `python3 -m http.server -d web 8000`).
-
-Decisoes:
+O front é `web/index.html` + `web/game.js`: canvas de 56x32 células (12x18
+px), loop `requestAnimationFrame` com acumulador de tick fixo (140 ms),
+render por diff byte-a-byte e áudio sintetizado disparado pelos eventos do
+WASM. JS puro (ES module), Canvas 2D, WebAudio e CSS, servido estático
+(GitHub Pages ou `python3 -m http.server -d web 8000`). As decisões:
 - **`type="module"` no script** — o boot usa top-level `await` para carregar WASM.
 - **Tick por acumulador de passo fixo**: a cada 140 ms roda um `pfb_step` com
   o input atual; ficar sem input TAMBEM gera tick — imovel e uma acao
@@ -558,7 +549,7 @@ Decisoes:
   herda o brilho por construcao (indistinguivel do real).
   - **Serpente em 3 efeitos JS** (baratos: ~25 glyphs/frame, so quando visivel):
     sombra de glyph deslocada (+3px quase-preta = "saltando do CRT"), halo
-    `shadowBlur` vermelho e onda de brilho que percorre os anels a partir da
+    `shadowBlur` vermelho e onda de brilho que percorre os anéis a partir da
     cabeca (+ tremor sub-clinico de ±1px). O corpo/cabeca entram no grupo
     "repinta todo frame" do diff.
   - **Glitch raro e curto** (eventos 5/14/15/16): ~0.25 s de fatias horizontais
@@ -666,17 +657,17 @@ Decisoes:
   0.11 a pico 0.32: o coracao e o som DO seu corpo, nao pesa sobre o
   marketplace do lugar.
 
-### 3.3. Testes headless
+### 3.3. testes headless
 
-Nome: `scripts/smoke.mjs` (gate) e `scripts/debug6.mjs` (bancada de vitoria)
-e `scripts/fear_bench.mjs` (bancada do medo) e `scripts/winrate_bench.mjs`
-(bancada da vitoria por loadout) e `scripts/js2rust.mjs` (auditoria
-JS->RUST)
+Os testes rodam em `scripts/smoke.mjs` (gate), `scripts/debug6.mjs` (bancada
+de vitória), `scripts/fear_bench.mjs` (bancada do medo),
+`scripts/winrate_bench.mjs` (bancada da vitória por loadout) e
+`scripts/js2rust.mjs` (auditoria JS->RUST). Eles rodam o MESMO binário do
+navegador direto no Node. O smoke valida regras por cenário e um bot joga do
+zero até vencer. Bot: BFS que EVITA a zona de perigo (LOS<=9 ou dist<=3),
+replanejamento a cada 6 passos, esquiva geométrica com eixo travado, desvio do
+tile quando o alvo está sob os pés.
 
-Descricao: rodam o MESMO binario do navegador direto no Node. O smoke valida
-regras por cenario e um bot joga do zero ate vencer. Bot: BFS que EVITA a zona
-de perigo (LOS<=9 ou dist<=3), replanejamento a cada 6 passos, esquiva
-geometrica com eixo travado, desvio do tile quando o alvo esta sob os pes.
 O fear_bench roda o mesmo bot com telemetria por tick do medo (nivel, pico,
 alucinacoes nascidas/evaporadas) — e a prova numerica de que um ajuste de
 balance torna o medo VISIVEL sem matar o bot (ver secao 3.6). Desde a fase 8
@@ -713,20 +704,17 @@ limpa sem editar nada), e `--gate` devolve 1 se houver candidato sem decisão.
 Funções de apresentação (áudio/input/render/cutscene) nascem VERDES por
 contrato — o que é glue legítimo mora na KB da ferramenta com o porquê.
 
-Tecnologia e beneficio: o mesmo WASM serve os dois universos — bug de
-navegador reproduz no node (e vice-versa), entao o gate e real, nao simulado.
+O mesmo WASM serve os dois universos — bug de navegador reproduz no node (e
+vice-versa) — então o gate é real, não simulado.
 
-### 3.4. Sistema de suspense e furtividade
+### 3.4. sistema de suspense e furtividade
 
-Nome: subsistemas de `src/basilisk.rs` (IA, ruido, escombro) + HUD/eco em
-`web/game.js`.
-
-Descricao: transforma o basilisco de "perseguidor sempre colado" em predadora
-de imprevisibilidade: patrulha por salas, caca o seu PASSADO (nao voce), ouve
-por rota (paredes importam) e o jogador ganha passada silenciosa, corrida com
-folego e esconderijos de escombro.
-
-Pilares (constantes tunaveis no topo de `src/consts.rs`):
+O suspense e a furtividade são subsistemas de `src/basilisk.rs` (IA, ruído,
+escombro) mais HUD e eco em `web/game.js`. O basilisco deixa de ser
+"perseguidor sempre colado" e vira predadora de imprevisibilidade: patrulha
+por salas, caça o seu PASSADO (não você), ouve por rota (paredes importam), e
+o jogador ganha passada silenciosa, corrida com fôlego e esconderijos de
+escombro. Os pilares (constantes tunáveis no topo de `src/consts.rs`):
 
 - **Patrulha por salas** (`pick_next_room`): o mapa se divide nos rects de
   sala da geracao; ela rota sala a sala, fareja (PLOITER) e escolhe a
@@ -829,18 +817,15 @@ Pilares (constantes tunaveis no topo de `src/consts.rs`):
   passo tem 3 intensidades (silencioso/andar/correr) dirigidas pelo medidor
   de ruido (e RESPINGA se os pes estao na agua do esgoto).
 
-### 3.5. Oito andares tematicos
+### 3.5. oito andares temáticos
 
-Nome: `theme()` + geracao parametrizada + temperamento (subsistemas de
-`src/consts.rs` e `src/gen.rs`)
-
-Racional: o castelo inteiro com IA identica e uma escadaria. Temas dao
-geografia e curva de tensao: comeca facil (terreo, fora do habitat dela),
-sofre na masmorra, jogo de sobrevivencia pura na cloaca, e a BOCARRA e o acervo:
-a casa da casa — medo cravado e ela mais voraz ainda. A coroa desce para
-o andar 8 (cama de corpo, no fundo da Bocarra) e a vitoria segue sendo escapar
-pelo `<` do
-terreo.
+Os oito andares nascem de `theme()` mais geração parametrizada e temperamento
+(subsistemas de `src/consts.rs` e `src/gen.rs`). O castelo inteiro com IA
+idêntica é uma escadaria; os temas dão geografia e curva de tensão: começa
+fácil (térreo, fora do habitat dela), sofre na masmorra, vira sobrevivência
+pura na cloaca, e a BOCARRA é o acervo, a casa da casa, com medo cravado e ela
+mais voraz ainda. A coroa desce para o andar 8 (cama de corpo, no fundo da
+Bocarra) e a vitória segue sendo escapar pelo `<` do térreo.
 
 | # | tema | mapa | geracao | a besta |
 |---|------|------|---------|---------|
@@ -893,7 +878,7 @@ terreo.
   xorshift é função LINEAR do seed em GF(2) — seeds vizinhas saíam
   casadas, a varredura contígua do gate mediu ~2x a taxa real),
   com raridade escadinha nos andares 1-4: 1/4 no térreo · 2/5 no 2 · 1/2
-  no 3 · COBERTO no 4 (um, e um só — se nada brotou antes: TODES as runs
+  no 3 · COBERTO no 4 (um, e um só — se nada brotou antes: TODAS as runs
   do gate saem com o seu um, 48/48); dos 5 para baixo NUNCA (o fundo já
   pulsa por si — a coroa é a matéria toda). Posição em duas caras de
   aleatoriedade: a ZONA é uma grade 3x3 do mapa (uniforme, 1/9 cada — a
@@ -919,7 +904,6 @@ terreo.
   `STATS[20]` expõe "carrega o que chia" (fragmento OU coroa).
 - **Agua** (tile `'='` / attr 13, e fundura `'÷'`= 0xF7 / attr 13): nos CANAIS
    IMPERIAIS do esgoto sao 1-2 rios verticais de teto a fundo: leito de 1 a 5
-  IMPERIAIS do esgoto sao 1-2 rios verticais de teto a fundo: leito de 1 a 5
   de largura com MARGENS SECAS de alvenaria (1-3 de cada lado, pisaveis) e
   lados que meandram devagar (o leito nao e reta de regua); os corredores que
   os cruzam mantem o leito (ponte molhada). O grafo de caminhabilidade nao
@@ -938,24 +922,24 @@ terreo.
   nome ("RUINAS DO CASTELO", "CANAIS ENVENENADOS"...) fala na barra de UI por
   18 ticks; depois a voz da cabeça toma o lugar (pensamentos — seção 3.7).
 
-Contrato de balanceamento: `node scripts/smoke.mjs` e o gate real — o bot
-joga com a MESMA IA que o humano enfrenta; qualquer tunagem de constante
-re-precisa passar no gate.
+O contrato de balanceamento é o `node scripts/smoke.mjs`: o bot joga com a
+MESMA IA que o humano enfrenta, então qualquer tunagem de constante precisa
+passar no gate.
 
-### 3.6. Medo e loucura
+### 3.6. medo e loucura
 
-Nome: subsistema de `src/fear.rs` (`fear_update`, `fear_haunt`, `phantoms_tick`,
-`render_phantoms`) + HUD/áudio em `web/game.js`.
+O medo é o subsistema de `src/fear.rs` (`fear_update`, `fear_haunt`,
+`phantoms_tick`, `render_phantoms`) mais HUD e áudio em `web/game.js`.
+Exposição à besta sobe o medo; ausência desce, mas devagar, e quanto mais alto
+o nível, mais lenta a queda (histerese do susto). O medo tem dois CHÕES que ele
+jamais desce abaixo (regra "o susto fica preso no corpo"): o TRAUMA (metade do
+pico histórico da run, `FEAR_PK/2`) e o PAVOR AMBIENTE (`AMBF`, teto por
+profundidade). E o **TOPO NÃO MATA**: em 100 de medo nada acontece além do
+próprio teatro do pavor no máximo (`COLAPSO` — decisão de design: o medo
+atrapalha e fascina; a morte é trabalho dela, `DEATH_R` 1/2).
 
-Descricao: exposição à besta sobe o medo; ausência desce — MAS devagar, e
-quanto mais alto o nível, MAIS lenta a queda (histerese do susto). O medo tem
-dois CHÕES que ele jamais desce abaixo (regra "o susto fica preso no corpo"):
-o TRAUMA (metade do pico histórico da run, `FEAR_PK/2`) e o PAVOR AMBIENTE
-(`AMBF`, teto por profundidade). E o **TOPO NÃO MATA**: em 100 de medo nada
-acontece além do proprio teatro do pavor no máximo (`COLAPSO` — decisão de
-design: o medo atrapalha e fascina; a morte é trabalho dela, `DEATH_R` 1/2).
-
-Pilares (constantes tunáveis no topo de `src/consts.rs`, prefixo `FEAR_`/`PH_`):
+Os pilares (constantes tunáveis no topo de `src/consts.rs`, prefixo
+`FEAR_`/`PH_`):
 
 - **Exposição**: visao mutua sobe por faixa (d<=3: +7, d<=8: +3, d<=12: +1;
   sem LOS mas d<=3 "halito de costas": +2; escamas visiveis +2; EV_STINGER
@@ -1066,17 +1050,16 @@ Pilares (constantes tunáveis no topo de `src/consts.rs`, prefixo `FEAR_`/`PH_`)
   primeira batida é a do ping; entre os pulsos o coração volta à cadência
   pela distância (seção 3.1.4).
 
-### 3.7. A voz do personagem (os pensamentos)
+### 3.7. a voz do personagem (os pensamentos)
 
-Nome: subsistema de `src/thoughts.rs` (tabelas + rotação) + o slot da barra em
-`ui.rs` + cor/tremor em `web/game.js`.
-
-Descricao: a barra de UI fala **SÓ** com a voz da cabeça dele (`UIROW`, attr
-`A_THOUGHT` = 16). Não existem mais dicas fixas: o susto (ela na vista), a
-caça (ela atrás de você), a investigação (ela ouviu algo), o escombro sob os
-pés e a volta (a matéria na mão) também são pensamentos. O texto é todo
-tabelado em `src/thoughts.rs` — alterar a voz é editar as tabelas lá e
-recompilar; a cor e o tremor são os únicos acoplamentos no JS.
+A voz da cabeça é o subsistema de `src/thoughts.rs` (tabelas + rotação), o
+slot da barra em `ui.rs` e a cor/tremor em `web/game.js`. A barra de UI fala
+**SÓ** com a voz da cabeça dele (`UIROW`, attr `A_THOUGHT` = 16). Não existem
+mais dicas fixas: o susto (ela na vista), a caça (ela atrás de você), a
+investigação (ela ouviu algo), o escombro sob os pés e a volta (a matéria na
+mão) também são pensamentos. O texto é todo tabelado em `src/thoughts.rs` —
+alterar a voz é editar as tabelas lá e recompilar; a cor e o tremor são os
+únicos acoplamentos no JS.
 
 Cadeia de prioridade (quem fala quando dois assuntos batem):
 
@@ -1126,10 +1109,10 @@ Delta de contrato da barra (deliberado, vale como registro):
   chegada (18 ticks) continua sendo voz de fora — o lugar fala, a cabeça
   responde.
 
-Contrato de balanceamento: `node scripts/smoke.mjs` — cenário "pensamentos:
-a voz muda com o medo; na volta, só fuga (attr 16)".
+O contrato de balanceamento é o `node scripts/smoke.mjs`, no cenário
+"pensamentos: a voz muda com o medo; na volta, só fuga (attr 16)".
 
-## 4. Armazenamento
+## 4. armazenamento
 
 A **ESTANTE** da fase 5 persiste em `localStorage` (`cob_estante`): o JS
 publica no boot (`pfb_shelf_set`) e espelha o `SHELF` (16 bytes) nas
@@ -1139,39 +1122,38 @@ run como sempre — a estante é a única memória entre runs. No futuro, se o
 save completo da run entrar, serializar o estado num `ArrayBuffer` e
 guardar no mesmo `localStorage` (seção 9).
 
-## 5. Integracoes Externas
+## 5. o que vem de fora
 
-Nenhuma. Sem rede, sem APIs de terceiros. Audio e fonte (monospace do
-sistema) vem do browser.
+Nada. Sem rede, sem APIs de terceiros. Áudio e fonte (monospace do sistema)
+vêm do browser.
 
-## 6. Deploy e Infraestrutura
+## 6. onde roda
 
-Hosting: estatico. `web/` e auto-contido (o .wasm e comitado — GitHub Pages
-serve o jogo sem build). MIME do .wasm: `application/wasm` (Pages entrega).
+O jogo é estático. `web/` é auto-contido (o .wasm é comitado, então o GitHub
+Pages serve sem build) e o MIME do .wasm é `application/wasm`, que o Pages
+entrega. O CI é o `.github/workflows/ci.yml` (build + smoke a cada push na
+master e em todo PR) e o build local é `./build.sh`.
 
-CI/CD: nenhum ainda. Rodar `node scripts/smoke.mjs` manualmente antes de
-todo push ("SMOKE OK" e gate obritorio ate o CI existir).
+**Peculiaridade do ambiente**: os proxies do rustup estão quebrados neste
+host (argv[0] vira `orca-linux`); o build.sh aponta `RUSTC` para os binários
+diretos da toolchain (~/.rustup/toolchains/...). Remover o workaround se o
+host mudar.
 
-Build local: `./build.sh`.
-
-**Peculiaridade do ambiente**: os proxies do rustup estao quebrados neste host
-(argv[0] vira `orca-linux`); o build.sh aponta `RUSTC` para os binarios diretos
-da toolchain (~/.rustup/toolchains/...). Remover o workaround se o host mudar.
-
-## 7. Seguranca
+## 7. superfície de ataque
 
 Sem rede, sem auth, sem dados de usuario. A unica entrada externa e o .wasm
 carregado do proprio host — use HTTPS em producao (Pages entrega TLS). Inputs
 do jogador sao bits de direcao mapeados por constantes; nada de entrada se
 transforma em codigo.
 
-## 8. Desenvolvimento e Teste
+## 8. build e gate
 
-Setup: rustup stable + target `wasm32-unknown-unknown`; Node >= 20 para os testes.
-Build: `./build.sh`. Teste: `node scripts/smoke.mjs` (espera-se `SMOKE OK`).
-O CI roda o gate inteiro sozinho (`.github/workflows/ci.yml`: build + smoke a
-cada push na master e em todo PR) — o smoke de lá testa o wasm que o próprio
-runner compila, o mesmo critério do deploy no Pages.
+O setup é rustup stable com o target `wasm32-unknown-unknown` e Node >= 20
+para os testes. O build é `./build.sh`; o teste é `node scripts/smoke.mjs`
+(espera-se `SMOKE OK`). O CI roda o gate inteiro sozinho
+(`.github/workflows/ci.yml`: build + smoke a cada push na master e em todo
+PR) — o smoke de lá testa o wasm que o próprio runner compila, o mesmo
+critério do deploy no Pages.
 
 Cenarios cobertos: morte por gaze (exigindo o CONE de visao dela), morte por
 toque, IA investiga ruido, rastro de escamas do corpo, playthrough completo
@@ -1193,7 +1175,7 @@ CALADO sem artefato nenhum; a COROA sozinha liga o mesmo pulso),
 fuzz de 6000 ticks contra
 estados impossiveis.
 
-## 9. Consideracoes Futuras / Roadmap
+## 9. o que falta
 
 - **Jogo grande** (o objetivo real): itens de "ruido falso", basilisco que
   aprende padroes de fuga, salas com rachaduras de teto, final que explique
@@ -1205,18 +1187,14 @@ estados impossiveis.
 - Save do estado da RUN em localStorage (a estante já persiste — seção 4).
 - `wasm-opt` (binaryen) se o binario crescer; strip ja vem do cargo.
 
-## 10. Identificacao do Projeto
+## 10. ficha do projeto
 
-Nome: Castle of Basilisk (diretorio: `castle-of-basilisc` — typo historico,
-mantido de proposito; o repo GitHub usa a grafia correta).
+Castle of Basilisk, no diretório `castle-of-basilisc` (typo histórico mantido
+de propósito; o repo GitHub usa a grafia correta). Repo:
+<https://github.com/VictorHugoBatista/castle-of-basilisk>. Owner: Victor Hugo
+Batista. Última atualização: 2026-11-23.
 
-Repo: https://github.com/VictorHugoBatista/castle-of-basilisk
-
-Owner: Victor Hugo Batista
-
-Ultima atualizacao: 2026-11-23
-
-## 11. Glossario
+## 11. glossário
 
 - **Gaze**: linha de visao mutua entre basilisco e jogador dentro de
   `gaze_r()`: 4 tiles (5 nos esgotos, 6 na Bocarra). Mata instantaneamente —
@@ -1250,7 +1228,7 @@ Ultima atualizacao: 2026-11-23
   `pfb_debug_fear_ptr()` publica o espelho `[FEAR, nivel, n fantasmas, fake B,
   coroa falsa]` para o smoke.
 - **EV_18..21**: eventos mentais (sussurro / soluço / evaporou / coroa mentiu).
-  O JS não os panlama pela posição real da besta: acontecem dentro da cabeça.
+  Esses eventos não seguem o pan da besta: acontecem dentro da cabeça.
 - **EV_23/24 e STATS[20]**: borda do FRAGMENTO SOMBRIO — `EV_SHARD` (o
   achado) e `EV_HEART` (o pulso do ladrão pela distância dela; decisão no
   RT, `heart_tick` de fear.rs). **Fragmento sombrio** (`¤`, `T_SHARD`,

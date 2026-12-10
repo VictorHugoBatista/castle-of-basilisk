@@ -92,7 +92,7 @@ continua como sempre: ler uma lore no debug ainda marca o texto como lido.
   visão aberta, raios de pilar/porta bloqueiam), o olhar mata — no esgoto, a 5
   (`GAZE_R + 1`); na Bocarra, o acervo dela, a 6 (`+ 2`).
 - **`~` = o corpo dela.** Escamas do rastro que a serpente deixa ao andar — ~24 anéis
-  que avançam com a cabeça. Ver o corpo é verlumbre, não morte: **o olhar que mata é
+  que avançam com a cabeça. Ver o corpo é vislumbre, não morte: **o olhar que mata é
   o da cabeça**. Corpo em tela ganha sombra 3D, halo vermelho e um arrasto grave
   panlado (`14/15/16`); quando ela entra no seu campo de visão, o sinal "solta"
   (glitch de fatias por ~0.25 s) e o drone do castelo engorda.
@@ -453,7 +453,7 @@ nos pulsos do pânico — fora do grid, na pele: informação nenhuma, só espan
 src/lib.rs + src/*.rs       o jogo em módulos por domínio, Rust puro, sem crates (ABI WASM crua)
 web/index.html             canvas + filtro CRT em CSS puro (scanlines, vinheta, flicker)
 web/game.js                glue: rAF + tick de 140ms, render do bitmap de diff que o WASM produz, WebAudio
-web/wasm/*.wasm            binário (~27 KB)
+web/wasm/*.wasm            binário (~105 KB)
 build.sh                   cargo build --release + copy para web/wasm
 scripts/smoke.mjs          gate de testes headless (roda o jogo no Node)
 scripts/debug6.mjs         bancada do bot playthrough
@@ -661,7 +661,7 @@ em cama de corpo e o medo cravado no teto lá embaixo. O **fragmento sombrio**
 existe no primeiro nível dos canais — quem o carrega (ou carrega a coroa)
 sente o coração pulsar com a distância da besta. IA em 3 estados
 (patrulha/invest/caça) com BFS real e temperamento por tema, FOV por raycast,
-um toque mata / Um olhar mata. Cada tema tem o próprio caráter de geração.
+um toque mata / um olhar mata. Cada tema tem o próprio caráter de geração.
 Para o jogo grande: itens de "ruído falso", basilisco aprendendo padrões de
 fuga, salas com rachaduras de teto, e um final que explique porque uma besta
 gigante protege um rei morto.
