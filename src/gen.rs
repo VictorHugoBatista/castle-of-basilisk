@@ -691,7 +691,31 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
             let r = tile_at(x + 1, y);
             let pinch_v = u == T_WALL && d == T_WALL && l != T_WALL && r != T_WALL;
             let pinch_h = l == T_WALL && r == T_WALL && u != T_WALL && d != T_WALL;
-            if (pinch_v || pinch_h) && rndn(5) < door_pct {
+            if !(pinch_v || pinch_h) { continue; }
+            // A porta só nasce na BOCA da sala: um lado é sala e o outro é
+            // corredor, ou são duas salas diferentes. Pinch de corredor com
+            // corredor (o meio do caminho) NÃO vira porta — era a origem dos
+            // corredores cheios de '+' do palácio e dos canais.
+            // os dois lados que a porta de fato conecta (esq/dir no pinch_v,
+            // cima/baixo no pinch_h) — os mesmos que o room_of consulta.
+            let (ax, ay, bx, by) = if pinch_v {
+                ((x - 1) as i32, y as i32, (x + 1) as i32, y as i32)
+            } else {
+                (x as i32, (y - 1) as i32, x as i32, (y + 1) as i32)
+            };
+            let (ra, rb) = (room_of(ax, ay), room_of(bx, by));
+            let room_edge = (ra >= 0) != (rb >= 0) || (ra >= 0 && rb >= 0 && ra != rb);
+            // sem porta colada em porta: o pinch cujo vizinho de conexão já
+            // é '+' (o da varredura anterior) não repete — olha o tile, não
+            // o roll, então a stream do rndn não muda.
+            let door_neighbor = tile_at(ax as usize, ay as usize) == T_DOOR
+                || tile_at(bx as usize, by as usize) == T_DOOR;
+            // o rndn é consumido SEMPRE no pinch (mesma stream do pass de
+            // portas do mapa antigo). O que muda é o NÚMERO de portas: o
+            // pinch sem boca de sala deixa de virar porta e o mapa diverge
+            // a jusante de propósito (pilar/osso/drop leem o grid depois).
+            let roll = rndn(5);
+            if room_edge && !door_neighbor && roll < door_pct {
                 unsafe { MAP[i] = T_DOOR; }
             }
         }

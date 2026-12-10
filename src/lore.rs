@@ -61,7 +61,7 @@ pub(crate) const LORE_PAGES: [&[&str]; LORE_COUNT] = [
     &[],
     // 1 moeda velha (térreo)
     &[
-        "o rei gravado na moeda nao esta mais vivo faz tempo.",
+        "o rei gravado na moeda morreu faz tempo.",
         "nem sabia o que o olhava das profundezas",
         "enquanto defendia um reino que ja estava condenado.",
     ],
@@ -92,7 +92,7 @@ pub(crate) const LORE_PAGES: [&[&str]; LORE_COUNT] = [
     ],
     // 6 colher de ração (masmorras)
     &[
-        "a colher de racao e de bronze e nao tem marca de boca.",
+        "a colher de racao e de bronze, sem marca de boca.",
         "na cela, a racao era contada em voz baixa,",
         "para que o prisioneiro seguinte nao soubesse",
         "que a fome ja tinha chegado antes dele.",
@@ -136,8 +136,8 @@ pub(crate) const LORE_PAGES: [&[&str]; LORE_COUNT] = [
     ],
     // 15..18 armaduras
     &[
-        "a roupa de ladrao e seca, silenciosa e foi remendada",
-        "na medida de uma mao que entrou aqui antes da sua.",
+        "a roupa de ladrao e seca e nao faz barulho.",
+        "foi remendada na medida de quem entrou antes de voce.",
     ],
     &[
         "o manto dos cova cheira a terra e a cova vazia,",
