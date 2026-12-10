@@ -37,12 +37,13 @@ uniu. Deu a todas o que faltava para a briga durar: um lugar para ficar.
 
 A costa não estava vazia. A beira já morava nela — a palafita, o protocolo
 da maré, a régua que se aprende dormindo sobre a água. As casas que
-venceram levantaram pedra na goela do Y e escreveram a chegada como
-fundação; as que perderam ficaram na margem, misturadas a quem já estava
-lá. A beira não tinha reino para oferecer, e por isso recebeu todo mundo
-pela mesma medida: a maré. É essa a origem da divisão que o jogo mostra sem
-explicar: de um lado a pedra, do outro a água — e, entre as duas, séculos
-de gente que sabia que a terra era a mesma.
+venceram fincaram-se na goela do Y. A pedra veio depois, quando a
+vencedora se disse Império; foi então que a chegada virou fundação. As que
+perderam ficaram na margem, misturadas a quem já estava lá. A beira não
+tinha reino para oferecer, e por isso recebeu todo mundo pela mesma medida:
+a maré. É essa a origem da divisão que o jogo mostra sem explicar: de um
+lado a pedra, do outro a água — e, entre as duas, séculos de gente que sabia
+que a terra era a mesma.
 
 A rixa veio junto. Não nasceu aqui: já vinha de antes, de dívidas, mortos
 e nomes que cada casa contava do seu jeito. Aqui ela ganhou novos motivos e
