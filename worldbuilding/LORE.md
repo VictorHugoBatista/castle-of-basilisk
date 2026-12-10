@@ -525,8 +525,8 @@ o que é mecânica e o que é narrativa.
    real — e o pagante aparece
    só por sigla (`L.B.`), jamais por nome. A travessia também não se
    nomeia: nem o continente de origem, nem as casas das frotas, nem o mar
-   que atravessaram — em tela, o passado do reino é pedra, água e chão,
-   nunca um mapa de além-mar. Pílula
+   que atravessaram. Em tela, a travessia não vira nome nem mapa: no
+   máximo, madeira, corda e carga. Pílula
    fala de **pedra, água, fome e pergunta** — nunca de história.
 4. **Alucinação mente; lógica jamais.** Conteúdo narrativo nunca pode existir
    fora do render — se aparece, é mentira.
