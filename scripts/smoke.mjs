@@ -138,6 +138,7 @@ let menuOk;
   const navig = stats[14] === 1 && stats[0] === 0;      // cursor em CONTROLES
   w.pfb_menu(M.ok);
   const ctrl = stats[0] === 4;                          // tela de controles
+  const golpeRow = gridText().includes('J      /      Z'); // o golpe lista as duas teclas
   w.pfb_menu(M.right);
   const mode = stats[15] === 1;                         // modo SETAS
   w.pfb_menu(M.back);
@@ -147,9 +148,9 @@ let menuOk;
 const startReq = stats[13] === 1 && stats[0] === 0;   // pedido publicado
   w.pfb_new_game(999);
   const consumed = stats[0] === 1 && stats[13] === 0;   // JS semeou e limpou
-  menuOk = gt0 && gt1 && navig && ctrl && mode && back && startReq && consumed;
+  menuOk = gt0 && gt1 && navig && ctrl && golpeRow && mode && back && startReq && consumed;
   console.log(menuOk
-    ? 'PASS - menu do título (navegar/controles/voltar/iniciar)'
+    ? 'PASS - menu do título (navegar/controles J/Z/voltar/iniciar)'
     : 'FAIL - menu do título');
 }
 
