@@ -696,16 +696,26 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
             // corredor, ou são duas salas diferentes. Pinch de corredor com
             // corredor (o meio do caminho) NÃO vira porta — era a origem dos
             // corredores cheios de '+' do palácio e dos canais.
-            let (ra, rb) = if pinch_v {
-                (room_of((x - 1) as i32, y as i32), room_of((x + 1) as i32, y as i32))
+            // os dois lados que a porta de fato conecta (esq/dir no pinch_v,
+            // cima/baixo no pinch_h) — os mesmos que o room_of consulta.
+            let (ax, ay, bx, by) = if pinch_v {
+                ((x - 1) as i32, y as i32, (x + 1) as i32, y as i32)
             } else {
-                (room_of(x as i32, (y - 1) as i32), room_of(x as i32, (y + 1) as i32))
+                (x as i32, (y - 1) as i32, x as i32, (y + 1) as i32)
             };
+            let (ra, rb) = (room_of(ax, ay), room_of(bx, by));
             let room_edge = (ra >= 0) != (rb >= 0) || (ra >= 0 && rb >= 0 && ra != rb);
-            // o rndn é consumido SEMPRE no pinch (mesma stream do mapa
-            // antigo); só o lugar da porta muda.
+            // sem porta colada em porta: o pinch cujo vizinho de conexão já
+            // é '+' (o da varredura anterior) não repete — olha o tile, não
+            // o roll, então a stream do rndn não muda.
+            let door_neighbor = tile_at(ax as usize, ay as usize) == T_DOOR
+                || tile_at(bx as usize, by as usize) == T_DOOR;
+            // o rndn é consumido SEMPRE no pinch (mesma stream do pass de
+            // portas do mapa antigo). O que muda é o NÚMERO de portas: o
+            // pinch sem boca de sala deixa de virar porta e o mapa diverge
+            // a jusante de propósito (pilar/osso/drop leem o grid depois).
             let roll = rndn(5);
-            if room_edge && roll < door_pct {
+            if room_edge && !door_neighbor && roll < door_pct {
                 unsafe { MAP[i] = T_DOOR; }
             }
         }

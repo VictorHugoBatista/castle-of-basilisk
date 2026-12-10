@@ -4360,7 +4360,11 @@ const storySpawn = scenario('fase 9: o objeto da queda nasce 1-2 por run, nos an
 // PORTAS: o '+' só nasce na boca da sala — um lado é sala e o outro é
 // corredor, ou são duas salas diferentes. Pinch de corredor com corredor
 // (o meio do caminho) não vira porta: era o bug dos corredores cheios de
-// '+' do palácio e dos canais.
+// '+' do palácio e dos canais. O cenário relê o MESMO predicado do gen.rs
+// (room_edge) do outro lado do ABI: prova que o grid publicado obedece ao
+// invariante e que o palácio conserva portas — não é um segundo par de
+// olhos independente do predicado em si. O '+' adjacente a '+' é reprovado:
+// a porta não se repita colada na anterior da varredura.
 const doorRooms = scenario('mapa: porta so na boca da sala, nunca no meio do corredor', () => {
   for (const seed of [111, 222, 333]) {
     w.pfb_new_game(seed);
@@ -4377,6 +4381,9 @@ const doorRooms = scenario('mapa: porta so na boca da sala, nunca no meio do cor
           const down = wmap[(y + 1) * Wd + x];
           const left = wmap[y * Wd + x - 1];
           const right = wmap[y * Wd + x + 1];
+          if (up === 0x2B || down === 0x2B || left === 0x2B || right === 0x2B) {
+            return false; // porta colada em porta
+          }
           let a, b;
           if (up === 0x23 && down === 0x23) {
             a = w.pfb_debug_room_of(x - 1, y);
