@@ -55,7 +55,7 @@ Cooldown padrão 2 ticks. HP do alvo: 3.
 |---|---|---|---|---|---|---|
 | Estilete de ladrão | 1 | 1 | r6 | golpe nas costas mata de uma vez (ruído de passo; "dormindo" espera um estado de descanso que nenhum grupo tem) | loadout inicial | `feito para o que nao se conta.` |
 | Mãos | 1 | 1 | r0 (só o passo) | sempre disponível | — | `o que sobra quando tudo falta.` |
-| Pá dos Cova | 2 | 1 | r12 | empurra o osso do acervo (`¥`/`¶`) do caminho | drop dos Cova | `pa de cova. cava. corta. empurra o osso.` |
+| Pá dos Cova | 2 | 1 | r12 | empurra o osso do acervo (`¥`/`¶`) do caminho | drop dos Cova | `pa de cova. cava e empurra o osso.` |
 | Foice dos Devotos | 1 | 1 | r8 | cooldown 1 tick (golpe rápido) | drop dos Devotos | `foice de procissao. colhe o que nao e trigo.` |
 | Sabre da Guarda Afogada | 2 | **2** | r10 | o único de alcance 2 | drop da Guarda | `sabre de guarda. alcance de quem nao chega perto.` |
 | Clava dos Beira-rio | 2 | 1 | r14 | alvo atordoado +2 ticks | drop dos Beira-rio | `clava de beira. o atordoado para dois passos.` |
@@ -97,7 +97,7 @@ próxima pega do mesmo tipo já entra calada).
 
 | relíquia | andar | lore de tela (códice, 3 páginas) |
 |---|---|---|
-| Moeda velha | 1 | `o rei gravado na moeda nao esta mais vivo faz tempo. nem sabia o que o olhava das profundezas enquanto defendia um reino que ja estava condenado.` |
+| Moeda velha | 1 | `o rei gravado na moeda morreu faz tempo. nem sabia o que o olhava das profundezas enquanto defendia um reino que ja estava condenado.` |
 | Insígnia de cela | 2–3 | `a insignia nao tem numero: a cela nao tinha nome. o nome era o dia que corria na parede, e o dia acabava quando a racao nao vinha.` |
 | Cunha de chumbo | 4–5 | `a cunha carimba um oficio que ninguem vivo sabe ler. a guarda ainda confere o selo na porta, como se a ordem antiga pudesse acordar com o barulho.` |
 | Botão de osso | 6–8 | `o botao e de osso, do tamanho de um dedo. a roupa ficou sem dono porque o dono ajoelhou, e a procissao nao espera quem para no meio do caminho.` |
@@ -120,7 +120,7 @@ run já basta para o portão do térreo abrir.
 | rara | andar | exame (texto, páginas) | fonte da imagem |
 |---|---|---|---|
 | A insígnia do capitão da porta | 1 | `o capitao da porta largou a insignia no degrau. / o alfinete ficou aberto, como quem nao tinha pressa, / e a porta ficou aberta tempo demais / para quem tinha jurado fecha-la ate o fim.` (4) | nova — leituras: (a) morreu no portão; (b) deixou-a de propósito ao sair, como quem larga o cargo junto da cama |
-| A colher de ração | 2–3 | `a colher de racao e de bronze e nao tem marca de boca. / na cela, a racao era contada em voz baixa, / para que o prisioneiro seguinte nao soubesse / que a fome ja tinha chegado antes dele.` (4) | nova — leituras: (a) a fome veio antes da primeira refeição; (b) quem a usou nunca a sujou porque nunca comeu da mão de outro |
+| A colher de ração | 2–3 | `a colher de racao e de bronze, sem marca de boca. / na cela, a racao era contada em voz baixa, / para que o prisioneiro seguinte nao soubesse / que a fome ja tinha chegado antes dele.` (4) | nova — leituras: (a) a fome veio antes da primeira refeição; (b) quem a usou nunca a sujou porque nunca comeu da mão de outro |
 | O sino sem badalo | 4–5 | `o sino de procissao nao tem badalo e nunca vai ter. / quem o pendurou no canal quis que ele nao soasse mais, / e agora os devotos param embaixo para escutar o nada.` (3) | pílula 3 de `SAQUEADORES.md` §5 |
 | A pá quebrada | 8 | `a pa quebrou no ponto exato em que o dono parou. / a saida era trinta metros de pedra acima, / e os riscos de unha na parede continuam para baixo.` (3) | pílula 1 de `SAQUEADORES.md` §5 |
 
