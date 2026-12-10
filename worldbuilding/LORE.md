@@ -297,10 +297,10 @@ tem esta leitura, que o jogo jamais explica: a era não acabou de morte.
 Acabou de vergonha. E vergonha é muda.
 
 **A versão do banquete.** A conta oficial não registra o regente que dormia
-na cama de Ansel nem o servo que organizou a Partilha; o relato dos dois —
-o rei levado pela coisa e o homem da beira que escapou e espalhou a lenda
-de que a coroa ainda está no castelo — vive em `QUEDA.md`. O jogo nunca
-confirma; a conta de toda boca continua sendo a desta seção.
+na cama de Ansel nem o servo que organizou a Partilha; o relato das duas
+vozes — o rei levado pela coisa e o homem da beira que escapou e espalhou a
+lenda de que a coroa ainda está no castelo — vive em `QUEDA.md`. O jogo
+nunca confirma; a conta de toda boca continua sendo a desta seção.
 
 ---
 

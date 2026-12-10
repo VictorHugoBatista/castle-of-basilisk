@@ -19,16 +19,17 @@
 
 ## 1. o rei
 
-Acordei com o gosto de vinho e de vitória.
+Andava pelo castelo vazio, sujo de sangue, satisfeito.
 
-A cama era grande demais para um homem só — sempre foi. Ansel dormia nela
-como quem dorme numa dívida; eu dormia como quem já a pagou. As cortinas
-estavam fechadas, o ar estava espesso, e o corpo doía do jeito bom das
-noites em que a casa vence. Havia sangue na fronha. Havia sangue nas minhas
-mãos, entre os dedos, na boca do estômago. Ri. Sangue de inimigo não
-mancha: consagra.
+Tinha acordado com o gosto de vinho e de vitória. A cama era grande demais
+para um homem só — sempre foi. Ansel dormia nela como quem dorme numa
+dívida; eu dormia como quem já a pagou. As cortinas estavam fechadas, o ar
+estava espesso, e o corpo doía do jeito bom das noites em que a casa vence.
+Havia sangue na fronha. Havia sangue nas minhas mãos, entre os dedos, na
+boca do estômago. O roupão estava grudado de sangue, e eu não me lembrava
+de ter sido ferido. Ri. Sangue de inimigo não mancha: consagra.
 
-Levantei. O chão estava frio. O corredor estava vazio.
+O chão estava frio. Nenhum som.
 
 Não é estranho que um corredor esteja vazio de manhã; é estranho que
 esteja vazio depois de uma vitória. Não havia guarda na porta, não havia
@@ -71,6 +72,8 @@ As casas estavam mortas. Os meus rivais estavam mortos. Mas os criados
 também. Os guardas também. Até os cães. A vitória não era só minha; era
 completa. E completa demais. Um reino sem ninguém não é um reino: é uma
 sala.
+
+— Latrineiro! — chamei. — Quem está aí?
 
 Ouvi um som. Água. Um balde batendo no chão, do outro lado do corredor
 dos serviçais. Andei na direção do som. No fim do corredor, um homem
@@ -243,9 +246,8 @@ chamasse a guarda, que eu servisse vinho. Ele ia me matar de cansaço antes
 da coisa me matar de olhar.
 
 Desci pela porta da cozinha. A água do canal estava parada. Passei por
-baixo do arco, com o balde na frente do rosto. Não olhei. Andei até o
-portão. O portão estava aberto. O guarda estava de pé, virado para dentro,
-com a lança na mão. Não me mexeu. Eu não olhei para ele.
+baixo do arco, com o balde na frente do rosto. Não olhei. Cheguei ao
+portão. Estava aberto. A noite estava quieta demais para uma fuga.
 
 Eu ia sair. Eu ia para a beira, para a minha mulher, para os meninos. Mas
 o senhor chamou. A voz dele veio do salão grande, fina, de menino:
@@ -492,9 +494,9 @@ A água parou de pingar. Eu não olhei. Fui para casa.
   diz. O regente morreu procurando a coroa errada.
 - **A lenda é do servo.** Ele saiu com vida e contou à beira que a coroa
   ficou no castelo. A beira repetiu; a lenda andou. A coroa de ferro está
-  de fato no acervo, abaixo do castelo — a lenda é verdadeira no que
-  importa e errada no que conta. É essa lenda que chega à Liga e põe o
-  ladrão na pedra (LORE.md §6; lacuna 9).
+  de fato no acervo, abaixo do castelo — a lenda acerta o lugar e erra o
+  motivo. É essa lenda que chega à Liga e põe o ladrão na pedra (LORE.md
+  §6; lacuna 9).
 - **A Partilha não foi assinada pelo regente.** As três casas assinaram
   entre copos, na mesma noite em que a coisa subiu; o regente assinou
   depois, sozinho, com o dedo no sangue, e ninguém contou a assinatura
