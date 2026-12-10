@@ -1861,6 +1861,69 @@ const pista = scenario('a pista não contada: o acervo se empilha rumo à coroa'
   return nearD >= 0.65 && farD <= 0.40 && nearD > farD * 1.8;
 });
 
+// ---------- 3b-quater. a bocarra é rede: a entrada e a saída nunca se cortam num tile ----------
+// O problema do jogador: a árvore de túneis fazia de cada túnel um gargalo
+// ÚNICO — ela estacionava e não havia volta. Agora é regra de CONSTRUÇÃO
+// (gen.rs): toda câmara ganha a segunda boca e 1-2 atalhos de desvio. O teste
+// mede o que se sente no escuro: entre '<' e '>'/'§' existem DOIS caminhos
+// disjuntos, isto é, nenhum tile único separa a entrada da saída. Max-flow
+// por vértice clivado (capacidade 1 por tile; entrar e sair, 999).
+const caveNet = scenario('bocarra em rede: nenhum tile único corta a entrada da saída', () => {
+  const okTile = (t) => t !== 0x23 && t !== 0x30 && t !== 0x7C && t !== 0xF7 && t !== 0x25; // parede, pilar, grade, fundura e escombro fora
+  for (let s = 0; s < 8; s++) {
+    for (const dep of [6, 7, 8]) {
+      w.pfb_new_game(4242 + s * 7919);
+      w.pfb_debug_floor(dep);
+      if (stats[0] !== 1) return false;
+      ensureViews();
+      const V = Wd * Hd;
+      let up = -1, dn = -1;
+      for (let i = 0; i < V; i++) {
+        if (wmap[i] === 0x3C && up < 0) up = i;
+        if ((wmap[i] === 0x3E || wmap[i] === 0xA7) && dn < 0) dn = i;
+      }
+      if (up < 0 || dn < 0) return false;
+      // grafo clivado: i = boca de entrada do tile, V+i = saída
+      const S = 2 * V, T = 2 * V + 1, n = T + 1;
+      const adj = Array.from({ length: n }, () => []);
+      const cap = new Map(); // chave u*n+v -> residual
+      const add = (u, v, c) => {
+        adj[u].push(v); adj[v].push(u);
+        cap.set(u * n + v, (cap.get(u * n + v) || 0) + c);
+        if (!cap.has(v * n + u)) cap.set(v * n + u, 0);
+      };
+      for (let i = 0; i < V; i++) if (okTile(wmap[i])) add(i, V + i, i === up || i === dn ? 999 : 1);
+      for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) {
+        const i = y * Wd + x;
+        if (!okTile(wmap[i])) continue;
+        if (x + 1 < Wd && okTile(wmap[i + 1])) { add(V + i, i + 1, 999); add(V + i + 1, i, 999); }
+        if (y + 1 < Hd && okTile(wmap[i + Wd])) { add(V + i, i + Wd, 999); add(V + i + Wd, i, 999); }
+      }
+      add(S, up, 999); add(V + dn, T, 999);
+      let flow = 0;
+      for (;;) {
+        const prev = new Int32Array(n).fill(-1);
+        const q = [S]; prev[S] = S;
+        for (let h = 0; h < q.length && prev[T] === -1; h++) {
+          const u = q[h];
+          for (const v of adj[u]) if (prev[v] === -1 && cap.get(u * n + v) > 0) { prev[v] = u; q.push(v); }
+        }
+        if (prev[T] === -1) break;
+        for (let v = T; v !== S;) {
+          const u = prev[v];
+          cap.set(u * n + v, cap.get(u * n + v) - 1);
+          cap.set(v * n + u, cap.get(v * n + u) + 1);
+          v = u;
+        }
+        flow++;
+        if (flow >= 2) break; // dois caminhos disjuntos: o que importa
+      }
+      if (flow < 2) return false;
+    }
+  }
+  return true;
+});
+
 // ---------- 3a-ter. regressão: a escada de descida nunca nasce perto da entrada ----------
 // A descida '>' / coroa '§' é escolhida POR CAMPO DE DISTÂNCIA desde '<'
 // (bfsImpl no fim de genOnce): LIM por tema 16/16/20/22, o espelho de
@@ -4736,6 +4799,6 @@ const codexMarca = scenario('fase 6: o códice marca o próprio, a peça na esta
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, storySpawn, storyTile, storyPages, codexWindow, doorRooms, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, caveNet, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, storySpawn, storyTile, storyPages, codexWindow, doorRooms, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);
