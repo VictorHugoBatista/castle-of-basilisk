@@ -237,6 +237,8 @@ pub(crate) fn attr_of(t: u8) -> u8 {
         T_SKULL | T_CORPSE => A_RUBBLE, // '¥'/'¶': osso e carne do acervo, cor de osso
         T_RELIC => A_RELIC, // '¢': o saque comum — âmbar do tema (paleta 17), material de ladrão
         T_RARE => A_LORE,   // '*': a relíquia rara — pálido frio do exame (paleta 23)
+        T_PILL => A_RELIC,  // '?': o objeto da queda — âmbar de achado; a história
+                            // entra no exame/códice, o objeto não vai para a sacola
         T_WEAPON | T_ARMOR => A_RELIC, // '!'/']': a cor do GRUPO é o item (o
                                        // passe de drops re-veste com o attr do
                                        // grupo; o âmbar aqui é o material de
@@ -685,7 +687,7 @@ fn lore_gear_mark(id: u8) -> u8 {
 // A TELA DO CODICE (fase 6): o que o ladrão leu vira memória entre runs.
 // O JS guarda os ids no localStorage; o RT recebe o espelho no boot e força
 // as peças do próprio ladrão (estilete + roupas) — ele nasce sabendo. A tela
-// lista SÓ o conhecido, em duas colunas, e mostra o TEXTO INTEIRO do
+// lista SÓ o conhecido, em duas colunas de 9 (janela de 18), e mostra o TEXTO INTEIRO do
 // selecionado (até 4 páginas) — o exame paginado continua na run; aqui a
 // leitura é a memória, não a cena.
 pub(crate) fn render_codex() {
@@ -711,29 +713,43 @@ pub(crate) fn render_codex() {
             write_center(13, "nada lido ainda. o castelo guarda", A_UI);
             write_center(14, "o que voce nem sabe que viu.", A_UI);
         } else {
-            // duas colunas de 9 (18 ids no total). A ordem é a dos ids.
-            let mut left = 0usize;
-            let mut right = 0usize;
+            // O CÓDICE cresceu (LORE_COUNT 24): a tela mostra uma JANELA de
+            // 18 (duas colunas de 9) em volta do selecionado; W/S anda e a
+            // janela acompanha. O total fica no rodapé; as setas avisam que
+            // há mais acima/abaixo.
+            let mut seen = [0u8; LORE_COUNT];
+            let mut n = 0usize;
             for id in 1..LORE_COUNT as u8 {
-                if !lore_seen(id) { continue; }
-                let (col, row) = if left < 9 {
-                    left += 1;
-                    (0usize, 9 + left - 1)
-                } else {
-                    right += 1;
-                    (1usize, 9 + right - 1)
-                };
+                if lore_seen(id) { seen[n] = id; n += 1; }
+            }
+            let mut sel = CODE_SEL;
+            let mut sel_idx = 0usize;
+            while sel_idx < n && seen[sel_idx] != sel { sel_idx += 1; }
+            if sel_idx == n { sel_idx = 0; sel = seen[0]; }
+            let visible = 18usize;
+            let start = if n <= visible { 0 } else if sel_idx < 9 {
+                0
+            } else {
+                (sel_idx - 8).min(n - visible)
+            };
+            let mut k = 0usize;
+            while k < visible && start + k < n {
+                let id = seen[start + k];
+                let (col, row) = if k < 9 { (0usize, 9 + k) } else { (1usize, 9 + k - 9) };
                 let x = if col == 0 { 4 } else { 30 };
-                let sel = CODE_SEL == id;
-                if sel { write_str(x - 2, row, "> ", A_TITLE); }
+                let on = id == sel;
+                if on { write_str(x - 2, row, "> ", A_TITLE); }
                 let name = lore_name(id);
-                write_str(x, row, name, if sel { A_TITLE } else { A_UI });
+                write_str(x, row, name, if on { A_TITLE } else { A_UI });
                 let mk = lore_gear_mark(id);
                 if mk != 0 { put(x + name.len() + 1, row, mk, A_RELIC); }
+                k += 1;
             }
-            if CODE_SEL != 0 {
+            if start > 0 { put(W() - 3, 8, b'^', A_UI); }
+            if start + visible < n { put(W() - 3, 18, b'v', A_UI); }
+            if sel != 0 {
                 write_center(19, "o que voce leu:", A_UI);
-                let pg = lore_pages(CODE_SEL);
+                let pg = lore_pages(sel);
                 let mut k = 0;
                 while k < pg.len() && k < 4 {
                     write_center(20 + k, pg[k], A_LORE);

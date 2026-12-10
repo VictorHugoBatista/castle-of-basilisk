@@ -147,6 +147,7 @@ pub(crate) fn reset_run_state(seed: u32) {
         SHARD_FLOOR = 0; // destino novo: o castelo volta a poder brotar o seu um
         RARE_FL = rare_plan(seed); // a rara da run (1-2 andares) nasce por seed
         RARE_TAKEN = 0;            // e o que foi lido na run anterior não conta
+        STORY_FL = story_plan(seed); // os objetos da queda: 1-2 andares por run
         EXAM_ON = false;           // a leitura é da run: a nova nasce calada
         EXAM_ID = 0;
         EXAM_PG = 0;
@@ -629,6 +630,23 @@ pub(crate) fn game_step(mut input: u32) {
                             // o código lembra a cena já na pega: se o exame
                             // entrar na fila, a saída não leva uma história
                             // que o códice não tem
+                            lore_mark(id);
+                            lore_open(id);
+                        }
+                    }
+                    // ---- fase 9: o OBJETO DA QUEDA (a história no chão) ----
+                    // O '?' é o achado que o jogador ainda não sabe o que é:
+                    // pisar abre o exame do andar e o texto entra no código.
+                    // Não ocupa a sacola e não paga a saída — como a rara, o
+                    // valor é a história. O tile é consumido; o código guarda.
+                    T_PILL => {
+                        MAP[ni] = T_FLOOR;
+                        let id = lore_pill_id(DEPTH);
+                        if id != 0 {
+                            // o código lembra o achado JÁ NA PEGA: se um
+                            // exame já estiver aberto, o '?' entra na fila e
+                            // a saída antes da sessão não leva a história que
+                            // o código não tem (a mesma trava da rara).
                             lore_mark(id);
                             lore_open(id);
                         }

@@ -4323,6 +4323,121 @@ const rareTile = scenario('fase 6: pisar a rara abre o exame certo e consome o t
   return opened && findTile(0x2A) < 0;
 });
 
+// O OBJETO DA QUEDA: 1-2 por run, em andares sorteados pela seed (1..5);
+// nenhum na Bocarra (6..8). A história humana desce junto com o jogador; o
+// acervo dela não tem objeto de gente.
+const storySpawn = scenario('fase 9: o objeto da queda nasce 1-2 por run, nos andares do plano', () => {
+  for (const seed of [111, 222, 333, 444]) {
+    w.pfb_new_game(seed);
+    ensureViews();
+    let total = 0;
+    const floors = [];
+    for (let d = 1; d <= 8; d++) {
+      w.pfb_debug_floor(d);
+      ensureViews();
+      let n = 0;
+      for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0x3F) n++;
+      if (n > 1) return false;
+      if (n === 1) { total++; floors.push(d); }
+    }
+    if (total < 1 || total > 2) return false;
+    const flags = w.pfb_debug_story_flags();
+    const f0 = flags & 0xFF, f1 = (flags >>> 8) & 0xFF;
+    const planned = [f0, f1].filter((f) => f !== 0);
+    if (floors.length !== planned.length) return false;
+    for (const d of floors) if (!planned.includes(d)) return false;
+    for (const d of planned) if (!floors.includes(d)) return false;
+  }
+  return true;
+});
+
+// pisar o '?' abre o exame do ANDAR (19..23), consome o tile e deixa o bit
+// no códice — sem sacola, sem pagar a saída.
+const storyTile = scenario('fase 9: pisar o objeto abre o exame do andar e consome o tile', () => {
+  w.pfb_new_game(778);
+  w.pfb_debug_codex_clear();
+  for (let d = 1; d <= 5; d++) {
+    w.pfb_debug_story_plan(d, 0); // força o objeto no andar d
+    w.pfb_debug_floor(d);
+    ensureViews();
+    w.pfb_debug_npc_clear();
+    const at = findTile(0x3F);
+    const nb = at >= 0 ? walkNeighbor(at) : null;
+    if (!nb) return false;
+    keepAwayFrom(at);
+    place(nb.x, nb.y);
+    w.pfb_step(dirTo(stats[3] + stats[4] * Wd, at)); pump();
+    const id = 18 + d; // 19..23
+    if (stats[46] !== id || wmap[at] !== 0x2E) return false;
+    if (((w.pfb_codex_get() >>> id) & 1) !== 1) return false;
+    w.pfb_debug_codex_clear();
+  }
+  // a trava da fila: um exame comum já aberto não pode engolir o bit do '?'
+  // (o texto entra na fila; a saída antes da sessão não pode perder a história)
+  w.pfb_new_game(781);
+  w.pfb_debug_codex_clear();
+  w.pfb_debug_story_plan(3, 0);
+  w.pfb_debug_floor(3);
+  ensureViews();
+  w.pfb_debug_npc_clear();
+  const atQ = findTile(0x3F);
+  const nbQ = atQ >= 0 ? walkNeighbor(atQ) : null;
+  if (!nbQ) return false;
+  keepAwayFrom(atQ);
+  place(nbQ.x, nbQ.y);
+  w.pfb_debug_lore(1); // exame comum aberto: o '?' vai para a fila
+  w.pfb_step(dirTo(stats[3] + stats[4] * Wd, atQ)); pump();
+  const idQ = 21; // andar 3
+  if (stats[46] === idQ) return false; // a fila ainda está no exame 1
+  if (((w.pfb_codex_get() >>> idQ) & 1) !== 1) return false; // mas o bit já entrou
+  return wmap[atQ] === 0x2E;
+});
+
+// A LISTA DO SERVO tem 4 páginas; a última é a lenda que põe o ladrão na
+// pedra. O exame pagina sozinho, como o da rara.
+const storyPages = scenario('fase 9: a lista do servo chega em 4 paginas, a ultima e a lenda', () => {
+  w.pfb_new_game(779);
+  ensureViews();
+  w.pfb_debug_codex_clear();
+  keepAwayFrom(stats[3] + stats[4] * Wd);
+  w.pfb_debug_lore(20);
+  if (stats[46] !== 20) return false;
+  const pages = [uiText()];
+  for (let k = 0; k < 100; k++) {
+    keepAwayFrom(stats[3] + stats[4] * Wd);
+    w.pfb_step(0); pump();
+    if (stats[46] === 20 && stats[47] !== pages.length - 1) pages.push(uiText());
+    if (stats[46] === 0) break;
+  }
+  return pages.length === 4
+    && pages[0].includes('a lista de lugares')
+    && pages[3].includes('a coroa ficou no castelo');
+});
+
+// O CÓDICE cresceu: a janela de 18 rola com W/S e os objetos da queda
+// aparecem no fim da lista, com o texto do selecionado.
+const codexWindow = scenario('fase 9: o códice rola a janela e mostra os objetos da queda', () => {
+  w.pfb_new_game(780);
+  ensureViews();
+  w.pfb_codex_set(0);
+  w.pfb_init();
+  ensureViews();
+  w.pfb_codex_set(0xFFFFFFFF);
+  w.pfb_menu(2); w.pfb_menu(2); w.pfb_menu(16);
+  if (stats[0] !== 8) return false;
+  const g0 = gridText();
+  if (!g0.includes('ESTILETE') || !g0.includes('ROUPAS DE LADRAO')) return false;
+  // 18 descidas: do id 1 ao 19 (a taça); a janela acompanha
+  for (let i = 0; i < 18; i++) w.pfb_menu(2);
+  const g1 = gridText();
+  if (!g1.includes('TACA DO BRINDE') || !g1.includes('LISTA DO SERVO')) return false;
+  if (!g1.includes('a mesa so sai')) return false;
+  // mais 4: id 23 (o prego); a janela mostra a cauda e o texto do prego
+  for (let i = 0; i < 4; i++) w.pfb_menu(2);
+  const g2 = gridText();
+  return g2.includes('PREGO DE QUILHA') && g2.includes('o prego segurava');
+});
+
 // O EXAME NÃO PAUSA: a página vira, o jogador ANDA e o mundo continua. A pá
 // quebrada (id 8) é a rara de 3 páginas — o texto inteiro chega na UIROW.
 const examPages = scenario('fase 6: exame pagina inteiro e o mundo nao pausa', () => {
@@ -4484,9 +4599,9 @@ const gearLore = scenario('fase 6: a primeira pega da arma/armadura do grupo abr
 // apaga, e o reload simulado (set do espelho no boot) reabre o título com
 // o nome e o texto inteiro. A tela do CODICE é do título (estado 8).
 const codexPersist = scenario('fase 6: o códice persiste entre runs e o reload é o espelho', () => {
-  // a máscara do espelho é só bits 1..18: lixo acima não entra no contador
+  // a máscara do espelho é só bits 1..23: lixo acima não entra no contador
   w.pfb_codex_set(0xFFFFFFFF);
-  if ((w.pfb_codex_get() >>> 0) !== 0x7FFFE) return false;
+  if ((w.pfb_codex_get() >>> 0) !== 0xFFFFFE) return false;
   // boot real: pfb_init primeiro, o load do localStorage depois
   w.pfb_codex_set(0);
   w.pfb_init();
@@ -4569,6 +4684,6 @@ const codexMarca = scenario('fase 6: o códice marca o próprio, a peça na esta
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
+const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, storySpawn, storyTile, storyPages, codexWindow, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

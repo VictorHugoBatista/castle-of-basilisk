@@ -78,6 +78,13 @@ pub(crate) const T_RARE: u8 = b'*';   // a RELÍQUIA RARA (fase 6): 1-2 por run,
                             // no mapa (nunca em corpo); pisar abre o EXAME paginado
                             // na linha da voz — sem pausar o tick. O glifo '*' foi
                             // conferido livre contra o charset dos tiles
+pub(crate) const T_PILL: u8 = b'?';   // o OBJETO DA QUEDA (fase 9): 1-2 por
+                            // run, em andares sorteados (1..5: taça, lista
+                            // do servo, tratado, coroa de festa, prego de
+                            // quilha); pisar abre o exame e o texto entra no
+                            // CÓDICE. O '?' é o achado que o jogador ainda não
+                            // sabe o que é — a história é o valor, como na
+                            // rara; não ocupa a sacola.
 
 // ---- fase 3: drops dos saqueadores e a oferenda (ITENS.md §7) ----
 pub(crate) const T_WEAPON: u8 = b'!'; // arma no chão: pisar troca a arma (a anterior
@@ -205,7 +212,7 @@ pub const ST_EXTRACT: u8 = 6;
 pub const ST_LOADOUT: u8 = 7;
 // ST_CODEX (fase 6): o que o ladrão leu vira memória entre runs. O título
 // acumula os ids lidos (localStorage no JS) e esta tela os lista — o nome e
-// o texto inteiro do selecionado, até 4 páginas (ITENS.md §9).
+// o texto inteiro do selecionado, até 4 páginas (ITENS.md §10).
 pub const ST_CODEX: u8 = 8;
 
 // a leitura é automática para o mundo NÃO parar (o bot lê andando): cada

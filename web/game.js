@@ -176,7 +176,7 @@ function hudKinds() {
   }
   return kinds;
 }
-// O CÓDICE (fase 6): bits 1..18 dos textos lidos. O espelho vem do RT
+// O CÓDICE (fase 6): bits 1..23 dos textos lidos. O espelho vem do RT
 // (que recebeu o localStorage no boot); o HUD mostra a peça cuja lore o
 // ladrão conhece — o glifo é o nome em jogo, a cor é o grupo. O próprio
 // ladrão (estilete + roupas) já nasce conhecido, então os dois quadros
@@ -1101,18 +1101,19 @@ loadEstante(); // a estante amanhece com o que as runs de antes deixaram
 // é a verdade da sessão, o navegador é a memória entre sessões). A relíquia
 // lida numa run PERDIDA continua no códice: a morte não passa por aqui.
 const CODEX_KEY = 'cob_codice';
+const CODEX_MASK = 0xfffffe; // bits 1..23 (LORE_COUNT 24; o 0 não é texto)
 function loadCodice() {
   let m = 0;
   try { m = (parseInt(localStorage.getItem(CODEX_KEY) || '0', 10) | 0) >>> 0; } catch (err) {}
-  codexMask = m & 0x7fffe; // bits 1..18 (LORE_COUNT 19)
+  codexMask = m & CODEX_MASK;
   w.pfb_codex_set(codexMask);
   // o RT devolve a máscara da SESSÃO: ele liga os bits do próprio ladrão
   // (estilete + roupas) que nascem conhecidos; o HUD lê esta cópia
-  codexMask = (w.pfb_codex_get() >>> 0) & 0x7fffe;
+  codexMask = (w.pfb_codex_get() >>> 0) & CODEX_MASK;
 }
 function saveCodice() {
   try {
-    codexMask = (w.pfb_codex_get() >>> 0) & 0x7fffe;
+    codexMask = (w.pfb_codex_get() >>> 0) & CODEX_MASK;
     localStorage.setItem(CODEX_KEY, String(codexMask));
   } catch (err) {}
 }

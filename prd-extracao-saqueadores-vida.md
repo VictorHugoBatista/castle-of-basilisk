@@ -251,16 +251,18 @@ o faça (canon: SAQUEADORES.md §3).
   exame é uma sessão (`EXAM_ON/ID/PG/T`) que roda DENTRO de `game_step`:
   página automática a cada 24 ticks, o mundo nunca pausa, a linha da voz
   tem prioridade sobre o anúncio de andar e o pensamento. A tabela de
-  textos mora em `src/lore.rs` (ids 1..18: 4 comuns, 4 raras, 6 armas,
-  4 armaduras) com assert de compilação de tamanho/páginas; as comuns
+  textos mora em `src/lore.rs` (ids 1..23: 4 comuns, 4 raras, 6 armas,
+  4 armaduras e os 5 objetos da queda da fase 9) com assert de compilação
+  de tamanho/páginas; as comuns
   abrem na primeira pega e as peças dropadas na primeira pega do tipo
   (`lore_open_new`), e o glifo da peça equipada entra na placa do HUD
-  depois disso. O CÓDICE é um u32 de bits 1..18: o JS guarda em
+  depois disso. O CÓDICE é um u32 de bits 1..23: o JS guarda em
   `localStorage` (`cob_codice`), publica no boot (`pfb_codex_set`) e
   persiste o retorno (`pfb_codex_get`) no instante da leitura; a tela
   `ST_CODEX` (8, item CODICE no título) lista o lido (e o próprio do
-  ladrão — estilete e roupas, `CODEX_DEFAULT`, que ele nasce sabendo) e o
-  texto inteiro do selecionado (até 4 páginas). O marcador `+` é o próprio,
+  ladrão — estilete e roupas, `CODEX_DEFAULT`, que ele nasce sabendo) em
+  janela de 18 e mostra o texto inteiro do selecionado (até 4 páginas). O
+  marcador `+` é o próprio,
   `*` é a peça que está na estante e sem marca é só a história (o código
   não é inventário). Eventos 32 (exame) e 33 (página); STATS[46]/[47] carregam
   id/página. **Rodou**: smoke +7 cenários (a rara 1–2 por run nos andares
@@ -371,6 +373,38 @@ o faça (canon: SAQUEADORES.md §3).
   drop, só a Guarda inicia briga, o sino CALA em vez de morrer de longe
   para perto, e as pílulas 1/2/3 ganharam a forma que o jogo entrega — a 4
   não entrou no jogo).
+
+---
+
+## fase 9 — os objetos da queda (implementada nesta branch)
+
+O caminho 1 da análise da história no jogo: **cinco objetos `?`**, **1-2 por
+run**, em andares sorteados (1..5), cada um abrindo uma entrada do códice
+(ids 19..23) — a taça do
+brinde, a lista do servo, a folha do tratado, a coroa de festa e o prego de
+quilha. A **lista do servo** é o item que ele deixou cair; a última página
+é a lenda de que a coroa ainda está no castelo. O objeto não ocupa a sacola
+e não paga a saída; o exame não pausa o tick; o códice persiste. Os textos
+moram em `src/lore.rs`; o spawn em `spawn_story`; o formato da tela em
+ITENS.md §9. O smoke cobre o spawn 1-2 por run, o exame certo, as quatro
+páginas da lista e a janela do códice.
+
+## futuro (não implementado) — a história no jogo
+
+### caminho 2 — o salão do banquete
+
+Uma **sala rara no palácio**: mesas compridas, cadeiras caídas, pratos
+frios, sangue seco, a porta de serviço e a cama do regente. Uma ou duas
+pílulas, sem diálogo. É o complemento visual dos objetos e do códice: o
+lugar onde a história aconteceu, não um texto novo.
+
+### caminho 3 — a visão da coroa
+
+Na primeira extração da coroa, **1–2 cenas curtas na cutscene**: a mesa do
+banquete, o rei seguindo a "menina" para a água e o servo na porta. Duas ou
+três linhas, no máximo. É recompensa de primeira vitória, nunca veículo
+principal: custo alto em arte e risco de contar demais o que o jogo ganha
+em dúvida. Só depois dos caminhos 1 e 2.
 
 ---
 

@@ -89,7 +89,7 @@ pub(crate) static mut EXAM_T: i32 = 0;       // ticks restantes da página
 // sessão corrente fecha — no máximo 4; cheia, a mais antiga cai.
 pub(crate) static mut EXAM_Q: [u8; 4] = [0; 4];
 pub(crate) static mut EXAM_QN: usize = 0;
-// O CÓDICE é a memória ENTRE RUNS: bits 1..18 dos textos lidos. A verdade
+// O CÓDICE é a memória ENTRE RUNS: bits 1..23 dos textos lidos. A verdade
 // entre sessões é o localStorage do JS; o RT recebe o espelho no boot
 // (pfb_codex_set) e o devolve ao JS a cada leitura (pfb_codex_get) — a
 // mesma disciplina da estante. A morte NÃO zera o códice (lore lida numa
@@ -100,7 +100,11 @@ pub(crate) static mut CODEX: u32 = 0;
 // rebrota a mesma cena (o '¢' comum rebrota, o exame não).
 pub(crate) static mut RARE_FL: [u8; 2] = [0; 2];
 pub(crate) static mut RARE_TAKEN: u8 = 0; // bit (depth-1) do andar já lido
-// o cursor da tela do CODICE (1..18; 0 = nenhum texto lido)
+// O OBJETO DA QUEDA por run: até 2 andares sorteados pela seed (STORY_FL;
+// 0 = vazio). A mesma régua da rara: a história se junta entre runs, e um
+// achado por andar era frequente demais.
+pub(crate) static mut STORY_FL: [u8; 2] = [0; 2];
+// o cursor da tela do CODICE (1..23; 0 = nenhum texto lido)
 pub(crate) static mut CODE_SEL: u8 = 0;
 
 // ---- fase 2: vida e golpe melee (prd-extracao-saqueadores-vida.md) ----

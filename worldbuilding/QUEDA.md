@@ -508,6 +508,21 @@ A água parou de pingar. Eu não olhei. Fui para casa.
 
 ---
 
+## no jogo (o que o jogador encontra)
+
+- O `?` no chão é um dos **cinco objetos da queda**, **1-2 por run**, em
+  andares sorteados entre 1 e 5: a taça do brinde (1), a lista do servo
+  (2), a folha do tratado (3), a coroa de festa (4) e o prego de quilha
+  (5). Pisar consome o objeto, abre o exame e guarda o texto no códice; não
+  ocupa a sacola e não paga a saída. O texto completo vive em
+  `src/lore.rs` (ids 19..23).
+- **A lista do servo** é o item que ele deixou cair: a lista de lugares com
+  as casas, o rei que mudou os lugares e a saída marcada quando a água
+  parou. A última das quatro páginas é a lenda de que a coroa ainda está no
+  castelo — a fonte da lenda que põe o ladrão na pedra.
+- A sala do banquete e a visão da coroa (os caminhos 2 e 3 da análise)
+  ficam para o futuro; o registro está no `prd-extracao-saqueadores-vida.md`.
+
 ## cross-refs
 
 - A conta oficial do fim: LORE.md §2 (ano 311, a Descida, o Massacre) e §4
