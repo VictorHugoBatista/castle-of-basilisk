@@ -465,7 +465,7 @@ pub(crate) const BODY_MAX: usize = 24; // comprimento do rastro: anéis de escam
 // ---- bits extras de input (sneak/run/golpe) ----
 pub const IN_SNEAK: u32 = 32;  // Shift: passada de sombra — lenta e muda
 pub const IN_RUN: u32 = 64;    // correr: o eco do castelo te denuncia
-pub const IN_ATTACK: u32 = 128; // J: o golpe melee — 1 tile na direção olhada
+pub const IN_ATTACK: u32 = 128; // J/Z: o golpe melee — 1 tile na direção olhada
 
 // ---- bits de input das telas de menu (pfb_menu) ----
 // mesmos valores dos bits de jogo: o JS reusa o mesmo codec de teclado.

@@ -43,7 +43,7 @@ aceitar (Chrome bloqueia `file://`; use o servidor HTTP).
 | ESPAÇO | esperar (ficar imóvel) |
 | SHIFT | passada silenciosa (calar-se) |
 | X ou K (as duas, sempre) | correr — o eco denuncia você |
-| J | golpe (1 tile na direção olhada — o eco do golpe chama ELA) |
+| J ou Z (as duas, sempre) | golpe (1 tile na direção olhada — o eco do golpe chama ELA) |
 | ENTER | confirmar no menu / começar / avançar a abertura (ESC pula tudo) |
 
 Na **logo** (o cartão que abre a página): a marca **VHB** acende no centro do
@@ -66,8 +66,8 @@ CODICE é a memória do que você leu (detalhada em
 [relíquias raras e o códice](#relíquias-raras-e-o-códice)). A tela de
 CONTROLES lista os comandos e permite escolher
 jogar com **WASD** ou com **as setas** (A/D ou ←/→ alternam) — ambos os
-esquemas de mover e as duas teclas de correr funcionam sempre: o modo é só
-sua preferência guardada.
+esquemas de mover e as teclas duplas de correr e de golpe funcionam sempre: o
+modo é só sua preferência guardada.
 ESC volta ao menu. Abaixo da moldura, no rodapé da tela, aparece a versão do
 jogo — a mesma do `Cargo.toml`, sem número duplicado no código.
 
@@ -284,7 +284,7 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 
 ## o golpe (a vida do ladrão)
 
-- **`J` golpeia**: 1 tile na direção olhada, cooldown 2 ticks; a arma na mão é o
+- **`J` ou `Z` golpeia**: 1 tile na direção olhada, cooldown 2 ticks; a arma na mão é o
   **estilete de ladrão** (dano 1, ruído r6 — o estilete de ladrão é quase
   silencioso). **Todo golpe é ruído: errar acorda igual** — o eco nasce no braço,
   não no alvo. E todo ruído alto é convite para ELA: lutar é a pior decisão

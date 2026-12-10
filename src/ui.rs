@@ -805,7 +805,7 @@ pub(crate) fn render_controls() {
         cmd_row(16, "esperar", "ESPACO");
         cmd_row(17, "calar-se", "SHIFT");
         cmd_row(18, "correr", "X      /      K");
-        cmd_row(19, "golpe", "J");
+        cmd_row(19, "golpe", "J      /      Z");
         cmd_row(20, "portais < e >", "andar sobre eles");
         if wasd_on {
             write_str(31, 15, "WASD", A_TITLE);
@@ -816,10 +816,12 @@ pub(crate) fn render_controls() {
             write_str(31, 18, "X", A_TITLE);
             write_str(45, 18, "K", A_TITLE);
         }
+        write_str(31, 19, "J", A_TITLE);
+        write_str(45, 19, "Z", A_TITLE);
     }
 
     write_center(22, "os dois esquemas de mover e as duas", A_UI);
-    write_center(23, "teclas de correr funcionam sempre;", A_UI);
+    write_center(23, "teclas de correr e de golpe valem sempre;", A_UI);
     write_center(24, "o modo so registra sua preferencia.", A_UI);
 
     // piscar: JS faz attr 9 tremer

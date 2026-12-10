@@ -13,7 +13,7 @@ const TICK_MS = 140;
 
 // ---- bits de input (mesmos do WASM) ----
 const IN_UP = 1, IN_DOWN = 2, IN_LEFT = 4, IN_RIGHT = 8, IN_WAIT = 16;
-const IN_SNEAK = 32, IN_RUN = 64, IN_ATTACK = 128; // J: o golpe melee (fase 2)
+const IN_SNEAK = 32, IN_RUN = 64, IN_ATTACK = 128; // J/Z: o golpe melee (fase 2)
 
 // ---- paletas por tema (mesmos índices de attr; o tema troca a referência) ----
 const PAL_CASTLE = [
@@ -1048,7 +1048,11 @@ const KEYMAP = {
 // em qualquer modo (Ctrl+W fecharia o navegador, por isso não existe W de corrida).
 // Shift é passada silenciosa; correr é "você e o eco contra a pedra".
 const RUN_CODES = ['KeyX', 'KeyK'];
+// golpe = J ou Z, SEMPRE — mesma disciplina das duas de correr: a mão que
+// descansa no Z não precisa atravessar o teclado até o J a cada balanço
+const ATTACK_CODES = ['KeyJ', 'KeyZ'];
 const runHeld = new Set(); // por tecla: soltar uma não derruba a corrida da outra
+const attackHeld = new Set(); // idem no golpe: soltar o J não corta o Z segurado
 
 // bits de input das telas de menu (mesmos números do WASM):
 // 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 CONFIRMAR, 64 VOLTAR — e as letras do
@@ -1127,6 +1131,7 @@ let loadoutWaitRelease = false;
 function openLoadout() {
   held.clear();
   runHeld.clear();
+  attackHeld.clear();
   loadoutWaitRelease = true; // soltar o ENTER que abriu a estante
   w.pfb_loadout_open((Date.now() & 0x7fffffff) | 1); // deterministic xorshift32 seed
 }
@@ -1235,8 +1240,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { held.add(IN_WAIT); e.preventDefault(); return; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { held.add(IN_SNEAK); return; }
   if (RUN_CODES.includes(e.code)) { runHeld.add(e.code); e.preventDefault(); return; }
-  // golpe (fase 2): J segurado balança no ritmo do cooldown (a RT decide)
-  if (e.code === 'KeyJ') { held.add(IN_ATTACK); e.preventDefault(); return; }
+  // golpe (fase 2): J ou Z segurado balança no ritmo do cooldown (a RT decide)
+  if (ATTACK_CODES.includes(e.code)) { attackHeld.add(e.code); e.preventDefault(); return; }
 });
 window.addEventListener('pointerdown', wakeAudio); // o clique que foca a página também acorda o castelo
 window.addEventListener('keyup', (e) => {
@@ -1247,7 +1252,7 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'Space') held.delete(IN_WAIT);
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') held.delete(IN_SNEAK);
   if (RUN_CODES.includes(e.code)) runHeld.delete(e.code);
-  if (e.code === 'KeyJ') held.delete(IN_ATTACK);
+  if (ATTACK_CODES.includes(e.code)) attackHeld.delete(e.code);
 });
 
 function inputBits() {
@@ -1259,7 +1264,7 @@ function inputBits() {
   else if (held.has(IN_WAIT)) b = IN_WAIT;
   if (held.has(IN_SNEAK)) b |= IN_SNEAK;
   if (runHeld.size > 0) b |= IN_RUN; // X e/ou K: um solto, o outro segue correndo
-  if (held.has(IN_ATTACK)) b |= IN_ATTACK; // J: o golpe (bit 128)
+  if (attackHeld.size > 0) b |= IN_ATTACK; // J e/ou Z: o golpe (bit 128)
   return b;
 }
 
