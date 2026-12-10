@@ -556,7 +556,7 @@ o que é mecânica e o que é narrativa.
 
 > Verdade DE BASTIDOR, definida no PR da cutscene de abertura. O jogo
 > JAMAIS diz isto: nem pílula, nem tela de título, nem morte, nem vitória.
-> A cutscene roça a borda com uma frase só — *"e eles nem sabem o quanto"* —
+> A cutscene roça a borda com um detalhe só — *o metal brilhante da coroa* —
 > e para nela. Se um dia o jogo contradisser, o jogo vence e este parágrafo
 > muda no mesmo commit (regra 1, §9).
 
