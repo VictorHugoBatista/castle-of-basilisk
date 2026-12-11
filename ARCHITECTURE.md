@@ -295,7 +295,7 @@ do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
   encara, sabre alto — o golpe fútil é o som da própria morte, EV_MISS +
   ruído do sabre), o **Beira-rio foge GRITANDO** (`N_FLEE` dela: a fuga é
   o som mais alto do castelo e o grito — r15, dono NPC — o entrega), o
-  **Devoto ajoelha** (`N_KNEEL`: o sino cala ao parar de andar).
+  **Devoto ajoelha calado** (`N_KNEEL`: a cabeça baixa, sem som).
 - **O assentamento** (`bas_kill_npc`): devoto morto POR ELA é a cena mais
   silenciosa do jogo — nenhum grito, nenhum baque: **evento 31**
   (`EV_ASSENT`, fôlego longo + tom baixo que resolve no JS, case 31 — o

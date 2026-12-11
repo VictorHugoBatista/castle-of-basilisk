@@ -360,7 +360,7 @@ quem o fez. Ela troca de alvo só se o novo ruído for claramente maior
   esconde sobrevive), a Guarda para e encara — sabre alto, morrendo em um
   toque cada, como morre todo mundo —, o Beira-rio foge GRITANDO (a fuga
   é o som mais alto do castelo, e o grito o entrega um a um) e o Devoto
-  ajoelha: o sino cala, a cabeça baixa, o toque vem;
+  ajoelha calado: a cabeça baixa, o toque vem;
 - **o assentamento**: devoto morto por ela é a cena mais silenciosa do
   jogo — nenhum grito, um fôlego longo e um tom baixo que resolve, o `¶`
   em postura de quem se abaixou sozinho e a oferenda ao lado. Se ela
@@ -636,7 +636,7 @@ igual (identidade)**, **a MORTE VOLTANDO AO TÍTULO (ENTER na morte — a
 sacola queima, a run renasce com vida cheia)**,
 **A CASA HABITADA DA FASE 3 — os quatro grupos em cena: a Cova ignora de
 mãos vazias e caça carregado, a Guarda forma em dupla e o aço dela mata
-(motivo 3), a procissão dos Devotos caminha com o sino e não saqueia, o
+(motivo 3), a procissão dos Devotos caminha e não saqueia, o
 Beira-rio grita ao fugir; drop `!`/`]` na cor do grupo e o corpo `¶`
 saqueável uma vez; o estilete pelas COSTAS mata de uma vez (e de frente
 custa os 3 HP); o disfarce da túnica segura a procissão até a fé ser
