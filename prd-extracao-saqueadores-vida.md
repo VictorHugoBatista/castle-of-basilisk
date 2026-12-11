@@ -127,8 +127,9 @@ a fuga parcial vira desfecho.
   (0 slots = colega; 3+ = caçador).
 - Drops: NPC morto vira `¶` com attr do grupo + arma/armadura ao lado
   (`!` / `]` na cor do grupo); corpo saqueável uma vez.
-- Sons por grupo: pá na terra, passada de couraça, sino da procissão,
-  grito de fuga (r15).
+- Sons por grupo: passada de couraça, sino da fé tocada, grito de fuga
+  (r15). A pá da Cova saiu do passo (virava tambor contínuo); o sino deixou
+  de acompanhar a caminhada e toca só na fé.
 - **ABI/STATS**: array de NPC + eventos de golpe/NPC morto; STATS com o
   estado dos grupos em tela (view JS redimensiona — mudança aditiva).
 - **Gate**: smoke — Cova ignora de mãos vazias e caça carregado; Guarda

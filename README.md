@@ -328,9 +328,9 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
   **Devotos `d`** (6-8, a procissão com o sino e a oferenda `ª`) e os
   **Beira-rio `r`** (1-8, o vaivém do ofício: colega de sacola vazia,
   caçador de sacola cheia);
-- **cada um se anuncia pelo barulho que faz ao andar**: a pá na terra, a
-  passada de couraça, o sino, o grito de fuga — os olhos do ladrão são os
-  ouvidos: onde a casa anda, o barulho diz;
+- **o barulho da casa**: a passada de couraça da Guarda e o grito de fuga do
+  Beira-rio; o sino dos Devotos só toca quando a fé é tocada — os olhos do
+  ladrão são os ouvidos: onde a casa anda, o barulho diz;
 - **o aço deles é humano**: o HP 3 vale contra ELES também, e a armadura
   absorve o primeiro golpe e quebra. O toque e o olhar dela continuam sem
   régua — ela nunca poupa;
@@ -549,8 +549,9 @@ com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) ·
 `31` o assentamento (o devoto ajoelhado morre em silêncio: fôlego longo +
 tom baixo que resolve, o oposto do stinger) · `32` o exame da rara abre
 (vidro fino + respiração de papel) · `33` a página virou (papel seco/pedra
-raspando) · `34` a pá na terra (os Cova cavam) · `35` a passada de couraça
-(a Guarda) · `36` o sino da procissão (os Devotos) · `37` o grito de fuga
+raspando) · `34` livre (a pá dos Cova saiu do passo) · `35` a passada de
+couraça (a Guarda) · `36` o sino da fé tocada (a procissão inteira
+responde) · `37` o grito de fuga
 (os Beira-rio) · `38` o ping do que chia (o fragmento/coroa entrega a sua
 posição exata: chiado metálico curto, e o coração galopa no mesmo tick) —
 mais o drone ambiente do castelo (engorda enquanto o corpo dela está visível).

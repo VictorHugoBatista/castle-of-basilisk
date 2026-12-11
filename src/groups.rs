@@ -382,6 +382,11 @@ fn npc_sees_player(i: usize, g: u8) -> bool {
 // responde como corpo
 pub(crate) fn faith_touch() {
     unsafe {
+        // o sino da FÉ: toca UMA vez, quando o disfarce quebra (mão na
+        // oferenda ou golpe num devoto) — a procissão inteira responde.
+        // Antes ele acompanhava o passo da cabeça (a cada 2 ticks) e virava
+        // um sino contínuo no acervo; o som da caminhada saiu.
+        if DISF { push_event(EV_BELL); }
         ALARM[G_DEVOTO as usize] = 1;
         DISF = false;
         for i in 0..NPC_MAX {
@@ -1120,12 +1125,12 @@ fn npc_step_to_tile(i: usize, nx: usize, ny: usize) {
         NPCS[base + 6] = facing_of(nx as i32 - ox as i32, ny as i32 - oy as i32);
         let g = NPCS[base + 1];
         match g {
-            // os sons por grupo: a pá na terra, a couraça, o sino (SÓ a
-            // cabeça da procissão toca — a fila anda no mesmo sino). Fundo
+            // o som do passo que restou: a couraça da Guarda. A pá da Cova
+            // e o sino da procissão saíram do passo — tocavam a cada tile
+            // (1 a cada 2 ticks) e viravam um tapete contínuo, sem distância.
+            // O sino agora é da FÉ tocada (faith_touch), um toque só. Fundo
             // sonoro: evento para o JS, NINGUÉM acorda no RT
-            G_COVA => push_event(EV_DIG),
             G_GUARDA => push_event(EV_PLATE),
-            G_DEVOTO if NPCS[base + 14] == 0 => push_event(EV_BELL),
             _ => {}
         }
     }

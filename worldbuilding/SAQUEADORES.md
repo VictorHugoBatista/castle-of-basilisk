@@ -156,9 +156,9 @@ decisão de lutar, que já é a pior decisão possível).
   attr da paleta do tema, som próprio e a observação na voz da cabeça —
   frases curtas na primeira vista de cada grupo ("coveiros. com pás."),
   nunca exposição.
-- **Sons por grupo**: a pá na terra dos Cova; a passada pesada da
-  couraça; o sino da procissão (que cessa — e o cessar é o evento); o
-  grito r15 dos Beira-rio.
+- **Sons por grupo**: a passada pesada da couraça da Guarda; o sino dos
+  Devotos quando a fé é tocada (a procissão inteira responde); o grito r15
+  dos Beira-rio. A Cova anda calada: a pá na terra saiu do passo.
 - **O nome na tela**: não há página de grupo no códice — o que o códice
   guarda são relíquias, armas e armaduras. O nome do grupo aparece só como
   POSSE nas peças ("pa dos cova", "sabre da guarda", "foice dos devotos",
