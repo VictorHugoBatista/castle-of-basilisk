@@ -1869,7 +1869,7 @@ const pista = scenario('a pista não contada: o acervo se empilha rumo à coroa'
 // disjuntos, isto é, nenhum tile único separa a entrada da saída. Max-flow
 // por vértice clivado (capacidade 1 por tile; entrar e sair, 999).
 const caveNet = scenario('bocarra em rede: nenhum tile único corta a entrada da saída', () => {
-  const okTile = (t) => t !== 0x23 && t !== 0x30 && t !== 0x7C && t !== 0xF7 && t !== 0x25; // parede, pilar, grade, fundura e escombro fora
+  const okTile = (t) => t !== 0x23 && t !== 0x30 && t !== 0x7C && t !== 0xF7; // parede, pilar, grade e fundura fora; escombro '%' PASSA (é caminhável para o jogador)
   for (let s = 0; s < 8; s++) {
     for (const dep of [6, 7, 8]) {
       w.pfb_new_game(4242 + s * 7919);

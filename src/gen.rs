@@ -40,11 +40,26 @@ pub(crate) fn carve_v(x: i32, y0: i32, y1: i32) {
     }
 }
 
+// carimbo 2x2 ancorado para dentro: a borda do mapa (W-1/H-1) fica parede e
+// o túnel nunca nasce com 1 tile de largura (nem o meandro nem a emergência)
+fn stamp2(x: i32, y: i32) {
+    let cx = x.clamp(1, W() as i32 - 3);
+    let cy = y.clamp(1, H() as i32 - 3);
+    for yy in cy..=cy + 1 {
+        for xx in cx..=cx + 1 {
+            unsafe {
+                let i = idx(xx as usize, yy as usize);
+                if MAP[i] == T_WALL { MAP[i] = T_FLOOR; }
+            }
+        }
+    }
+}
+
 // TUNEL TORTO da BOCARRA: passeio que prefere o alvo (70%) e vaga (30%).
 // O carimbo é 2x2 — a passagem é ESTREITA (2 tiles contra as câmaras de
 // 7-13) mas não é fio de cabelo: a boca da câmara se enxerga de longe e o
 // passo não encrava na quina. Guard largo; se o passeio vagar demais, o
-// carve reto de emergência fecha o grafo.
+// carve reto e LARGO de emergência fecha o grafo.
 pub(crate) fn carve_meander(x0: i32, y0: i32, x1: i32, y1: i32) {
     let (mut x, mut y) = (x0, y0);
     let mut guard = 0i32;
@@ -63,22 +78,16 @@ pub(crate) fn carve_meander(x0: i32, y0: i32, x1: i32, y1: i32) {
         };
         x = (x + dx).clamp(1, W() as i32 - 2);
         y = (y + dy).clamp(1, H() as i32 - 2);
-        // 2x2 ancorado para dentro: a borda do mapa (W-1/H-1) fica parede
-        let cx = x.min(W() as i32 - 3);
-        let cy = y.min(H() as i32 - 3);
-        for yy in cy..=cy + 1 {
-            for xx in cx..=cx + 1 {
-                unsafe {
-                    let i = idx(xx as usize, yy as usize);
-                    if MAP[i] == T_WALL { MAP[i] = T_FLOOR; }
-                }
-            }
-        }
+        stamp2(x, y);
     }
     if x != x1 || y != y1 {
-        // emergência (o passeio vagou demais): caminho reto fecha o grafo
-        carve_h(y, x, x1);
-        carve_v(x1, y, y1);
+        // emergência (o passeio vagou demais): caminho reto fecha o grafo —
+        // mas com o MESMO carimbo 2x2, senão o fecho reintroduz o fio de
+        // 1 tile que a regra da passagem existe para matar
+        let (ax, bx) = if x <= x1 { (x, x1) } else { (x1, x) };
+        for xx in ax..=bx { stamp2(xx, y); }
+        let (ay, by) = if y <= y1 { (y, y1) } else { (y1, y) };
+        for yy in ay..=by { stamp2(x1, yy); }
     }
 }
 
@@ -528,7 +537,20 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
                 let d = (centers[a].0 - centers[b].0).abs() + (centers[a].1 - centers[b].1).abs();
                 if d < best.0 { best = (d, b); }
             }
-            if best.0 == i32::MAX { continue; } // câmara única: nada a fazer
+            if best.0 == i32::MAX {
+                // caverna de DUAS câmaras: as duas já são vizinhas, então a
+                // boca da segunda é uma passagem PARALELA entre elas. Sem ela
+                // o túnel único continuaria sendo o gargalo que esta regra
+                // existe para matar. (Com 3+ câmaras a folha sempre tem uma
+                // não-vizinha; o fallback só alcança o caso `used == 2`.)
+                if used < 2 { continue; } // câmara única: nada a fazer
+                for b in 0..used {
+                    if a == b { continue; }
+                    let d = (centers[a].0 - centers[b].0).abs() + (centers[a].1 - centers[b].1).abs();
+                    if d < best.0 { best = (d, b); }
+                }
+                if best.0 == i32::MAX { continue; }
+            }
             carve_meander(centers[a].0, centers[a].1, centers[best.1].0, centers[best.1].1);
             deg[a] += 1; deg[best.1] += 1;
             adj[a] |= 1 << best.1; adj[best.1] |= 1 << a;
