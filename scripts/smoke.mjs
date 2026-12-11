@@ -409,14 +409,15 @@ function scenario(name, fn) {
 // 2a. olhar mútuo → morte (motivo 1) — aquece 15 ticks para passar o GRACE.
 // O olhar dela é DIRECIONADO: célula tem que estar dentro do cone (bit3) —
 // e em terra CLARA (o gate unificado: quem o modelo já considera invisível —
-// sombra parada, corredor entrado sem testemunha — não morre de olhar).
+// sombra parada, corredor entrado sem testemunha — não morre de olhar). A
+// régua aqui é a do CASTELO (andar 1): GAZE_R - 1 = 3 tiles.
 const gaze = scenario('gaze mata (O OLHAR TE ENCONTROU)', () => {
   w.pfb_new_game(1234567);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
   const m = new Uint8Array(w.memory.buffer, w.pfb_debug_map_ptr(), Wd * Hd);
   const c = findCell((p, x, y) => {
     const d = (p >> 2) & 63;
-    return m[y * Wd + x] === 46 && (p & 1) && (p & 2) && d >= 2 && d <= 4 && (d <= 2 || ((p >> 8) & 1));
+    return m[y * Wd + x] === 46 && (p & 1) && (p & 2) && d >= 2 && d <= 3 && (d <= 2 || ((p >> 8) & 1));
   });
   if (!c) return false;
   place(c.x, c.y);
@@ -2965,6 +2966,21 @@ const passoNaSombra = (() => {
         if (rs !== 4) continue;                        // r3 não alcança 4
         const rl = routeDist(spot.L, { x, y });
         if (rl < 3 || rl > 5) continue;                // r5 alcança
+        // porta fechada no rumo do som desconta 3 do raio: a geo do teste
+        // tem que ser de som limpo (o cenário mede r3/r5, não o muro)
+        {
+          let x0 = spot.L.x, y0 = spot.L.y;
+          const ddx = Math.abs(x - x0), ddy = Math.abs(y - y0), sx = x0 < x ? 1 : -1, sy = y0 < y ? 1 : -1;
+          let err = ddx - ddy, doors = 0;
+          for (;;) {
+            if (m[y0 * Wd + x0] === 0x2B) doors++;
+            if (x0 === x && y0 === y) break;
+            const e2 = 2 * err;
+            if (e2 > -ddy) { err -= ddy; x0 += sx; }
+            if (e2 < ddx) { err += ddx; y0 += sy; }
+          }
+          if (doors > 0) continue;
+        }
         w.pfb_debug_bas_place(x, y);
         const pl = w.pfb_debug_probe(spot.L.x, spot.L.y);
         const ps = w.pfb_debug_probe(spot.S.x, spot.S.y);
@@ -3291,23 +3307,34 @@ const devotoProcissao = scenario('devotos: procissao caminha em fila com a ofere
 // 5d. a FÉ: a mão na oferenda acorda a procissão INTEIRA como corpo — e
 // quebra o disfarce da túnica para sempre NA RUN (stats[29] cai e não volta)
 const feTocada = scenario('fe tocada: mao na oferenda e a procissao inteira responde como corpo', () => {
-  w.pfb_new_game(777);
-  w.pfb_debug_floor(6);
-  ensureViews();
-  let offer = -1;
-  for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0xAA) { offer = i; break; }
-  if (offer < 0) return false;
-  keepAwayFrom(offer);
-  const ox = offer % Wd, oy = (offer / Wd) | 0;
-  // jogador num vizinho andável; o passo nela toca a fé
-  let from = null;
-  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
-    const nx = ox + dx, ny = oy + dy;
-    if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
-    const p = w.pfb_debug_probe(nx, ny);
-    if ((p & 1) && [46, 44].includes(wmap[ny * Wd + nx])) { from = { x: nx, y: ny }; break; }
+  // a oferenda nasce ao lado do devoto e a geometria (piso vizinho) varia
+  // com a planta/seed — o teste é da FÉ, não de um mapa: seeds fixas
+  let offer = -1, from = null, ox = 0, oy = 0;
+  for (const seed of [777, 1234, 4321, 9876, 24680]) {
+    w.pfb_new_game(seed);
+    w.pfb_debug_floor(6);
+    ensureViews();
+    offer = -1;
+    for (let i = 0; i < Wd * Hd; i++) {
+      if (wmap[i] !== 0xAA) continue;
+      const fx = i % Wd, fy = (i / Wd) | 0;
+      if (npcIndexAt(fx, fy) >= 0) continue; // devoto em cima: o passo não entra
+      offer = i; break;
+    }
+    if (offer < 0) continue;
+    ox = offer % Wd; oy = (offer / Wd) | 0;
+    // jogador num vizinho andável; o passo nela toca a fé
+    from = null;
+    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const nx = ox + dx, ny = oy + dy;
+      if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
+      const p = w.pfb_debug_probe(nx, ny);
+      if ((p & 1) && [46, 44, 0x3D].includes(wmap[ny * Wd + nx])) { from = { x: nx, y: ny }; break; } // água também é piso pisável
+    }
+    if (from) break;
   }
-  if (!from) return false;
+  if (offer < 0 || !from) return false;
+  keepAwayFrom(offer);
   place(from.x, from.y);
   w.pfb_step(0); pump();
   if (stats[29] !== 1) return false; // disfarce intacto até a fé

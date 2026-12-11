@@ -324,7 +324,7 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
 
 - **quatro grupos, um por costume**: a **Cova `c`** (andares 2-3, o ofício
   enterrando os seus — te ignora de mãos vazias e te caça carregado), a
-  **Guarda Afogada `g`** (4-5, patrulha em dupla e corta na vista), os
+  **Guarda Afogada `g`** (4-5, a dupla no canal fundo e um guarda no primeiro; corta na vista), os
   **Devotos `d`** (6-8, a procissão com o sino e a oferenda `ª`) e os
   **Beira-rio `r`** (1-8, o vaivém do ofício: colega de sacola vazia,
   caçador de sacola cheia);

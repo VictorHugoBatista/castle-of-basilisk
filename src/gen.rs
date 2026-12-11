@@ -560,7 +560,10 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
         // ainda falta chão para cortar caminho. O campo de distância escolhe
         // o par (sem tocar no rng do passeio). ----
         if used >= 3 {
-            let extra = 1 + rndn(2) as usize; // 1-2 atalhos
+            // o andar da COROA (8) fica sem atalho de desvio — a rede das
+            // folhas basta; 6-7 mantêm os 1-2 da #69 (o mapa do primeiro
+            // andar é o dos cenários e o atalho não encurta a fuga do fundo
+            let extra = if depth == 8 { 0usize } else { 1 + rndn(2) as usize };
             for _ in 0..extra {
                 let mut best = (i32::MIN, 0usize, 0usize);
                 for a in 0..used {

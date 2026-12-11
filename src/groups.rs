@@ -246,15 +246,19 @@ pub(crate) fn spawn_groups(depth: u8) {
                 if npc_roll(&mut R_NPC) % 10 < 7 { spawn_one(G_BEIRA); }
             }
             2..=3 => {
-                // o ofício dos Cova: as covas deles, a maré alheia não mora aqui
-                let n = 1 + (npc_roll(&mut R_NPC) as usize) % 2; // 1..2
+                // o ofício dos Cova: as covas deles, a maré alheia não mora
+                // aqui. A ala de celas é a fase do MEIO: 4-5 por andar — o
+                // 1-2 de antes era o trecho mais fácil para quem carrega sacola
+                let n = 4 + (npc_roll(&mut R_NPC) as usize) % 2; // 4..5
                 for _ in 0..n { spawn_one(G_COVA); }
             }
             4..=5 => {
-                // o POSTO da guarda: a dupla de plantão sempre; a maré
-                // atravessa os canais só de vez em quando
-                spawn_guarda_pair();
-                if npc_roll(&mut R_NPC) % 2 == 0 { spawn_one(G_BEIRA); }
+                // o POSTO da guarda: a dupla no canal fundo; no primeiro a
+                // guarda se divide (um guarda só). A maré de saqueadores
+                // atravessa 1 em 3 — era a dupla + 1 em 2, a fase mais
+                // dura da descida com a sacola cheia
+                if depth >= 5 { spawn_guarda_pair(); } else { spawn_one(G_GUARDA); }
+                if npc_roll(&mut R_NPC) % 3 == 0 { spawn_one(G_BEIRA); }
             }
             _ => {
                 // a procissão: dois fiéis, às vezes três
