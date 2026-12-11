@@ -60,12 +60,20 @@ function ensureViews() {
 }
 ensureViews();
 
-// pass: piso e portais, água, ossos e a coroa. O que contamina a célula fica
-// de fora quando dá: '¢' (0xA2) soma sacola, '¤' (0xA4) liga o fragmento e
-// '*' (0x2A) abre exame; '!'/']' trocariam a arma/armadura. Quando o único
-// caminho passa por eles, o fallback aceita e a contaminação é CONTADA.
-const pass = (i) => [0x2E, 0x2C, 0x3E, 0x3C, 0x2B, 0xA7, 0x3D, 0xA5, 0xB6].includes(map[i]);
-const dirtyPass = (i) => pass(i) || map[i] === 0xA2 || map[i] === 0xA4 || map[i] === 0x2A;
+// pass: piso e portais, água, ossos, escombro e a coroa. O escombro '%'
+// (0x25) é piso seco — ela evita, o jogador atravessa — então entra no pass
+// estrito. O que contamina a célula fica de fora quando dá: '¢' (0xA2) soma
+// sacola, '¤' (0xA4) liga o fragmento, '*' (0x2A) abre exame e '!'/']'
+// (0x21/0x5D) trocariam a arma/armadura. Quando o único caminho passa por
+// eles, o fallback (dirtyPass) aceita e a contaminação é CONTADA em
+// dirtyGames. A OFERENDA 'ª' (0xAA) e o OBJETO DA QUEDA '?' (0x3F) também só
+// entram no fallback — são PISO pisável (tocar a fé acorda a procissão, o '?'
+// abre o exame) — mas, como os drops, contam em dirtyGames: a coluna marca
+// 'rota suja', não só loadout trocado. Sem eles no fallback, a rota que
+// passava por 'ª'/'?' virava 'semRota' falso. O espelho do smoke lista o
+// mesmo conjunto de piso (0x25 incluso).
+const pass = (i) => [0x2E, 0x2C, 0x3E, 0x3C, 0x2B, 0xA7, 0x3D, 0xA5, 0xB6, 0x25].includes(map[i]);
+const dirtyPass = (i) => pass(i) || map[i] === 0xA2 || map[i] === 0xA4 || map[i] === 0x2A || map[i] === 0x21 || map[i] === 0x5D || map[i] === 0xAA || map[i] === 0x3F;
 const findTile = (t) => { for (let i = 0; i < W * H; i++) if (map[i] === t) return i; return -1; };
 
 const STRIDE = 24;
