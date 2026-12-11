@@ -676,6 +676,18 @@ da extracao parcial), `cacado` (o extrator que luta todo NPC encostado),
 `briga` (a Guarda x Cova chamando ELA) e `exame` (o leitor da rara) —
 `node scripts/fear_bench.mjs 40 <modo>`.
 
+O `difficulty_bench` mede a RAMPA por fase: a IDA (do primeiro andar do tema
+ate o fim dele; na Bocarra, a coroa) e a VOLTA com a coroa (do ultimo andar
+do tema ate sair dele), com o mesmo bot, as mesmas seeds e duas sacolas
+(`bag=0` e `bag=4` — os Cova e o Beira-rio mudam de presa com a carga). E
+relatorio, nao gate: `node scripts/difficulty_bench.mjs [n] [wasm=path]
+[bag=0,4]`. Medida de 160 seeds com a sacola do perfil real (castelo 0,
+masmorra/canais/bocarra 4): ida 74% · 65% · 47% · 44%; a volta com a coroa
+e 100% no portao, 51% na masmorra, 69% nos canais e 36% na Bocarra — o
+trecho mais mortal do jogo. A regua e a ORDEM, nao o numero absoluto (o bot
+e cego e sem estante): a ida cai ~9-18 pontos nas duas primeiras pernas e
+so ~3 na ultima (canais -> Bocarra), a mais plana da rampa.
+
 O `winrate_bench` fixa o loadout pelo MODO DEBUG (`pfb_debug_start`: arma,
 armadura, sacola, fragmento, coroa e andar) e mede a tentativa da coroa —
 pegar o `§` no acervo e voltar ao portão do térreo vivo. Todas as células
@@ -829,10 +841,10 @@ Bocarra) e a vitória segue sendo escapar pelo `<` do térreo.
 
 | # | tema | mapa | geracao | a besta |
 |---|------|------|---------|---------|
-| 1 | TH_CASTLE (Ruinas do castelo) | 56x32 | saloes amplos + pilares | quase adormecida: patrol 6/invest 4/hunt 3, ouvido 60, sibilo 1/90, rastro 7/2 |
-| 2-3 | TH_DUNGEON (Masmorras) | 64x36 | ala de celas: 3 galerias de corredor largo empilhadas, celas 2x2 dos lados (trancada/aberta/meia/lacrada), 3-5 corredores de servico sorteados, descida em galeria/coluna sorteadas (a coluna re-rollada ate o campo de distancia desde o '<' dar a conta — ver "escada longe"), pocas rasas no andar 3 | a cacadora de sempre: 4/3/2, ouvido 42, sibilo 1/47, rastro 14/5 |
-| 4-5 | TH_SEWER (Canais Envenenados) | 80x44 | 1-2 canais imperiais verticais (teto a fundo, largura/posicao sorteadas) com desabamentos (0-2 pedras por canal) e funduras '÷' (1-2 trechos, nao atravesaveis nem por ela); cavernas-bacia cortando o rio (uma garantida por canal, seca sobre a agua) + bacias/cisternas fora dos leitos | CASA dela: 3/2/2, ouvido 30, sibilo 1/23, rastro 21/8, GAZE_R+1 |
-| 6-8 | TH_CAVE (Bocarra Diabolica) | 88x48 | BLOB: 9-12 camaras irregulares (circulo desdentado, centro garantido=piso; separacao curta, a caverna le como rede) ligadas por TUNEIS TORTOS de random-walk com carimbo 2x2 (passagem estreita de 2 tiles, nunca fio de cabelo; 70% passo rumo ao alvo, 30% vaga; emergencia carve reto). REGRA DA REDE: depois da arvore que garante a conectividade, toda camara que ficou com UMA boca ganha a segunda (a mais perto ainda nao ligada) e 1-2 atalhos ligam o par de câmaras cuja rota mais contorna a distancia real — nenhum tunel unico separa a entrada da saida. Pocas/linguas de agua '=' do fundo; o ACERVO tem gradiente: 6-7 ~15% do chao em '¥'/'¶' (nucleos 42-53), e no 8 a densidade por tile CRESCE rumo a sala da coroa (12% longe -> ~58% perto; a cama 7x7 e os nucleos/avrelho fecham os 71-82% medidos perto do Ferro), nucleos 20-31 — a coroa no 8 dorme no MEIO DO MONTE (quadrado 7x7 = 48 tiles de '¶') | A CASA DA CASA: 2/2/2, ouvido 20, sibilo 1/10, rastro 28/12, GAZE_R+2, ganho de medo x1.5, MEDO CRAVADO em 100 na entrada — e não decai lá embaixo |
+| 1 | TH_CASTLE (Ruinas do castelo) | 56x32 | saloes amplos + pilares | quase adormecida: patrol 6/invest 4/hunt 3, ouvido 60, sibilo 1/90, rastro 7/2, olhar 3 (GAZE_R-1 — o tutorial ve de mais perto) |
+| 2-3 | TH_DUNGEON (Masmorras) | 64x36 | ala de celas: 3 galerias de corredor largo empilhadas, celas 2x2 dos lados (trancada/aberta/meia/lacrada), 3-5 corredores de servico sorteados, descida em galeria/coluna sorteadas (a coluna re-rollada ate o campo de distancia desde o '<' dar a conta — ver "escada longe"), pocas rasas no andar 3; os Cova: 4-5 por andar (era 1-2 — a fase do meio nao podia ser a mais facil para quem carrega sacola) | a cacadora de sempre: 4/3/2, ouvido 42, sibilo 1/47, rastro 14/5 |
+| 4-5 | TH_SEWER (Canais Envenenados) | 80x44 | 1-2 canais imperiais verticais (teto a fundo, largura/posicao sorteadas) com desabamentos (0-2 pedras por canal) e funduras '÷' (1-2 trechos, nao atravesaveis nem por ela); cavernas-bacia cortando o rio (uma garantida por canal, seca sobre a agua) + bacias/cisternas fora dos leitos; a Guarda: dupla no canal fundo e um guarda no primeiro (era dupla nos dois), a mare 1 em 3 (era 1 em 2) | CASA dela: 3/2/2, ouvido 30, sibilo 1/23, rastro 21/8, GAZE_R+1 |
+| 6-8 | TH_CAVE (Bocarra Diabolica) | 88x48 | BLOB: 9-12 camaras irregulares (circulo desdentado, centro garantido=piso; separacao curta, a caverna le como rede) ligadas por TUNEIS TORTOS de random-walk com carimbo 2x2 (passagem estreita de 2 tiles, nunca fio de cabelo; 70% passo rumo ao alvo, 30% vaga; emergencia carve reto). REGRA DA REDE: depois da arvore que garante a conectividade, toda camara que ficou com UMA boca ganha a segunda (a mais perto ainda nao ligada) e 1-2 atalhos ligam o par de câmaras cuja rota mais contorna a distancia real — nenhum tunel unico separa a entrada da saida; no andar da COROA (8) os atalhos caem a 0 (6-7 mantem 1-2). Pocas/linguas de agua '=' do fundo; o ACERVO tem gradiente: 6-7 ~15% do chao em '¥'/'¶' (nucleos 42-53), e no 8 a densidade por tile CRESCE rumo a sala da coroa (12% longe -> ~58% perto; a cama 7x7 e os nucleos/avrelho fecham os 71-82% medidos perto do Ferro), nucleos 20-31 — a coroa no 8 dorme no MEIO DO MONTE (quadrado 7x7 = 48 tiles de '¶') | A CASA DA CASA: 2/2/2, ouvido 20, sibilo 1/10, rastro 28/12, GAZE_R+2, ganho de medo x1.5, MEDO CRAVADO em 100 na entrada — e não decai lá embaixo |
 
 - **Mapas por tema** (`floor_dims`): castelo 56x32, masmorras 64x36, esgoto
   80x44, BOCARRA 88x48; todos os buffers

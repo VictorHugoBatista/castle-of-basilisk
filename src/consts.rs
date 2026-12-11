@@ -577,7 +577,14 @@ pub(crate) fn trail_weights() -> (i32, i32) {
 // e no acervo, o fundo do fundo, o fundo olha de volta mais longe
 #[inline]
 pub(crate) fn gaze_r() -> i32 {
-    match theme(unsafe { DEPTH }) { TH_SEWER => GAZE_R + 1, TH_CAVE => GAZE_R + 2, _ => GAZE_R }
+    match theme(unsafe { DEPTH }) {
+        // o tutorial: o olhar dela ainda mata, mas de mais perto — a licao e
+        // aprender a se esconder, nao decorar o corredor
+        TH_CASTLE => GAZE_R - 1,
+        TH_SEWER => GAZE_R + 1,
+        TH_CAVE => GAZE_R + 2,
+        _ => GAZE_R,
+    }
 }
 // bônus de habitat: na água ela anda a CADA TICK — é o meio nativo dela
 #[inline]
