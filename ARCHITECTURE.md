@@ -111,7 +111,7 @@ Exports (contrato publico — nao quebrar):
 | `pfb_pop_event` | `() u32`                     | consome fila de audio (0 = vazia) |
 | `pfb_diff_ptr`  | `() u32`                     | diff de render (bit0 = repinte integral, [1] camX, [2] camY, [3..227] bitmap de celulas de TELA mudadas) |
 | `pfb_diff_ack`  | `()`                         | confirmacao do consumo: zera flags + bitmap |
-| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/**dummy**/**npc**/npc_ptr/**npc_clear**/fear/fear_ptr/floor/**rare**/rare_plan/rare_flags/**pill**/story_plan/story_flags/lore/codex_clear/**drop** | somente para testes headless (`pfb_debug_dummy(x,y)` põe o boneco de treino HP 3 no tile — o alvo do golpe nos cenários pré-fase 3; `pfb_debug_dummy_ptr` espelha `[on, x, y, hp]`; `pfb_debug_npc(g,x,y)` nasce um saqueador do grupo dado num tile pisável e livre — o smoke é dono da geometria, porque a hostilidade de cada grupo depende de ONDE cada um está; guarda de dev tool encostada em guarda nasce em DUPLA e devoto ganha a oferenda ao lado; `pfb_debug_npc_ptr` devolve o endereço do array `NPCS`; `pfb_debug_npc_clear` limpa a casa inteira; `pfb_debug_rare(x,y)` põe a rara no tile, `pfb_debug_rare_plan(f0,f1)` força os andares do plano, `pfb_debug_story_plan(f0,f1)` força os objetos da queda, `pfb_debug_pill(x,y)` põe o objeto do andar, `pfb_debug_lore(id)` abre um exame, `pfb_debug_drop(x,y,kind,g)` planta arma/armadura do grupo) |
+| `pfb_debug_*`   | place/map/**dmap**/probe/body_ptr/ai/give_crown/give_shard/shard_reset/**bag**/**dummy**/**npc**/npc_ptr/**npc_clear**/fear/fear_ptr/floor/**rare**/rare_plan/rare_flags/**pill**/story_plan/story_flags/lore/codex_clear/**drop** | somente para testes headless (`pfb_debug_dummy(x,y)` põe o boneco de treino HP 4 no tile — o alvo do golpe nos cenários pré-fase 3; `pfb_debug_dummy_ptr` espelha `[on, x, y, hp]`; `pfb_debug_npc(g,x,y)` nasce um saqueador do grupo dado num tile pisável e livre — o smoke é dono da geometria, porque a hostilidade de cada grupo depende de ONDE cada um está; guarda de dev tool encostada em guarda nasce em DUPLA e devoto ganha a oferenda ao lado; `pfb_debug_npc_ptr` devolve o endereço do array `NPCS`; `pfb_debug_npc_clear` limpa a casa inteira; `pfb_debug_rare(x,y)` põe a rara no tile, `pfb_debug_rare_plan(f0,f1)` força os andares do plano, `pfb_debug_story_plan(f0,f1)` força os objetos da queda, `pfb_debug_pill(x,y)` põe o objeto do andar, `pfb_debug_lore(id)` abre um exame, `pfb_debug_drop(x,y,kind,g)` planta arma/armadura do grupo) |
 
 Layout de memoria:
 - **Grid**: buffer maximo `W_MAX x H_MAX` (88x48) celulas x `[char: u8, attr: u8]`,
@@ -431,6 +431,19 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   persegue o forasteiro além do posto (`GUARD_LEASH`), e o gate voltou verde
   (o bench está na §3.6). A lore da fase 6 lê o drop, então o jogador pega o
   tipo certo; agora o NPC carrega o tipo certo também.
+- **O duelo pesa o equipamento**: a troca de frente era decidida por quem
+  golpeia primeiro (todo NPC nascia com HP 3, igual ao ladrão — a bancada
+  pareada de 400 seeds mostrava mãos 12/400 contra clava 13/400, McNemar
+  z máx 1,63: arma nenhuma saía do empate). A régua nova dá VIDA POR GRUPO
+  (`NPC_HP` em `consts.rs`: Cova 4 · Guarda 5 · Devoto 3 · Beira-rio 4),
+  sobe o ladrão para HP 4 e dá dano 3 à clava. O aço fraco (dano 1) perde
+  a troca de qualquer jeito; a arma de briga corta as mortes por aço humano
+  de 157/400 (mãos) para 57/400 e o winrate sobe 10 → 17/400 (z 2,65); a
+  couraça soma em cima (17 → 20/400, aço 44/400) e não salva o braço fraco
+  (mãos+couraça 8/400). O sorrateiro continua sem arma nenhuma: win 10/400
+  de mãos e o estilete de costas mata de uma vez — mais raro, ainda vivo.
+  O smoke ganhou o cenário `duelGear` (a pá fecha o cova de pé, as mãos
+  morrem na troca).
 
 ### 3.1.4. o ping do que chia (fase 7)
 
@@ -1283,9 +1296,11 @@ Batista. Última atualização: 2026-11-23.
   (`PD == npc_dir`: o ladrão atrás dele, os dois olhando para o mesmo
   lado), o estilete mata de UMA vez (`npc_die`) e barulha COMO UM PASSO
   (`WALK_NOISE`) — o assassinato silencioso é a régua do plano (ITENS §2).
-  De frente é dano 1 com ruído de arma e o aço devolve: o duelo não é
-  jogável de propósito. A armadura do LADRÃO (`ARM_ABS`) absorve o
-  primeiro golpe humano que chega nele (evento 29) e quebra.
+  De frente é dano 1 com ruído de arma e o aço devolve: de mãos vazias a
+  troca não é jogável de propósito — com a régua do duelo pesando o
+  equipamento (§3.1, o duelo pesa o equipamento), arma pesada e couraça é
+  que a fecham. A armadura do LADRÃO (`ARM_ABS`) absorve o primeiro golpe
+  humano que chega nele (evento 29) e quebra.
 - **A casa habitada (fase 3, `src/groups.rs`)**: os quatro grupos (canon
   SAQUEADORES.md §2) vivem num array fixo `[NPC; NPC_MAX]` sem alloc. IA:
   os mesmos 3 estados do basilisco (patrulha/invest/caça) com alvo próprio

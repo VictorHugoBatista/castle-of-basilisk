@@ -287,9 +287,9 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 - **`J` ou `Z` golpeia**: 1 tile na direção olhada, cooldown 2 ticks; a arma na
   mão é o **estilete de ladrão** (dano 1, ruído r6 — o estilete de ladrão é
   quase silencioso). **Todo golpe é ruído: errar acorda igual** — o eco nasce
-  no braço, não no alvo. E todo ruído alto é convite para ELA: lutar é a pior
-  decisão possível, e continua sendo.
-- **A vida (HP 3)** rege SÓ o combate entre humanos: o toque e o olhar DELA não
+  no braço, não no alvo. E todo ruído alto é convite para ELA: lutar sem
+  arma pesada na mão é a pior decisão possível.
+- **A vida (HP 4)** rege SÓ o combate entre humanos: o toque e o olhar DELA não
   leem HP — com a vida cheia, ela mata igual. Ela nunca poupa.
 - **A morte não reinicia mais**: ENTER na tela de morte volta ao **TÍTULO**. O
   loadout e a sacola queimam com os ossos; o que foi extraído em runs anteriores
@@ -331,13 +331,17 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
 - **o barulho da casa**: a passada de couraça da Guarda e o grito de fuga do
   Beira-rio; o sino dos Devotos só toca quando a fé é tocada — os olhos do
   ladrão são os ouvidos: onde a casa anda, o barulho diz;
-- **o aço deles é humano**: o HP 3 vale contra ELES também, e a armadura
-  absorve o primeiro golpe e quebra. O toque e o olhar dela continuam sem
-  régua — ela nunca poupa;
-- **o golpe nas costas é o único duelo honesto**: um NPC com as costas
+- **o aço deles é humano**: o HP 4 vale contra ELES também — e a vida deles é
+  régua por grupo (Cova 4 · Guarda 5 · Devoto 3 · Beira-rio 4). A armadura
+  absorve o golpe e quebra; o toque e o olhar dela continuam sem régua — ela
+  nunca poupa;
+- **o golpe nas costas é o duelo do sorrateiro**: um NPC com as costas
   voltadas (ele olha para o MESMO lado que você) morre com um golpe só, e
-  o estilete pelas costas barulha como um passo. De frente é 3 HP contra
-  aço que devolve — a briga é a pior decisão, e continua sendo;
+  o estilete pelas costas barulha como um passo. De frente, o que decide a
+  troca é o equipamento: de mãos vazias ou estilete, o aço devolve antes do
+  quarto golpe; com pá, sabre ou clava na mão a troca fecha — e cada golpe
+  barulha (r12/r10/r14) e chama ELA. Vencer brigando é possível agora, e
+  continua sendo a decisão mais cara do andar;
 - **o disfarce da túnica** (`]`): vestindo-a, os Devotos te leem como
   irmão — até a fé ser tocada (golpe num devoto, mão na oferenda `ª`).
   Quebra PARA SEMPRE na run, e a procissão inteira sabe;
@@ -639,8 +643,8 @@ mão ao pegar, o peito CALADO sem material nenhum e a coroa sozinha liga o
 mesmo pulso** e **O PING DA FASE 7 — o fragmento entrega o tile exato (a
 sombra não o cala), dura, expira e o coração galopa; a coroa pinga no
 dobro, re-acende a caçada e a sombra a cala**
-e **O GOLPE DA FASE 2 — 3 acertos matam o boneco do dev tool
-(cooldown 2 provado com 5 tentativas), errar é evento próprio, o r6 do
+e **O GOLPE DA FASE 2 — 4 acertos matam o boneco do dev tool
+(cooldown 2 provado com 7 tentativas), errar é evento próprio, o r6 do
 estilete acorda ela atrás do pilar e o TOQUE DELA com a vida CHEIA mata
 igual (identidade)**, **a MORTE VOLTANDO AO TÍTULO (ENTER na morte — a
 sacola queima, a run renasce com vida cheia)**,
@@ -648,8 +652,10 @@ sacola queima, a run renasce com vida cheia)**,
 mãos vazias e caça carregado, a Guarda forma em dupla e o aço dela mata
 (motivo 3), a procissão dos Devotos caminha e não saqueia, o
 Beira-rio grita ao fugir; drop `!`/`]` na cor do grupo e o corpo `¶`
-saqueável uma vez; o estilete pelas COSTAS mata de uma vez (e de frente
-custa os 3 HP); o disfarce da túnica segura a procissão até a fé ser
+saqueável uma vez; o estilete pelas COSTAS mata de uma vez (de frente, a
+troca de mãos vazias morre — a régua pesa o equipamento, o cenário novo
+`duelGear` prova: a pá fecha o cova de pé, as mãos morrem na troca); o
+disfarce da túnica segura a procissão até a fé ser
 tocada; a primeira vista de cada grupo nomeia o ofício na voz da cabeça;
 o bot do playthrough atravessa a casa inteira rastejando (bit 32) — o
 passo cru era r5 e re-acordava ela a cada andar**

@@ -288,13 +288,17 @@ pub(crate) const JINGLE_MAX: i32 = 2;    // teto do passo +1 de raio (a régua: 
 // O HP rege SÓ o combate ENTRE HUMANOS: o toque e o olhar DELA não leem
 // HP (princípio 1 — a morte num toque é identidade, o smoke prova com HP
 // cheio). A armadura absorve só o golpe humano — o dela não negocia.
-pub(crate) const HP_MAX: i32 = 3; // "poucos golpes matam" — a régua do plano
+pub(crate) const HP_MAX: i32 = 4; // "poucos golpes matam" — a régua do plano (o duelo
+                                  // humano precisa de troca para o EQUIPAMENTO decidir:
+                                  // com 3, quem golpeia primeiro mata, arma nenhuma pesa —
+                                  // winrate_bench 400 seeds: mãos 12/400, clava 13/400)
 // o golpe: 1 tile na direção olhada, cooldown e ruído POR ARMA (todo golpe
 // é ruído; todo ruído alto é convite para ELA — princípio 2). Tabelas
 // estáticas, índice = id da arma:
 // [mãos, estilete, pá dos cova, foice dos devotos, sabre da guarda, clava dos beira-rio]
 // — o loadout da fase 2 é o ESTILETE (W_STILETTO); os drops entram na fase 3
-pub(crate) const WPN_DMG:   [i32; 6] = [1, 1, 2, 1, 2, 2];
+pub(crate) const WPN_DMG:   [i32; 6] = [1, 1, 2, 1, 2, 3]; // a clava esmaga (3): a arma
+                                                           // de briga dos beira-rio
 pub(crate) const WPN_NOISE: [i32; 6] = [0, 6, 12, 8, 10, 14]; // mãos: r0 = só o passo
 pub(crate) const WPN_REACH: [i32; 6] = [1, 1, 1, 1, 2, 1];    // o sabre alcança 2
 pub(crate) const WPN_CD:    [i32; 6] = [2, 2, 2, 1, 2, 2];    // a foice golpeia todo tick
@@ -326,6 +330,16 @@ pub(crate) const G_DEVOTO: u8 = 2;  // 'd' · andares 6-8 · de fé: não caça,
                                     // foice + túnica
 pub(crate) const G_BEIRA: u8 = 3;   // 'r' · andares 1-8 · dinâmica pela sacola:
                                     // 0 slots = colega; 3+ = caçador · clava
+// a VIDA por grupo (npc_spawn): o duelo humano pesa o EQUIPAMENTO, não a
+// sorte do primeiro golpe — quem entra de mãos/estilete (dano 1) precisa de
+// 4-5 golpes (12+ ticks) e morre no caminho; quem entra de pá/sabre (2) ou
+// clava (3) fecha a troca. A Guarda é a mais dura (5): sabre de alcance 2 +
+// couraça no corpo dela — o duelo dela sem couraça no LADRÃO é perdido
+// (4 -> 2 -> 0 nos dois aços dela antes do 3º golpe); com couraça (abs 2,
+// mínimo da pele 1), vence a 3 golpes com HP sobrando. Bench 400 seeds
+// (winrate_bench, pareado): antes do ajuste arma nenhuma saía do empate com
+// as mãos (McNemar z máx 1,63).
+pub(crate) const NPC_HP: [i32; 4] = [4, 5, 3, 4]; // [cova, guarda, devoto, beira-rio]
 pub(crate) const NPC_MAX: usize = 16; // 2-4 por andar sobra folga para o dev tool
 // a identidade do NPC em byte: [on, grupo, x, y, hp, estado, direção, cooldown,
 // tipo de alvo, índice do alvo, alvo x, alvo y, arma, armadura, parceiro de

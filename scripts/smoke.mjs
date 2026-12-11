@@ -461,7 +461,7 @@ const touch = scenario('toque mata (AS ESCAMAS)', () => {
   const c = findCell((p) => (p & 1) && ((p >> 2) === 1));
   if (!c) return false;
   place(c.x, c.y);
-  if (stats[24] !== 3) return false; // vida CHEIA: não negocia com ELA
+  if (stats[24] !== 4) return false; // vida CHEIA: não negocia com ELA
   w.pfb_step(0); pump();
   return stats[0] === 2 && stats[1] === 2;
 });
@@ -2885,7 +2885,7 @@ function dummyView() { // espelho do boneco: [on, x, y, hp]
 }
 
 // o GOLPE mata: 5 tentativas em 5 ticks com cooldown 2 = exatamente 3 golpes
-// (dano 1 do estilete, HP 3 do boneco) — e você segue de pé, vida cheia
+// (dano 1 do estilete, HP 4 do boneco) — e você segue de pé, vida cheia
 const attackKill = (() => {
   w.pfb_new_game(777);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); } // fora do GRACE
@@ -2920,14 +2920,14 @@ const attackKill = (() => {
   const ev0 = evSeen[27] || 0;
   w.pfb_step(spot.dir); pump(); // vira para o boneco (o passo nele não anda)
   const turned = stats[3] === spot.x && stats[4] === spot.y;
-  for (let k = 0; k < 5; k++) { w.pfb_step(ATK); pump(); }
+  for (let k = 0; k < 7; k++) { w.pfb_step(ATK); pump(); }
   const d = dummyView();
-  const ok = turned && (evSeen[27] || 0) - ev0 === 3
-    && d[0] === 0 && d[3] === 0          // caiu no 3º golpe (HP 3 -> 0)
-    && stats[0] === 1 && stats[24] === 3 // você intacto, vida cheia
+  const ok = turned && (evSeen[27] || 0) - ev0 === 4
+    && d[0] === 0 && d[3] === 0          // caiu no 4º golpe (HP 4 -> 0)
+    && stats[0] === 1 && stats[24] === 4 // você intacto, vida cheia
     && stats[27] === 2;                  // o cooldown do último golpe ainda vivo
   console.log(ok
-    ? 'PASS - golpe: 3 acertam matam o boneco, cooldown 2 (5 tentativas = 3 golpes, evento 27)'
+    ? 'PASS - golpe: 4 acertam matam o boneco, cooldown 2 (7 tentativas = 4 golpes, evento 27)'
     : 'FAIL - golpe (matar/cooldown)');
   return ok;
 })();
@@ -2952,7 +2952,7 @@ const attackMiss = (() => {
   w.pfb_step(ATK); pump();
   const d = dummyView();
   const ok = (evSeen[28] || 0) - m0 === 1 && (evSeen[27] || 0) === h0
-    && d[0] === 1 && d[3] === 3 && stats[0] === 1;
+    && d[0] === 1 && d[3] === 4 && stats[0] === 1;
   console.log(ok
     ? 'PASS - golpe erra sem alvo (evento 28), o boneco em outro rumo nem arranha'
     : 'FAIL - golpe (errar)');
@@ -3191,7 +3191,7 @@ const deathToTitle = (() => {  w.pfb_new_game(777);
   if (stats[0] !== 0) return false;
   w.pfb_menu(16); // INICIAR (cursor 0): o pedido que o JS semeia
   w.pfb_new_game(888);
-  return stats[0] === 1 && stats[22] === 0 && stats[24] === 3;
+  return stats[0] === 1 && stats[22] === 0 && stats[24] === 4;
 })();
 console.log(deathToTitle
   ? 'PASS - morte volta ao título: a sacola queima, a run renasce com vida cheia'
@@ -3539,7 +3539,7 @@ const dropPickup = scenario('drop: arma cai ao lado do morto e pisar troca (a an
 
 // 5g. o GOLPE NAS COSTAS do estilete: o aço entra na direção que o alvo
 // OLHA e mata de UMA vez, com o ruído de um passo (a régua do plano)
-const backstab = scenario('estilete de costas: mata de uma vez (o frontal fere e custa os 3 HP)', () => {
+const backstab = scenario('estilete de costas: mata de uma vez (o frontal fere e o golpe de frente nao mata)', () => {
   w.pfb_debug_codex_clear(); // a lore 15 do saque abaixo nasce limpa
   w.pfb_new_game(777);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
@@ -3691,8 +3691,51 @@ const armaduraCede = scenario('couraça cede: a clava amortece (evento 29, dano 
     w.pfb_step(0); pump();
     if ((evSeen[29] || 0) > a0) cedeu = true;
   }
-  // o golpe chegou (a clava) e a couraça engoliu: 2 - 2 = a pele (1)
-  return cedeu && stats[24] === 2;
+  // o golpe chegou (a clava) e a couraça engoliu: 3 - 2 = a pele (1)
+  return cedeu && stats[24] === 3;
+});
+
+// 5j. o DUELO pesa o EQUIPAMENTO: a cova (pá, dano 2) devolve o golpe no
+// mesmo tick — de mãos/estilete (dano 1) a troca é perdida (o ladrão
+// morre de aço humano, motivo 3, com a cova de pé); de pá (dano 2) a
+// troca fecha em 2 golpes com o ladrão de pé. A fuga segue sendo o
+// caminho de mãos vazias (o estilete de costas mata de uma vez, cenário
+// acima) — o que muda é a briga de frente.
+const duelGear = scenario('o duelo pesa o equipamento: a pá fecha o cova de pe, as maos morrem na troca', () => {
+  const duelo = (seed, wpn) => {
+    w.pfb_new_game(seed);
+    for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+    // par encostado em terra CLARA (46): a cova em sombra acorda escondida
+    let spot = null;
+    outer: for (let y = 2; y < Hd - 2; y++)
+      for (let x = 2; x < Wd - 2; x++) {
+        if ((w.pfb_debug_probe(x, y) & 1) && (w.pfb_debug_probe(x + 1, y) & 1)
+          && wmap[y * Wd + x] === 46 && wmap[y * Wd + x + 1] === 46) { spot = { x, y }; break outer; }
+      }
+    if (!spot) { console.log('  dg: sem par de terra clara'); return null; }
+    place(spot.x, spot.y);
+    keepAwayFrom(spot.y * Wd + spot.x); // ela longe: no raio de reação a cova esconde
+    w.pfb_debug_hold(wpn);
+    w.pfb_debug_wear(0); // roupas: o aço chega inteiro
+    w.pfb_debug_npc(0, spot.x + 1, spot.y); // a cova (pá dano 2, HP 4)
+    let i = npcIndexAt(spot.x + 1, spot.y);
+    if (i < 0) { console.log('  dg: spawn falhou'); return null; }
+    w.pfb_debug_npc_dir(i, 2); // encara OESTE: para o ladrão
+    w.pfb_debug_bag(3); // carregado: a cova CAÇA (a sacola é o crime)
+    for (let k = 0; k < 24; k++) {
+      const vivo = npcIndexAt(spot.x + 1, spot.y) >= 0;
+      w.pfb_step(vivo ? (128 | 8) : 0); pump(); // o golpe vai para LESTE (a cova)
+      if (stats[0] !== 1 || !vivo) break;
+    }
+    return { state: stats[0], motivo: stats[1], hp: stats[24], npcVivo: npcIndexAt(spot.x + 1, spot.y) >= 0 };
+  };
+  const maos = duelo(777, 0);   // mãos: dano 1 — 4 golpes contra 2 aços dela
+  const pa = duelo(888, 2);     // pá: dano 2 — 2 golpes fecham
+  if (!maos || !pa) return false;
+  const ok = maos.state === 2 && maos.motivo === 3 && maos.npcVivo
+    && pa.state === 1 && !pa.npcVivo && pa.hp >= 1;
+  if (!ok) console.log(`  dg: maos=${JSON.stringify(maos)} pa=${JSON.stringify(pa)}`);
+  return ok;
 });
 
 // 5i. a CHEGADA na voz da cabeça: a primeira vista de cada grupo na run —
@@ -4655,7 +4698,7 @@ const examPages = scenario('fase 6: exame pagina inteiro e o mundo nao pausa', (
     if (stats[46] === 0) break;
   }
   return stats[46] === 0 && ((w.pfb_codex_get() >>> 8) & 1) === 1
-    && stats[0] === 1 && stats[24] === 3;
+    && stats[0] === 1 && stats[24] === 4;
 });
 
 // A FILA do exame: pegar um tipo NOVO enquanto a rara corre não rouba as
@@ -4855,6 +4898,6 @@ const codexMarca = scenario('fase 6: o códice marca o próprio, a peça na esta
 });
 
 
-const all = [gaze, gazeFora, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, caveNet, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, storySpawn, storyTile, storyPages, codexWindow, doorRooms, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
+const all = [gaze, gazeFora, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, caveNet, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, duelGear, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, storySpawn, storyTile, storyPages, codexWindow, doorRooms, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);
