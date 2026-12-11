@@ -832,7 +832,7 @@ Bocarra) e a vitória segue sendo escapar pelo `<` do térreo.
 | 1 | TH_CASTLE (Ruinas do castelo) | 56x32 | saloes amplos + pilares | quase adormecida: patrol 6/invest 4/hunt 3, ouvido 60, sibilo 1/90, rastro 7/2 |
 | 2-3 | TH_DUNGEON (Masmorras) | 64x36 | ala de celas: 3 galerias de corredor largo empilhadas, celas 2x2 dos lados (trancada/aberta/meia/lacrada), 3-5 corredores de servico sorteados, descida em galeria/coluna sorteadas (a coluna re-rollada ate o campo de distancia desde o '<' dar a conta — ver "escada longe"), pocas rasas no andar 3 | a cacadora de sempre: 4/3/2, ouvido 42, sibilo 1/47, rastro 14/5 |
 | 4-5 | TH_SEWER (Canais Envenenados) | 80x44 | 1-2 canais imperiais verticais (teto a fundo, largura/posicao sorteadas) com desabamentos (0-2 pedras por canal) e funduras '÷' (1-2 trechos, nao atravesaveis nem por ela); cavernas-bacia cortando o rio (uma garantida por canal, seca sobre a agua) + bacias/cisternas fora dos leitos | CASA dela: 3/2/2, ouvido 30, sibilo 1/23, rastro 21/8, GAZE_R+1 |
-| 6-8 | TH_CAVE (Bocarra Diabolica) | 88x48 | BLOB: 9-12 camaras irregulares (circulo desdentado, centro garantido=piso) ligadas por TUNEIS TORTOS de random-walk (70% passo rumo ao alvo, 30% vaga; emergencia carve reto), pocas/linguas de agua '=' do fundo; o ACERVO tem gradiente: 6-7 ~15% do chao em '¥'/'¶' (nucleos 42-53), e no 8 a densidade por tile CRESCE rumo a sala da coroa (12% longe -> ~58% perto; a cama 7x7 e os nucleos/avrelho fecham os 71-82% medidos perto do Ferro), nucleos 20-31 — a coroa no 8 dorme no MEIO DO MONTE (quadrado 7x7 = 48 tiles de '¶') | A CASA DA CASA: 2/2/2, ouvido 20, sibilo 1/10, rastro 28/12, GAZE_R+2, ganho de medo x1.5, MEDO CRAVADO em 100 na entrada — e não decai lá embaixo |
+| 6-8 | TH_CAVE (Bocarra Diabolica) | 88x48 | BLOB: 9-12 camaras irregulares (circulo desdentado, centro garantido=piso; separacao curta, a caverna le como rede) ligadas por TUNEIS TORTOS de random-walk com carimbo 2x2 (passagem estreita de 2 tiles, nunca fio de cabelo; 70% passo rumo ao alvo, 30% vaga; emergencia carve reto). REGRA DA REDE: depois da arvore que garante a conectividade, toda camara que ficou com UMA boca ganha a segunda (a mais perto ainda nao ligada) e 1-2 atalhos ligam o par de câmaras cuja rota mais contorna a distancia real — nenhum tunel unico separa a entrada da saida. Pocas/linguas de agua '=' do fundo; o ACERVO tem gradiente: 6-7 ~15% do chao em '¥'/'¶' (nucleos 42-53), e no 8 a densidade por tile CRESCE rumo a sala da coroa (12% longe -> ~58% perto; a cama 7x7 e os nucleos/avrelho fecham os 71-82% medidos perto do Ferro), nucleos 20-31 — a coroa no 8 dorme no MEIO DO MONTE (quadrado 7x7 = 48 tiles de '¶') | A CASA DA CASA: 2/2/2, ouvido 20, sibilo 1/10, rastro 28/12, GAZE_R+2, ganho de medo x1.5, MEDO CRAVADO em 100 na entrada — e não decai lá embaixo |
 
 - **Mapas por tema** (`floor_dims`): castelo 56x32, masmorras 64x36, esgoto
   80x44, BOCARRA 88x48; todos os buffers
@@ -862,6 +862,16 @@ Bocarra) e a vitória segue sendo escapar pelo `<` do térreo.
   coroa (a ancara do gradiente e a coroa de verdade, migrada ou nao).
   Seeds antigas compram plantas novas (RNG reciclado em lugar diferente);
   gate de regressao no smoke ("escada longe") varre seeds x andares.
+- **Bocarra em rede** (regra de construcao da TH_CAVE): a arvore de tuneis
+  liga todas as camaras (a conectividade e requisito), e em seguida cada
+  camara que ficou com UMA boca so ganha a segunda, ligada a mais perto que
+  ainda nao e vizinha; 1-2 atalhos extras ligam o par de camaras cuja rota
+  mais contorna a distancia real. O efeito mede-se em fluxo: entre `'<'` e
+  `'>'`/`§` ha sempre dois caminhos de tiles disjuntos (bancada de 120
+  mapas: corte minimo 2-4; a arvore antiga dava 1 em todos). O gate "bocarra
+  em rede" roda 8 seeds x 3 andares e reprova qualquer tile unico que corte
+  a entrada da saida. A regra existe pela fuga: com a besta numa boca, a
+  camara ainda tem a outra.
 - **Fragmento sombrio** (`¤` = 0xA4, attr 5 — o MESMO attr da coroa: o
   MESMO brilho = a MESMA matéria, por construção): o achado da run. **O
   castelo inteiro guarda NO MÁXIMO UM por run** (`SHARD_FLOOR` em
@@ -1165,6 +1175,9 @@ da coroa d<=10 vs d>=25 tem que vencer a distante por 1.8x, com >65% de
 osso/carne perto e <=40% longe — o gradiente provado em gate),
 "ESCADA LONGE" (varredura seeds x andares: a rota '<' -> '>'/§ nunca
 abaixo do LIM por tema — a regra da descida distante provada em gate),
+"BOCARRA EM REDE" (8 seeds x 3 andares: max-flow por vertice clivado entre
+'<' e '>'/§ — nenhum tile unico separa a entrada da saida; a arvore de
+tuneis antiga reprovava em todos),
 "O FRAGMENTO SOMBRIO" (varredura 24 seeds x 8 andares: raridade pelo
 contrato — 1/4 no térreo, 2/5 e 1/2 na masmorra, COBERTO e ÚNICO no 4,
 ZERO do 5 para baixo; todo '¤' em piso pisável) e

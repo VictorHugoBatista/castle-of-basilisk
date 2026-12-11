@@ -40,6 +40,57 @@ pub(crate) fn carve_v(x: i32, y0: i32, y1: i32) {
     }
 }
 
+// carimbo 2x2 ancorado para dentro: a borda do mapa (W-1/H-1) fica parede e
+// o túnel nunca nasce com 1 tile de largura (nem o meandro nem a emergência)
+fn stamp2(x: i32, y: i32) {
+    let cx = x.clamp(1, W() as i32 - 3);
+    let cy = y.clamp(1, H() as i32 - 3);
+    for yy in cy..=cy + 1 {
+        for xx in cx..=cx + 1 {
+            unsafe {
+                let i = idx(xx as usize, yy as usize);
+                if MAP[i] == T_WALL { MAP[i] = T_FLOOR; }
+            }
+        }
+    }
+}
+
+// TUNEL TORTO da BOCARRA: passeio que prefere o alvo (70%) e vaga (30%).
+// O carimbo é 2x2 — a passagem é ESTREITA (2 tiles contra as câmaras de
+// 7-13) mas não é fio de cabelo: a boca da câmara se enxerga de longe e o
+// passo não encrava na quina. Guard largo; se o passeio vagar demais, o
+// carve reto e LARGO de emergência fecha o grafo.
+pub(crate) fn carve_meander(x0: i32, y0: i32, x1: i32, y1: i32) {
+    let (mut x, mut y) = (x0, y0);
+    let mut guard = 0i32;
+    while (x != x1 || y != y1) && guard < 2400 {
+        guard += 1;
+        let (dx, dy) = if rndn(10) < 7 {
+            let (ddx, ddy) = (x1 - x, y1 - y);
+            if ddx.abs() > ddy.abs() { (ddx.signum(), 0) } else { (0, ddy.signum()) }
+        } else {
+            match rndn(4) {
+                0 => (1, 0),
+                1 => (-1, 0),
+                2 => (0, 1),
+                _ => (0, -1),
+            }
+        };
+        x = (x + dx).clamp(1, W() as i32 - 2);
+        y = (y + dy).clamp(1, H() as i32 - 2);
+        stamp2(x, y);
+    }
+    if x != x1 || y != y1 {
+        // emergência (o passeio vagou demais): caminho reto fecha o grafo —
+        // mas com o MESMO carimbo 2x2, senão o fecho reintroduz o fio de
+        // 1 tile que a regra da passagem existe para matar
+        let (ax, bx) = if x <= x1 { (x, x1) } else { (x1, x) };
+        for xx in ax..=bx { stamp2(xx, y); }
+        let (ay, by) = if y <= y1 { (y, y1) } else { (y1, y) };
+        for yy in ay..=by { stamp2(x1, yy); }
+    }
+}
+
 pub(crate) fn rcenter(r: usize) -> (i32, i32) {
     ((rget(r, 0) + rget(r, 2)) / 2, (rget(r, 1) + rget(r, 3)) / 2)
 }
@@ -424,7 +475,11 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
             let mut ok = true;
             for k in 0..used {
                 let (ox, oy, orr) = centers[k];
-                if (cx - ox).abs() + (cy - oy).abs() < r + orr + 4 { ok = false; break; }
+                // separação curta: as câmaras ficam a um túnel de verdade,
+                // não a um deserto de rocha com um fio de chão atravessando —
+                // a caverna lê como REDE, e a boca de cada câmara cabe na
+                // vista de quem está na outra
+                if (cx - ox).abs() + (cy - oy).abs() < r + orr + 2 { ok = false; break; }
             }
             if !ok { continue; }
             centers[used] = (cx, cy, r);
@@ -450,6 +505,8 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
         // prefere o alvo (70%) e vaga (30%); guard largo — e se o passeio
         // vagar demais, carve reto de emergência (o grafo fecha, sempre)
         let mut linked: [bool; 12] = [false; 12];
+        let mut deg: [u8; 12] = [0; 12];  // quantas bocas a câmara tem
+        let mut adj: [u16; 12] = [0; 12]; // bit b = túnel a<->b já cavado
         linked[0] = true;
         loop {
             let mut best: (i32, usize, usize) = (i32::MAX, 0, 0);
@@ -462,35 +519,64 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
                 }
             }
             if best.0 == i32::MAX { break; }
-            let (mut x, mut y) = (centers[best.1].0, centers[best.1].1);
-            let (tx, ty) = (centers[best.2].0, centers[best.2].1);
-            let mut guard = 0i32;
-            while (x != tx || y != ty) && guard < 2400 {
-                guard += 1;
-                let (dx, dy) = if rndn(10) < 7 {
-                    let (ddx, ddy) = (tx - x, ty - y);
-                    if ddx.abs() > ddy.abs() { (ddx.signum(), 0) } else { (0, ddy.signum()) }
-                } else {
-                    match rndn(4) {
-                        0 => (1, 0),
-                        1 => (-1, 0),
-                        2 => (0, 1),
-                        _ => (0, -1),
-                    }
-                };
-                x = (x + dx).clamp(1, W() as i32 - 2);
-                y = (y + dy).clamp(1, H() as i32 - 2);
-                unsafe {
-                    let i = idx(x as usize, y as usize);
-                    if MAP[i] == T_WALL { MAP[i] = T_FLOOR; }
-                }
-            }
-            if x != tx || y != ty {
-                // emergencia (o passeio vagou demais): caminho reto fecha o grafo
-                carve_h(y, x, tx);
-                carve_v(tx, y, ty);
-            }
+            carve_meander(centers[best.1].0, centers[best.1].1, centers[best.2].0, centers[best.2].1);
+            deg[best.1] += 1; deg[best.2] += 1;
+            adj[best.1] |= 1 << best.2; adj[best.2] |= 1 << best.1;
             linked[best.1] = true;
+        }
+        // ---- NENHUMA CÂMARA É BECO: a árvore vira rede. Quem ficou com
+        // uma boca só (a folha) ganha a segunda, ligada à câmara mais perto
+        // que ainda não é vizinha. É a regra da fuga: entrou pela boca errada
+        // com ELA na boca certa, há volta — contorna a câmara em vez de
+        // encarar o túnel único. Em cima disso, 1-2 atalhos de desvio. ----
+        for a in 0..used {
+            if deg[a] >= 2 { continue; }
+            let mut best = (i32::MAX, 0usize);
+            for b in 0..used {
+                if a == b || adj[a] & (1 << b) != 0 { continue; }
+                let d = (centers[a].0 - centers[b].0).abs() + (centers[a].1 - centers[b].1).abs();
+                if d < best.0 { best = (d, b); }
+            }
+            if best.0 == i32::MAX {
+                // caverna de DUAS câmaras: as duas já são vizinhas, então a
+                // boca da segunda é uma passagem PARALELA entre elas. Sem ela
+                // o túnel único continuaria sendo o gargalo que esta regra
+                // existe para matar. (Com 3+ câmaras a folha sempre tem uma
+                // não-vizinha; o fallback só alcança o caso `used == 2`.)
+                if used < 2 { continue; } // câmara única: nada a fazer
+                for b in 0..used {
+                    if a == b { continue; }
+                    let d = (centers[a].0 - centers[b].0).abs() + (centers[a].1 - centers[b].1).abs();
+                    if d < best.0 { best = (d, b); }
+                }
+                if best.0 == i32::MAX { continue; }
+            }
+            carve_meander(centers[a].0, centers[a].1, centers[best.1].0, centers[best.1].1);
+            deg[a] += 1; deg[best.1] += 1;
+            adj[a] |= 1 << best.1; adj[best.1] |= 1 << a;
+        }
+        // ---- ATALHOS DE FUGA: o par de câmaras cuja rota MAIS CONTORNA a
+        // distância real (o maior desvio) ganha a passagem extra — é onde
+        // ainda falta chão para cortar caminho. O campo de distância escolhe
+        // o par (sem tocar no rng do passeio). ----
+        if used >= 3 {
+            let extra = 1 + rndn(2) as usize; // 1-2 atalhos
+            for _ in 0..extra {
+                let mut best = (i32::MIN, 0usize, 0usize);
+                for a in 0..used {
+                    bfs(centers[a].0 as usize, centers[a].1 as usize);
+                    for b in (a + 1)..used {
+                        let (bx, by) = (centers[b].0, centers[b].1);
+                        let d = unsafe { DMAP[idx(bx as usize, by as usize)] };
+                        if d == 0xFFFF { continue; }
+                        let manh = (centers[a].0 - bx).abs() + (centers[a].1 - by).abs();
+                        let detour = d as i32 - manh;
+                        if detour > best.0 { best = (detour, a, b); }
+                    }
+                }
+                if best.0 < 6 { break; } // nenhum par paga um desvio: não força
+                carve_meander(centers[best.1].0, centers[best.1].1, centers[best.2].0, centers[best.2].1);
+            }
         }
         // UMIDADE: poças e línguas de '=' no chão — nascem em PISO e acabam
         // onde o chão acaba (antes das pilhas de ossos: corpo não fica na água)
