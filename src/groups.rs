@@ -97,7 +97,7 @@ pub(crate) fn npc_spawn(g: u8, x: usize, y: usize) -> Option<usize> {
         NPCS[base + 1] = g;
         NPCS[base + 2] = x as u8;
         NPCS[base + 3] = y as u8;
-        NPCS[base + 4] = HP_MAX as u8;
+        NPCS[base + 4] = NPC_HP[g as usize] as u8; // a vida do grupo (consts.rs)
         NPCS[base + 5] = N_PATROL;
         NPCS[base + 6] = npc_roll(&mut R_NPC) as u8 & 3; // direção olhada: a costas nasce
         NPCS[base + 7] = 0;                              // cooldown do golpe
