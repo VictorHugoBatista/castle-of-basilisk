@@ -683,9 +683,10 @@ do tema ate sair dele), com o mesmo bot, as mesmas seeds e duas sacolas
 relatorio, nao gate: `node scripts/difficulty_bench.mjs [n] [wasm=path]
 [bag=0,4]`. Medida de 160 seeds com a sacola do perfil real (castelo 0,
 masmorra/canais/bocarra 4): ida 74% · 65% · 47% · 44%; a volta com a coroa
-e 100% no portao, 49% na masmorra, 69% nos canais e 36% na Bocarra — o
+e 100% no portao, 51% na masmorra, 69% nos canais e 36% na Bocarra — o
 trecho mais mortal do jogo. A regua e a ORDEM, nao o numero absoluto (o bot
-e cego e sem estante): a ida cai ~9-18 pontos por fase.
+e cego e sem estante): a ida cai ~9-18 pontos nas duas primeiras pernas e
+so ~3 na ultima (canais -> Bocarra), a mais plana da rampa.
 
 O `winrate_bench` fixa o loadout pelo MODO DEBUG (`pfb_debug_start`: arma,
 armadura, sacola, fragmento, coroa e andar) e mede a tentativa da coroa —

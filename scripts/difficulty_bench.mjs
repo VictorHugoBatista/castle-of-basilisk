@@ -159,6 +159,7 @@ for (const bag of AXES.bag) {
           w.pfb_debug_start(c.wpn, c.arm, Math.min(16, Math.max(0, bag)), depth, crown ? 2 : 0, seed);
           ensureViews();
           let route = null, rIdx = 0, lastTarget = -1, recalcAt = 0, why = '';
+          let lastDepth = -1;
           fleeAxisWasX = null;
           let s = 0, won = false;
           for (; s < AXES.cap[0] && stats[0] === 1; s++) {
@@ -169,6 +170,12 @@ for (const bag of AXES.bag) {
             }
             if (won) break;
             ensureViews();
+            // a rota e o cache de perigo são do ANDAR: na escada o alvo pode
+            // cair no mesmo índice do andar anterior e a rota velha mandaria
+            // o bot para uma parede por até 6 ticks (recalcAt)
+            if (stats[2] !== lastDepth) {
+              route = null; rIdx = 0; lastTarget = -1; lastDepth = stats[2];
+            }
             const goal = (dir === 'ida' && ph.downStop === 9 && stats[2] === 8) ? 0xA7
               : dir === 'ida' ? 0x3E : 0x3C;
             const target = findTile(goal);

@@ -219,11 +219,11 @@ fn spawn_devotos(x: usize, y: usize, n: usize) {
     }
 }
 
-// os GRUPOS POR ANDAR (canon SAQUEADORES §2 — 2 a 4 corpos por piso, e há
+// os GRUPOS POR ANDAR (canon SAQUEADORES §2 — 2 a 5 corpos por piso, e há
 // piso SEM ninguém: o canon do lugar é o vazio):
 //   1   · beira-rio 1 (7 em 10; às vezes ninguém)
-//   2-3 · cova 1-2
-//   4-5 · guarda 2 (a DUPLA, sempre) + beira-rio 1 em 2
+//   2-3 · cova 4-5 (a fase do meio: com a sacola, os Cova caçam)
+//   4-5 · guarda 2 no canal fundo (5) e 1 no primeiro (4) + beira-rio 1 em 3
 //   6-8 · devotos 2-3 (a procissão, com a oferenda)
 pub(crate) fn spawn_groups(depth: u8) {
     unsafe {
