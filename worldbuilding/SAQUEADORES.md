@@ -94,9 +94,9 @@ entregar, ou **continuação viva do culto antigo**, passado em segredo de
 beira em beira (eco da lacuna 16 — não fecha).
 
 Ela nunca poupa ninguém — e os Devotos não pedem poupança. Ajoelham
-quando ela chega e morrem em silêncio: o sino é o aviso, e o aviso que
-CESSA é o que o ladrão aprende a temer. O ajoelhar não compra a vida;
-é a forma da entrega. Matar um Devoto é matar quem queria ficar —
+quando ela chega e morrem em silêncio: o sino só toca na fé, e o silêncio
+em que morrem é o que o ladrão aprende a temer. O ajoelhar não compra a
+vida; é a forma da entrega. Matar um Devoto é matar quem queria ficar —
 perto do acervo, a casa desperta.
 
 ### os Beira-rio (`r`, andares 1–8)
@@ -127,8 +127,7 @@ As reações, e o preço de cada uma:
   como morre todo mundo, e o som da luta fútil é o grito de duas vítimas de
   uma vez;
 - **os Beira-rio correm e gritam**: r15 de pânico — a fuga os condena;
-- **os Devotos ajoelham**: param o sino, abaixam a cabeça, esperam o
-  toque em silêncio.
+- **os Devotos ajoelham**: abaixam a cabeça e esperam o toque em silêncio.
 
 O **assentamento** — a morte de um Devoto — é a cena mais silenciosa do
 jogo: nenhum grito, um fôlego longo e um tom baixo que resolve
@@ -153,12 +152,12 @@ decisão de lutar, que já é a pior decisão possível).
   os grupos têm nomes de ofício e de beira; a Guarda pode dizer "o
   rei", porque rei é pedra e ofício, mas jamais o nome dele.
 - **O ladrão não fala (`LORE.md` §9.2)**: os grupos chegam por glifo +
-  attr da paleta do tema, som próprio e a observação na voz da cabeça —
+  attr da paleta do tema, o som do ofício e a observação na voz da cabeça —
   frases curtas na primeira vista de cada grupo ("coveiros. com pás."),
   nunca exposição.
-- **Sons por grupo**: a pá na terra dos Cova; a passada pesada da
-  couraça; o sino da procissão (que cessa — e o cessar é o evento); o
-  grito r15 dos Beira-rio.
+- **Sons por grupo**: a passada pesada da couraça da Guarda; o sino dos
+  Devotos quando a fé é tocada (a procissão inteira responde); o grito r15
+  dos Beira-rio. A Cova anda calada: a pá na terra saiu do passo.
 - **O nome na tela**: não há página de grupo no códice — o que o códice
   guarda são relíquias, armas e armaduras. O nome do grupo aparece só como
   POSSE nas peças ("pa dos cova", "sabre da guarda", "foice dos devotos",

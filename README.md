@@ -328,9 +328,9 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
   **Devotos `d`** (6-8, a procissão com o sino e a oferenda `ª`) e os
   **Beira-rio `r`** (1-8, o vaivém do ofício: colega de sacola vazia,
   caçador de sacola cheia);
-- **cada um se anuncia pelo barulho que faz ao andar**: a pá na terra, a
-  passada de couraça, o sino, o grito de fuga — os olhos do ladrão são os
-  ouvidos: onde a casa anda, o barulho diz;
+- **o barulho da casa**: a passada de couraça da Guarda e o grito de fuga do
+  Beira-rio; o sino dos Devotos só toca quando a fé é tocada — os olhos do
+  ladrão são os ouvidos: onde a casa anda, o barulho diz;
 - **o aço deles é humano**: o HP 3 vale contra ELES também, e a armadura
   absorve o primeiro golpe e quebra. O toque e o olhar dela continuam sem
   régua — ela nunca poupa;
@@ -360,7 +360,7 @@ quem o fez. Ela troca de alvo só se o novo ruído for claramente maior
   esconde sobrevive), a Guarda para e encara — sabre alto, morrendo em um
   toque cada, como morre todo mundo —, o Beira-rio foge GRITANDO (a fuga
   é o som mais alto do castelo, e o grito o entrega um a um) e o Devoto
-  ajoelha: o sino cala, a cabeça baixa, o toque vem;
+  ajoelha calado: a cabeça baixa, o toque vem;
 - **o assentamento**: devoto morto por ela é a cena mais silenciosa do
   jogo — nenhum grito, um fôlego longo e um tom baixo que resolve, o `¶`
   em postura de quem se abaixou sozinho e a oferenda ao lado. Se ela
@@ -550,8 +550,9 @@ com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) ·
 `31` o assentamento (o devoto ajoelhado morre em silêncio: fôlego longo +
 tom baixo que resolve, o oposto do stinger) · `32` o exame da rara abre
 (vidro fino + respiração de papel) · `33` a página virou (papel seco/pedra
-raspando) · `34` a pá na terra (os Cova cavam) · `35` a passada de couraça
-(a Guarda) · `36` o sino da procissão (os Devotos) · `37` o grito de fuga
+raspando) · `34` livre (a pá dos Cova saiu do passo) · `35` a passada de
+couraça (a Guarda) · `36` o sino da fé tocada (a procissão inteira
+responde) · `37` o grito de fuga
 (os Beira-rio) · `38` o ping do que chia (o fragmento/coroa entrega a sua
 posição exata: chiado metálico curto, e o coração galopa no mesmo tick) —
 mais o drone ambiente do castelo (engorda enquanto o corpo dela está visível).
@@ -645,7 +646,7 @@ igual (identidade)**, **a MORTE VOLTANDO AO TÍTULO (ENTER na morte — a
 sacola queima, a run renasce com vida cheia)**,
 **A CASA HABITADA DA FASE 3 — os quatro grupos em cena: a Cova ignora de
 mãos vazias e caça carregado, a Guarda forma em dupla e o aço dela mata
-(motivo 3), a procissão dos Devotos caminha com o sino e não saqueia, o
+(motivo 3), a procissão dos Devotos caminha e não saqueia, o
 Beira-rio grita ao fugir; drop `!`/`]` na cor do grupo e o corpo `¶`
 saqueável uma vez; o estilete pelas COSTAS mata de uma vez (e de frente
 custa os 3 HP); o disfarce da túnica segura a procissão até a fé ser

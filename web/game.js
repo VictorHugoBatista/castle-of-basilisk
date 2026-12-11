@@ -993,17 +993,14 @@ function playEvent(ev, pan) {
       blip({ type: 'triangle', f0: 1380, f1: 1200, dur: 0.045, vol: 0.018 });
       break;
     }
-    case 34: { // EV_DIG: a pá na terra — o "toc" seco do ferro entrando no barro
-      noiseBurst({ dur: 0.07, vol: 0.06, f: 380, q: 1.5 });
-      blip({ type: 'sine', f0: 190, f1: 120, dur: 0.06, vol: 0.05, delay: 0.01 });
-      break;
-    }
+    // 34 ficou livre: a pá da Cova saiu do passo (tocava a cada 2 ticks e
+    // virava um tambor contínuo na masmorra)
     case 35: { // EV_PLATE: a passada de couraça — o peso da placa range no passo
       thump(0, 0.055);
       noiseBurst({ dur: 0.05, vol: 0.03, f: 1400, q: 6, delay: 0.015 });
       break;
     }
-    case 36: { // EV_BELL: o sino da procissão — litúrgico e triste, dois parciais dissonantes
+    case 36: { // EV_BELL: o sino da FÉ tocada — um toque, a procissão responde
       blip({ type: 'sine', f0: 620, dur: 0.9, vol: 0.05 });
       blip({ type: 'sine', f0: 930, dur: 0.7, vol: 0.03, delay: 0.02 });
       blip({ type: 'sine', f0: 1240, dur: 0.4, vol: 0.02, delay: 0.05 });

@@ -164,7 +164,7 @@ Layout de memoria:
   `[28] corpos da casa habitada em pé no andar (0..8: o playthrough do bot
   e o HUD leem a casa sem abrir o array de NPC)`,
   `[29] o disfarce da túnica (1 intacto — a fé tocada quebra PARA SEMPRE na
-  run; o JS toca o sino da procissão, o RT responde a fé)`,
+  run; o JS toca o sino da fé, o RT acorda a procissão)`,
   `[30..45] o ANDAR DE ORIGEM de cada relíquia da sacola (1..8; 0 = slot
   vazio; 16 slots, BAG_O — o HUD agrega o contador POR TEMA de origem
   (moeda/insignia/cunha/osso, um quadro por tipo) e a estante absorve por
@@ -206,14 +206,15 @@ Layout de memoria:
   do stinger) · `32` EV_EXAM (o exame da rara abre: um vidro fino e uma
   respiração de papel, case 32 — a lore não é pensamento) · `33` EV_PAGE
   (a página virou: papel seco/pedra raspando, case 33; a virada é
-  automática a cada 24 ticks para o mundo não parar). `34` EV_DIG (a pá
-  na terra: os Cova cavam onde andam) · `35` EV_PLATE (a passada de
-  couraça: a Guarda anda em dupla) · `36` EV_BELL (o sino da procissão:
-  os Devotos caminham — o devoto no PAR não toca, o par é silêncio) ·
-  `37` EV_SHRIEK (o grito de fuga: o Beira-rio ferido corre r15). Os sons
-  da casa são os olhos do ladrão: cada grupo anuncia o que é pelo barulho
-  que faz ao andar. `38` EV_PING (fase 7: o ping do que chia — o fragmento
-  ou a coroa entrega a sua posição EXATA a ela; o som é o chiado curto do
+  automática a cada 24 ticks para o mundo não parar). `34` livre (a pá
+  da Cova saiu do passo: tocava todo tile e virava tambor contínuo) ·
+  `35` EV_PLATE (a passada de couraça: a Guarda anda em dupla) ·
+  `36` EV_BELL (o sino da FÉ tocada: mão na oferenda ou golpe num devoto,
+  um toque só — a procissão inteira responde) · `37` EV_SHRIEK (o grito de
+  fuga: o Beira-rio ferido corre r15). Os sons da casa são os olhos do
+  ladrão: a Guarda anuncia a couraça, o Beira-rio o grito, e o sino só
+  toca na fé. `38` EV_PING (fase 7: o ping do que chia — o fragmento ou a
+  coroa entrega a sua posição EXATA a ela; o som é o chiado curto do
   metal, case 38, e o coração galopa no mesmo tick).
 
 - **Diff de render** (DIFF 227 bytes via `pfb_diff_ptr`): a comparacao
@@ -294,7 +295,7 @@ do andar, seja quem for, é o alvo — e a casa reage à chegada dela.
   encara, sabre alto — o golpe fútil é o som da própria morte, EV_MISS +
   ruído do sabre), o **Beira-rio foge GRITANDO** (`N_FLEE` dela: a fuga é
   o som mais alto do castelo e o grito — r15, dono NPC — o entrega), o
-  **Devoto ajoelha** (`N_KNEEL`: o sino cala ao parar de andar).
+  **Devoto ajoelha calado** (`N_KNEEL`: a cabeça baixa, sem som).
 - **O assentamento** (`bas_kill_npc`): devoto morto POR ELA é a cena mais
   silenciosa do jogo — nenhum grito, nenhum baque: **evento 31**
   (`EV_ASSENT`, fôlego longo + tom baixo que resolve no JS, case 31 — o
