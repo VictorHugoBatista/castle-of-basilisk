@@ -444,6 +444,10 @@ const gazeFora = scenario('gaze do castelo não mata a 4 tiles (GAZE_R - 1)', ()
     if (!c) continue;
     place(c.x, c.y);
     w.pfb_step(0); pump();
+    // se ela fechou (ou abriu) a distância no tick, a fronteira não é
+    // testável nesta seed: o golpe de olhar lê o d2 DEPOIS do passo dela
+    const d1 = Math.max(Math.abs(stats[5] - stats[3]), Math.abs(stats[6] - stats[4]));
+    if (d1 !== 4) continue;
     return stats[0] === 1;
   }
   return false;
