@@ -324,7 +324,7 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
 
 - **quatro grupos, um por costume**: a **Cova `c`** (andares 2-3, o ofício
   enterrando os seus — te ignora de mãos vazias e te caça carregado), a
-  **Guarda Afogada `g`** (4-5, patrulha em dupla e corta na vista), os
+  **Guarda Afogada `g`** (4-5, a dupla no canal fundo e um guarda no primeiro; corta na vista), os
   **Devotos `d`** (6-8, a procissão com o sino e a oferenda `ª`) e os
   **Beira-rio `r`** (1-8, o vaivém do ofício: colega de sacola vazia,
   caçador de sacola cheia);
@@ -459,6 +459,7 @@ scripts/smoke.mjs          gate de testes headless (roda o jogo no Node)
 scripts/debug6.mjs         bancada do bot playthrough
 scripts/fear_bench.mjs     bancada do medo: 5 cenários (normal · extrator · caçado · briga · exame)
 scripts/winrate_bench.mjs  bancada da vitória por loadout (MODO DEBUG + seeds pareadas)
+scripts/difficulty_bench.mjs  bancada da rampa por fase (ida, volta com a coroa, sacolas 0/4)
 bin/back-to-master.sh      volta para master e faz pull — rode sempre após mergear um PR no GitHub
 ```
 
@@ -586,6 +587,15 @@ node scripts/winrate_bench.mjs 2000 wpn=0 arm=0 bag=0,1,2,3,4 crown=1
 `crown=1` isola a VOLTA (nasce com a coroa no andar 8); sem ela, o bot ainda
 atravessa o acervo para buscar o `§`. `fight=1` golpeia o NPC que bloqueia a
 rota — é o que faz arma e armadura pesarem na medida.
+
+A **bancada da rampa** mede a travessia de cada fase: a ida até o fim do tema
+e a volta com a coroa, no castelo, na masmorra, nos canais e na Bocarra. Usa o
+mesmo bot da vitória, as mesmas seeds e a sacola do perfil real (`bag=0` no
+castelo, `bag=4` nas outras). É relatório, não gate:
+
+```
+node scripts/difficulty_bench.mjs 160
+```
 
 O **CI roda o gate inteiro automaticamente** (`.github/workflows/ci.yml`):
 `build.sh` + smoke, a cada push na `master` e em todo PR — sobre o wasm que

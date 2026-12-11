@@ -361,8 +361,9 @@ function place(x, y) { w.pfb_debug_place(x, y); }
 // `pfb_debug_bas_place`, dá geometria DETERMINÍSTICA aos cenários de IA:
 // pilar no meio bloqueia o LOS, a rota em volta dele fica curta (ouvido claro
 // é raio 5 de ROTA, não chebyshev) e a morte por proximidade fica fora de
-// alcance (d<=4 só mata com LOS; d<=2 sem LOS). O palácio do térreo tem
-// colunata em todo salão — sempre existe.
+// alcance: no castelo o olhar mata até d=3 e sempre com LOS (a raspa a d<=2
+// acende o olho mesmo sem LOS, mas o golpe de olhar recheca o LOS). O palácio
+// do térreo tem colunata em todo salão — sempre existe.
 function pillarPair() {
   const m = new Uint8Array(w.memory.buffer, w.pfb_debug_map_ptr(), Wd * Hd);
   for (let y = 2; y < Hd - 2; y++)
@@ -409,19 +410,47 @@ function scenario(name, fn) {
 // 2a. olhar mútuo → morte (motivo 1) — aquece 15 ticks para passar o GRACE.
 // O olhar dela é DIRECIONADO: célula tem que estar dentro do cone (bit3) —
 // e em terra CLARA (o gate unificado: quem o modelo já considera invisível —
-// sombra parada, corredor entrado sem testemunha — não morre de olhar).
+// sombra parada, corredor entrado sem testemunha — não morre de olhar). A
+// régua aqui é a do CASTELO (andar 1): GAZE_R - 1 = 3 tiles.
 const gaze = scenario('gaze mata (O OLHAR TE ENCONTROU)', () => {
   w.pfb_new_game(1234567);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
   const m = new Uint8Array(w.memory.buffer, w.pfb_debug_map_ptr(), Wd * Hd);
   const c = findCell((p, x, y) => {
     const d = (p >> 2) & 63;
-    return m[y * Wd + x] === 46 && (p & 1) && (p & 2) && d >= 2 && d <= 4 && (d <= 2 || ((p >> 8) & 1));
+    return m[y * Wd + x] === 46 && (p & 1) && (p & 2) && d >= 2 && d <= 3 && (d <= 2 || ((p >> 8) & 1));
   });
   if (!c) return false;
   place(c.x, c.y);
   w.pfb_step(0); pump();
   return stats[0] === 2 && stats[1] === 1;
+});
+
+// 2a-bis. a FRONTEIRA do tutorial: no castelo o olhar é 3 (GAZE_R - 1) — em
+// terra clara, com LOS e cone a 4 tiles, ela NÃO mata. O caso positivo acima
+// mata igual nas duas réguas; é este que separa 3 de 4. A varredura de seeds
+// procura uma célula de cone limpa a exatamente 4 tiles: a primeira que serve
+// (9876) é também uma em que ela não fecha a distância no tick — se o passo
+// dela aproximasse, a fronteira ficaria confundida com o toque.
+const gazeFora = scenario('gaze do castelo não mata a 4 tiles (GAZE_R - 1)', () => {
+  for (const seed of [1234567, 777, 4242, 9876, 24680, 13579]) {
+    w.pfb_new_game(seed);
+    for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
+    const m = new Uint8Array(w.memory.buffer, w.pfb_debug_map_ptr(), Wd * Hd);
+    const c = findCell((p, x, y) => {
+      const d = (p >> 2) & 63;
+      return m[y * Wd + x] === 46 && (p & 1) && (p & 2) && d === 4 && ((p >> 8) & 1);
+    });
+    if (!c) continue;
+    place(c.x, c.y);
+    w.pfb_step(0); pump();
+    // se ela fechou (ou abriu) a distância no tick, a fronteira não é
+    // testável nesta seed: o golpe de olhar lê o d2 DEPOIS do passo dela
+    const d1 = Math.max(Math.abs(stats[5] - stats[3]), Math.abs(stats[6] - stats[4]));
+    if (d1 !== 4) continue;
+    return stats[0] === 1;
+  }
+  return false;
 });
 
 // 2b. toque → morte (motivo 2) — identidade da fase 2: com o HP cheio, ela
@@ -439,7 +468,8 @@ const touch = scenario('toque mata (AS ESCAMAS)', () => {
 
 // 2c. ruído → IA investiga. Geometria dona do teste: ela do outro lado de um
 // pilar (sem LOS) e o passo escolhido por ROTA <= 4, dentro do ouvido claro
-// de raio 5 e fora do horizonte de morte (d<=4 com LOS, d<=2 sem).
+// de raio 5 e fora do horizonte de morte (no castelo o olhar mata até d=3 e
+// sempre com LOS).
 const alert = scenario('ruído acorda IA (EV_ALERT -> INVEST)', () => {
   w.pfb_new_game(1234567);
   for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }
@@ -1001,8 +1031,8 @@ function findTile(t) { for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === t) retu
 
 let dangerMemo = null;
 // o alcance do OLHAR dela cresce com o habitat (o mesmo do consts.rs):
-// castelo/masmorra 4, cloaca 5, o acervo (caverna) 6
-const gazeR = () => { const d = stats[2]; return d <= 1 ? 4 : d <= 3 ? 4 : d <= 5 ? 5 : 6; };
+// castelo 3 (GAZE_R-1, o tutorial), masmorra 4, cloaca 5, o acervo (caverna) 6
+const gazeR = () => { const d = stats[2]; return d <= 1 ? 3 : d <= 3 ? 4 : d <= 5 ? 5 : 6; };
 // o olhar VIVO no tile do bot: cheb gazeR + LOS — mata no invest, antes
 // da caçada. O CORREDOR (corr 1) cega o olho dela no RT — o "olhar vivo"
 // de mentira era o dance eterno do portador da coroa
@@ -2965,6 +2995,21 @@ const passoNaSombra = (() => {
         if (rs !== 4) continue;                        // r3 não alcança 4
         const rl = routeDist(spot.L, { x, y });
         if (rl < 3 || rl > 5) continue;                // r5 alcança
+        // porta fechada no rumo do som desconta 3 do raio: a geo do teste
+        // tem que ser de som limpo (o cenário mede r3/r5, não o muro)
+        {
+          let x0 = spot.L.x, y0 = spot.L.y;
+          const ddx = Math.abs(x - x0), ddy = Math.abs(y - y0), sx = x0 < x ? 1 : -1, sy = y0 < y ? 1 : -1;
+          let err = ddx - ddy, doors = 0;
+          for (;;) {
+            if (m[y0 * Wd + x0] === 0x2B) doors++;
+            if (x0 === x && y0 === y) break;
+            const e2 = 2 * err;
+            if (e2 > -ddy) { err -= ddy; x0 += sx; }
+            if (e2 < ddx) { err += ddx; y0 += sy; }
+          }
+          if (doors > 0) continue;
+        }
         w.pfb_debug_bas_place(x, y);
         const pl = w.pfb_debug_probe(spot.L.x, spot.L.y);
         const ps = w.pfb_debug_probe(spot.S.x, spot.S.y);
@@ -3291,23 +3336,34 @@ const devotoProcissao = scenario('devotos: procissao caminha em fila com a ofere
 // 5d. a FÉ: a mão na oferenda acorda a procissão INTEIRA como corpo — e
 // quebra o disfarce da túnica para sempre NA RUN (stats[29] cai e não volta)
 const feTocada = scenario('fe tocada: mao na oferenda e a procissao inteira responde como corpo', () => {
-  w.pfb_new_game(777);
-  w.pfb_debug_floor(6);
-  ensureViews();
-  let offer = -1;
-  for (let i = 0; i < Wd * Hd; i++) if (wmap[i] === 0xAA) { offer = i; break; }
-  if (offer < 0) return false;
-  keepAwayFrom(offer);
-  const ox = offer % Wd, oy = (offer / Wd) | 0;
-  // jogador num vizinho andável; o passo nela toca a fé
-  let from = null;
-  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
-    const nx = ox + dx, ny = oy + dy;
-    if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
-    const p = w.pfb_debug_probe(nx, ny);
-    if ((p & 1) && [46, 44].includes(wmap[ny * Wd + nx])) { from = { x: nx, y: ny }; break; }
+  // a oferenda nasce ao lado do devoto e a geometria (piso vizinho) varia
+  // com a planta/seed — o teste é da FÉ, não de um mapa: seeds fixas
+  let offer = -1, from = null, ox = 0, oy = 0;
+  for (const seed of [777, 1234, 4321, 9876, 24680]) {
+    w.pfb_new_game(seed);
+    w.pfb_debug_floor(6);
+    ensureViews();
+    offer = -1;
+    for (let i = 0; i < Wd * Hd; i++) {
+      if (wmap[i] !== 0xAA) continue;
+      const fx = i % Wd, fy = (i / Wd) | 0;
+      if (npcIndexAt(fx, fy) >= 0) continue; // devoto em cima: o passo não entra
+      offer = i; break;
+    }
+    if (offer < 0) continue;
+    ox = offer % Wd; oy = (offer / Wd) | 0;
+    // jogador num vizinho andável; o passo nela toca a fé
+    from = null;
+    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const nx = ox + dx, ny = oy + dy;
+      if (nx < 0 || ny < 0 || nx >= Wd || ny >= Hd) continue;
+      const p = w.pfb_debug_probe(nx, ny);
+      if ((p & 1) && [46, 44, 0x3D].includes(wmap[ny * Wd + nx])) { from = { x: nx, y: ny }; break; } // água também é piso pisável
+    }
+    if (from) break;
   }
-  if (!from) return false;
+  if (offer < 0 || !from) return false;
+  keepAwayFrom(offer);
   place(from.x, from.y);
   w.pfb_step(0); pump();
   if (stats[29] !== 1) return false; // disfarce intacto até a fé
@@ -4799,6 +4855,6 @@ const codexMarca = scenario('fase 6: o códice marca o próprio, a peça na esta
 });
 
 
-const all = [gaze, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, caveNet, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, storySpawn, storyTile, storyPages, codexWindow, doorRooms, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
+const all = [gaze, gazeFora, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, caveNet, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, storySpawn, storyTile, storyPages, codexWindow, doorRooms, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);
