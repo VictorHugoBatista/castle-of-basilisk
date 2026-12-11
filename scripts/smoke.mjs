@@ -976,14 +976,14 @@ function npcGroupCount(g) {
 // desvio do tile quando já está parado sobre o alvo.
 const pass = (i) => {
   const t = wmap[i];
-  return (t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x2A || t === 0x21 || t === 0x5D || t === 0xAA) // 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado) · 0xA2 = relíquia '¢' (pisável, o saque) · 0x2A = rara '*' (pisável, exame) · 0x21/0x5D = drop '!'/']' (pisável, troca) · 0xAA = oferenda 'ª' (pisável — pisar é tocar a fé: o avoid desvia, o fallback aceita)
+  return (t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x2A || t === 0x21 || t === 0x5D || t === 0xAA || t === 0x3F || t === 0x25) // 0x3F = objeto da queda '?' (pisável, exame) · 0x25 = escombro '%' (pisável) · 0x3D = água '=' · 0xA5 = caveira '¥' · 0xB6 = corpo '¶' (bocarra) · 0xA4 = fragmento '¤' (pisável, o achado) · 0xA2 = relíquia '¢' (pisável, o saque) · 0x2A = rara '*' (pisável, exame) · 0x21/0x5D = drop '!'/']' (pisável, troca) · 0xAA = oferenda 'ª' (pisável — pisar é tocar a fé: o avoid desvia, o fallback aceita)
     && !npcAt(i % Wd, (i / Wd) | 0); // a casa habitada: NENHUM corpo deixa passar (o bot não luta)
 };
 // o TERRENO só (o plano desesperado empurra o corpo — o NPC anda e o
 // engarrafamento se desfaz; parado esperando era stall de 9000 ticks)
 const passT = (i) => {
   const t = wmap[i];
-  return t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x2A || t === 0x21 || t === 0x5D || t === 0xAA;
+  return t === 0x2E || t === 0x2C || t === 0x3E || t === 0x3C || t === 0x2B || t === 0xA7 || t === 0x3D || t === 0xA5 || t === 0xB6 || t === 0xA4 || t === 0xA2 || t === 0x2A || t === 0x21 || t === 0x5D || t === 0xAA || t === 0x3F || t === 0x25;
 };
 // o NPC naquele tile (fase 3: stride 24 — layout no ARCHITECTURE)
 var npcV = null;
