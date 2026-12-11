@@ -332,7 +332,7 @@ pub(crate) const G_BEIRA: u8 = 3;   // 'r' · andares 1-8 · dinâmica pela saco
                                     // 0 slots = colega; 3+ = caçador · clava
 // a VIDA por grupo (npc_spawn): o duelo humano pesa o EQUIPAMENTO, não a
 // sorte do primeiro golpe — quem entra de mãos/estilete (dano 1) precisa de
-// 4-5 golpes (12+ ticks) e morre no caminho; quem entra de pá/sabre (2) ou
+// 4-5 golpes (6-8 ticks) e morre no caminho; quem entra de pá/sabre (2) ou
 // clava (3) fecha a troca. A Guarda é a mais dura (5): sabre de alcance 2 +
 // couraça no corpo dela — o duelo dela sem couraça no LADRÃO é perdido
 // (4 -> 2 -> 0 nos dois aços dela antes do 3º golpe); com couraça (abs 2,

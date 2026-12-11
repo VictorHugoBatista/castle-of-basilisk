@@ -70,7 +70,8 @@ cai em dois golpes com o ladrão de pé. A clava esmaga (3) e derruba até a
 Guarda em dois, paga no ouvido r14: cada golpe é o convite mais alto do
 andar.
 Lore em texto de tela sem acento (o glifo É o nome; a frase é a voz da
-cabeça, LORE §9.2). A **primeira pega do tipo** abre o exame de duas páginas do id 9..14 em
+cabeça, LORE §9.2). A **primeira pega do tipo** abre o exame de duas
+páginas do id 9..14 em
 `src/lore.rs`; a legenda acima é a do menu, que aparece sozinha e por
 isso fecha a frase. Depois, o glifo da peça equipada fica na placa do HUD
 (fase 6). O estilete e as roupas de ladrão são as peças PRÓPRIAS do

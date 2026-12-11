@@ -155,7 +155,7 @@ Layout de memoria:
   `[23] MAX_DEPTH da run (1..8: o andar mais fundo alcançado; queima na
   morte como todo o resto, sobe na extração — a estante lista o saque por
   andar de origem)`,
-  `[24] HP do ladrão (0..3; 3 = cheia — rege SÓ o combate entre humanos: o
+  `[24] HP do ladrão (0..4; 4 = cheia — rege SÓ o combate entre humanos: o
   toque e o olhar dela não leem HP, morte num toque é identidade)`,
   `[25] arma na mão (0 mãos, 1 estilete — o loadout fixo da fase 2; os drops
   nomeiam os próprios ids no commit da fase 3, ITENS.md §2)`,
@@ -438,12 +438,12 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   (`NPC_HP` em `consts.rs`: Cova 4 · Guarda 5 · Devoto 3 · Beira-rio 4),
   sobe o ladrão para HP 4 e dá dano 3 à clava. O aço fraco (dano 1) perde
   a troca de qualquer jeito; a arma de briga corta as mortes por aço humano
-  de 157/400 (mãos) para 57/400 e o winrate sobe 10 → 17/400 (z 2,65); a
-  couraça soma em cima (17 → 20/400, aço 44/400) e não salva o braço fraco
-  (mãos+couraça 8/400). O sorrateiro continua sem arma nenhuma: win 10/400
-  de mãos e o estilete de costas mata de uma vez — mais raro, ainda vivo.
-  O smoke ganhou o cenário `duelGear` (a pá fecha o cova de pé, as mãos
-  morrem na troca).
+  de 157/400 (mãos) para 57/400 e o winrate de mãos cai 12 → 10/400 (o
+  sorrateiro segue possível, e o estilete de costas mata de uma vez),
+  enquanto a clava sobe 13 → 17/400 (z 2,65). A couraça soma em cima
+  (clava+couraça 14 → 20/400, aço 145 → 44/400) e não salva o braço fraco
+  (mãos+couraça 9 → 8/400). O smoke ganhou o cenário `duelGear` (a pá fecha
+  com o cova de pé, as mãos morrem na troca).
 
 ### 3.1.4. o ping do que chia (fase 7)
 
@@ -1298,9 +1298,10 @@ Batista. Última atualização: 2026-11-23.
   (`WALK_NOISE`) — o assassinato silencioso é a régua do plano (ITENS §2).
   De frente é dano 1 com ruído de arma e o aço devolve: de mãos vazias a
   troca não é jogável de propósito — com a régua do duelo pesando o
-  equipamento (§3.1, o duelo pesa o equipamento), arma pesada e couraça é
-  que a fecham. A armadura do LADRÃO (`ARM_ABS`) absorve o primeiro golpe
-  humano que chega nele (evento 29) e quebra.
+  equipamento (§3.1.3, o duelo pesa o equipamento), arma pesada e couraça é
+  que a fecham. A armadura do LADRÃO (`ARM_ABS`) amortece cada golpe
+  humano (nunca anula: o mínimo é a pele) e o evento 29 toca a cada golpe
+  amortecido.
 - **A casa habitada (fase 3, `src/groups.rs`)**: os quatro grupos (canon
   SAQUEADORES.md §2) vivem num array fixo `[NPC; NPC_MAX]` sem alloc. IA:
   os mesmos 3 estados do basilisco (patrulha/invest/caça) com alvo próprio

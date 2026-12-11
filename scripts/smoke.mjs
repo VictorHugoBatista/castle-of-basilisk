@@ -3695,13 +3695,13 @@ const armaduraCede = scenario('couraça cede: a clava amortece (evento 29, dano 
   return cedeu && stats[24] === 3;
 });
 
-// 5j. o DUELO pesa o EQUIPAMENTO: a cova (pá, dano 2) devolve o golpe no
+// 5h-bis. o DUELO pesa o EQUIPAMENTO: a cova (pá, dano 2) devolve o golpe no
 // mesmo tick — de mãos/estilete (dano 1) a troca é perdida (o ladrão
 // morre de aço humano, motivo 3, com a cova de pé); de pá (dano 2) a
 // troca fecha em 2 golpes com o ladrão de pé. A fuga segue sendo o
 // caminho de mãos vazias (o estilete de costas mata de uma vez, cenário
 // acima) — o que muda é a briga de frente.
-const duelGear = scenario('o duelo pesa o equipamento: a pá fecha o cova de pe, as maos morrem na troca', () => {
+const duelGear = scenario('o duelo pesa o equipamento: a pa fecha com o cova de pe, as maos morrem na troca', () => {
   const duelo = (seed, wpn) => {
     w.pfb_new_game(seed);
     for (let k = 0; k < 40; k++) { w.pfb_step(0); pump(); }

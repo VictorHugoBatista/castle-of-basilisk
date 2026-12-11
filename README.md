@@ -333,15 +333,16 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
   ladrão são os ouvidos: onde a casa anda, o barulho diz;
 - **o aço deles é humano**: o HP 4 vale contra ELES também — e a vida deles é
   régua por grupo (Cova 4 · Guarda 5 · Devoto 3 · Beira-rio 4). A armadura
-  absorve o golpe e quebra; o toque e o olhar dela continuam sem régua — ela
-  nunca poupa;
+  amortece cada golpe humano, nunca anula: o mínimo é a pele. O toque e o
+  olhar dela continuam sem régua — ela nunca poupa;
 - **o golpe nas costas é o duelo do sorrateiro**: um NPC com as costas
   voltadas (ele olha para o MESMO lado que você) morre com um golpe só, e
   o estilete pelas costas barulha como um passo. De frente, o que decide a
   troca é o equipamento: de mãos vazias ou estilete, o aço devolve antes do
-  quarto golpe; com pá, sabre ou clava na mão a troca fecha — e cada golpe
-  barulha (r12/r10/r14) e chama ELA. Vencer brigando é possível agora, e
-  continua sendo a decisão mais cara do andar;
+  quarto golpe; com pá, sabre ou clava na mão a troca fica possível — contra
+  a Guarda (sabre alcance 2), só com couraça no corpo. Cada golpe barulha
+  (r12/r10/r14) e chama ELA: vencer brigando é possível agora, e continua
+  sendo a decisão mais cara do andar;
 - **o disfarce da túnica** (`]`): vestindo-a, os Devotos te leem como
   irmão — até a fé ser tocada (golpe num devoto, mão na oferenda `ª`).
   Quebra PARA SEMPRE na run, e a procissão inteira sabe;
@@ -654,7 +655,7 @@ mãos vazias e caça carregado, a Guarda forma em dupla e o aço dela mata
 Beira-rio grita ao fugir; drop `!`/`]` na cor do grupo e o corpo `¶`
 saqueável uma vez; o estilete pelas COSTAS mata de uma vez (de frente, a
 troca de mãos vazias morre — a régua pesa o equipamento, o cenário novo
-`duelGear` prova: a pá fecha o cova de pé, as mãos morrem na troca); o
+`duelGear` prova: a pá fecha com o cova de pé, as mãos morrem na troca); o
 disfarce da túnica segura a procissão até a fé ser
 tocada; a primeira vista de cada grupo nomeia o ofício na voz da cabeça;
 o bot do playthrough atravessa a casa inteira rastejando (bit 32) — o
