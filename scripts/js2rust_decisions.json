@@ -19,6 +19,31 @@
       "decisao": "transferir",
       "quando": "2026-11-17",
       "porque": "decisão do mantenedor (--responder)"
+    },
+    "logica:loadEstante": {
+      "decisao": "manter",
+      "quando": "2026-12-15",
+      "porque": "decisão do mantenedor (--responder)"
+    },
+    "logica:saveEstante": {
+      "decisao": "manter",
+      "quando": "2026-12-15",
+      "porque": "decisão do mantenedor (--responder)"
+    },
+    "logica:loadCodice": {
+      "decisao": "manter",
+      "quando": "2026-12-15",
+      "porque": "decisão do mantenedor (--responder)"
+    },
+    "logica:saveCodice": {
+      "decisao": "manter",
+      "quando": "2026-12-15",
+      "porque": "decisão do mantenedor (--responder)"
+    },
+    "hudBoxes": {
+      "decisao": "manter",
+      "quando": "2026-12-15",
+      "porque": "decisão do mantenedor (--responder)"
     }
   },
   "aplicados": {
