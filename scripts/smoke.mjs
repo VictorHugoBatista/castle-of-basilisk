@@ -317,7 +317,6 @@ const hudBoxRT = scenario('hud: os quadros nascem no RT (matéria, peça lida e 
     const b = new Uint8Array(w.memory.buffer, w.pfb_hud_boxes_ptr(), 32);
     return [b[i * 4], b[i * 4 + 1] << 24 >> 24, b[i * 4 + 2], b[i * 4 + 3]];
   };
-  const ck = (v) => v;
   // o boot do JS publica o códice (loadCodice -> pfb_codex_set): os bits do
   // próprio ladrão (estilete + roupas) entram aqui
   w.pfb_codex_set(0);
@@ -325,34 +324,34 @@ const hudBoxRT = scenario('hud: os quadros nascem no RT (matéria, peça lida e 
   // a primeira run (CODEX_DEFAULT), moeda e matéria nenhuma
   w.pfb_debug_start(1, 0, 0, 1, 0, 5150);
   ensureViews();
-  if (!ck('1', w.pfb_hud_boxes() === 2)) return false;
-  if (!ck('1a', box0(0)[0] === 0x21 && box0(0)[1] === -2 && box0(0)[2] === 17)) return false; // '!'
-  if (!ck('1b', box0(1)[0] === 0x5D && box0(1)[1] === -2 && box0(1)[2] === 17)) return false; // ']'
+  if (!(w.pfb_hud_boxes() === 2)) return false;
+  if (!(box0(0)[0] === 0x21 && box0(0)[1] === -2 && box0(0)[2] === 17)) return false; // '!'
+  if (!(box0(1)[0] === 0x5D && box0(1)[1] === -2 && box0(1)[2] === 17)) return false; // ']'
   // a matéria: § com a coroa na mão, ¤ quando é o fragmento (e ela sozinha)
   w.pfb_debug_start(1, 0, 0, 1, 2, 5151);
   ensureViews();
-  if (!ck('2', w.pfb_hud_boxes() === 3)) return false;
-  if (!ck('2a', box0(0)[0] === 0xA7 && box0(0)[1] === -1 && box0(0)[2] === 5)) return false;
+  if (!(w.pfb_hud_boxes() === 3)) return false;
+  if (!(box0(0)[0] === 0xA7 && box0(0)[1] === -1 && box0(0)[2] === 5)) return false;
   w.pfb_debug_start(1, 0, 0, 1, 1, 5152);
   ensureViews();
-  if (!ck('3', w.pfb_hud_boxes() === 3 && box0(0)[0] === 0xA4 && box0(0)[1] === -1 && box0(0)[2] === 5)) return false;
+  if (!(w.pfb_hud_boxes() === 3 && box0(0)[0] === 0xA4 && box0(0)[1] === -1 && box0(0)[2] === 5)) return false;
   // a moeda por TIPO de origem: 5 moedas do térreo + 3 insígnias do andar 2
   // — dois quadros, o contador em cada um, quadro vazio nenhum
   w.pfb_debug_start(1, 0, 5 | (3 << 5), 1, 0, 5153);
   ensureViews();
-  if (!ck('4', w.pfb_hud_boxes() === 4)) return false;
-  if (!ck('4a', box0(2)[0] === 0xA2 && box0(2)[1] === 0 && box0(2)[2] === 0 && box0(2)[3] === 5)) return false;
-  if (!ck('4b', box0(3)[0] === 0xA2 && box0(3)[1] === 1 && box0(3)[3] === 3)) return false;
+  if (!(w.pfb_hud_boxes() === 4)) return false;
+  if (!(box0(2)[0] === 0xA2 && box0(2)[1] === 0 && box0(2)[2] === 0 && box0(2)[3] === 5)) return false;
+  if (!(box0(3)[0] === 0xA2 && box0(3)[1] === 1 && box0(3)[3] === 3)) return false;
   // a peça DESCONHECIDA não entra no HUD: o sabre na mão sem a leitura; lida
   // a frase, o '!' volta na cor da Guarda
   w.pfb_codex_set(0); // só o próprio do ladrão (estilete + roupas)
   w.pfb_debug_start(4, 0, 0, 1, 0, 5154);
   ensureViews();
-  if (!ck('5', w.pfb_hud_boxes() === 1 && box0(0)[0] === 0x5D)) return false;
+  if (!(w.pfb_hud_boxes() === 1 && box0(0)[0] === 0x5D)) return false;
   w.pfb_debug_lore(13); // a frase do sabre entra no códice
   w.pfb_debug_start(4, 0, 0, 1, 0, 5155);
   ensureViews();
-  if (!ck('6', w.pfb_hud_boxes() === 2 && box0(0)[0] === 0x21 && box0(0)[2] === 19)) return false;
+  if (!(w.pfb_hud_boxes() === 2 && box0(0)[0] === 0x21 && box0(0)[2] === 19)) return false;
   // a leitura do sabre não vaza para os cenários da fase 6: o códice volta
   // ao padrão (só o próprio do ladrão)
   w.pfb_debug_codex_clear();

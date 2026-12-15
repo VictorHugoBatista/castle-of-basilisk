@@ -225,6 +225,13 @@ Layout de memoria:
   repintam todo frame: cor viva nao muda byte nenhum no bitmap) e confirma
   com `pfb_diff_ack()`.
 
+- **HUD_BOXES** (32 bytes via `pfb_hud_boxes_ptr`): a lista de quadros da
+  coluna de contadores, derivada no RT (`hud_boxes` em ui.rs, leitura lazy —
+  o JS pede com `pfb_hud_boxes()`, que recalcula e devolve a contagem).
+  Por quadro: glifo, kind em i8 (-1 matéria, -2 peça lida, 0..3 moeda),
+  attr (5 a matéria, 17..21 a cor do grupo) e contador (só moeda). O glue
+  desenha; a régua de quadro muda num lugar só.
+
 RNG: xorshift32 com seed POR ANDAR (`SEEDS[FLOORS]`, FLOORS=8), definida em
 `pfb_new_game`. Subir e descer NAO regenera o mapa: o mesmo seed reproduz o
 mesmo andar.
