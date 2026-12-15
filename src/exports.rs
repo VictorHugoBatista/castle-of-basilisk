@@ -573,7 +573,10 @@ pub extern "C" fn pfb_debug_npc_hp(i: u32, hp: u32) {
     unsafe {
         let i = i as usize;
         if i < NPC_MAX && NPCS[np(i)] == 1 {
-            NPCS[np(i) + 4] = (hp as usize).min(HP_MAX as usize) as u8;
+            // o teto é a vida do GRUPO (NPC_HP), não a do ladrão
+            let g = NPCS[np(i) + 1] as usize;
+            let max = if g < NPC_HP.len() { NPC_HP[g] as usize } else { HP_MAX as usize };
+            NPCS[np(i) + 4] = (hp as usize).min(max) as u8;
             sync_stats();
         }
     }

@@ -49,7 +49,8 @@
 ## 2. armas (melee, fase 2; drops na fase 3)
 
 Golpe: 1 tile na direção olhada, bit de ataque 128 em `pfb_step`.
-Cooldown padrão 2 ticks. HP do alvo: 3.
+Cooldown padrão 2 ticks. A vida é régua por grupo: ladrão 4 · Cova 4 ·
+Guarda 5 · Devoto 3 · Beira-rio 4 (`NPC_HP` em `consts.rs`).
 
 | arma | dano | alcance | ruído do golpe | especial | origem | legenda da estante |
 |---|---|---|---|---|---|---|
@@ -58,13 +59,19 @@ Cooldown padrão 2 ticks. HP do alvo: 3.
 | Pá dos Cova | 2 | 1 | r12 | empurra o osso do acervo (`¥`/`¶`) do caminho | drop dos Cova | `pa de cova. cava e empurra o osso.` |
 | Foice dos Devotos | 1 | 1 | r8 | cooldown 1 tick (golpe rápido) | drop dos Devotos | `foice de procissao. colhe o que nao e trigo.` |
 | Sabre da Guarda Afogada | 2 | **2** | r10 | o único de alcance 2 | drop da Guarda | `sabre de guarda. alcance de quem nao chega perto.` |
-| Clava dos Beira-rio | 2 | 1 | r14 | alvo atordoado +2 ticks | drop dos Beira-rio | `clava de beira. o atordoado para dois passos.` |
+| Clava dos Beira-rio | 3 | 1 | r14 | alvo atordoado +2 ticks | drop dos Beira-rio | `clava de beira. o atordoado para dois passos.` |
 
-Trade de cada uma: a pá mata em 2 golpes e anuncia o tile para o
+Trade de cada uma: a pá mata o cova em 2 golpes e anuncia o tile para o
 andar; o estilete é quase silencioso e exige colar nas costas — no
-escuro, onde um olhar mata, isso é jogada de pânico. Lore em texto de
-tela sem acento (o glifo É o nome; a frase é a voz da cabeça, LORE §9.2).
-A **primeira pega do tipo** abre o exame de duas páginas do id 9..14 em
+escuro, onde um olhar mata, isso é jogada de pânico. A troca de frente
+agora pesa o que está na mão: de dano 1 (mãos, estilete), quatro golpes
+contra o cova não chegam antes do segundo aço dele; de dano 2, o cova
+cai em dois golpes com o ladrão de pé. A clava esmaga (3) e derruba até a
+Guarda em dois, paga no ouvido r14: cada golpe é o convite mais alto do
+andar.
+Lore em texto de tela sem acento (o glifo É o nome; a frase é a voz da
+cabeça, LORE §9.2). A **primeira pega do tipo** abre o exame de duas
+páginas do id 9..14 em
 `src/lore.rs`; a legenda acima é a do menu, que aparece sozinha e por
 isso fecha a frase. Depois, o glifo da peça equipada fica na placa do HUD
 (fase 6). O estilete e as roupas de ladrão são as peças PRÓPRIAS do

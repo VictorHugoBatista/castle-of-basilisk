@@ -136,7 +136,7 @@ const w = instance.exports;
 w.pfb_init();
 
 // STATS: 48 bytes — [18] medo (0..100), [19] nível (0..4), [22] sacola
-// (0..16), [23] MAX_DEPTH da run, [24] HP (3 = cheia), [25] arma, [26]
+// (0..16), [23] MAX_DEPTH da run, [24] HP (4 = cheia), [25] arma, [26]
 // armadura, [27] cooldown do golpe restante, [28] corpos da casa em pé,
 // [29] o disfarce da túnica (1 intacto), [30..45] a ORIGEM de cada relíquia
 // da sacola (cada tipo de moeda tem contador próprio no HUD, por tema de
@@ -2031,7 +2031,7 @@ function drawHUD() {
     ctx.fillRect(fx + jx, mfy + jy, Math.max(2, Math.round(fw * fear / 100)), 5);
   }
 
-  // ---- VIDA: a régua do ladrão (stats[24], 3 = cheia) — sangue na placa:
+  // ---- VIDA: a régua do ladrão (stats[24], 4 = cheia) — sangue na placa:
   // cheia é vermelho calmo; a 1 ela pulsa (o corpo sabe que é a última).
   // Ela NÃO lê esta régua: o toque e o olhar dela não negociam com ela
   const vfy = mfy + 12;
@@ -2043,7 +2043,7 @@ function drawHUD() {
     let vcol = '#bf1600'; // o mesmo vermelho do corpo dela: sangue é sangue
     if (hpv === 1) vcol = shade('#bf1600', 0.6 + 0.4 * Math.sin(now * 0.035));
     ctx.fillStyle = vcol;
-    ctx.fillRect(fx, vfy, Math.max(2, Math.round(fw * hpv / 3)), 5);
+    ctx.fillRect(fx, vfy, Math.max(2, Math.round(fw * hpv / 4)), 5);
   }
 
   // ---- a COLUNA DE CONTADORES (à direita, como sempre foi): cada moeda

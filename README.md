@@ -287,9 +287,9 @@ Entrar e sair vivo vale alguma coisa, mesmo sem a coroa — a fuga parcial
 - **`J` ou `Z` golpeia**: 1 tile na direção olhada, cooldown 2 ticks; a arma na
   mão é o **estilete de ladrão** (dano 1, ruído r6 — o estilete de ladrão é
   quase silencioso). **Todo golpe é ruído: errar acorda igual** — o eco nasce
-  no braço, não no alvo. E todo ruído alto é convite para ELA: lutar é a pior
-  decisão possível, e continua sendo.
-- **A vida (HP 3)** rege SÓ o combate entre humanos: o toque e o olhar DELA não
+  no braço, não no alvo. E todo ruído alto é convite para ELA: lutar sem
+  arma pesada na mão é a pior decisão possível.
+- **A vida (HP 4)** rege SÓ o combate entre humanos: o toque e o olhar DELA não
   leem HP — com a vida cheia, ela mata igual. Ela nunca poupa.
 - **A morte não reinicia mais**: ENTER na tela de morte volta ao **TÍTULO**. O
   loadout e a sacola queimam com os ossos; o que foi extraído em runs anteriores
@@ -331,13 +331,18 @@ O castelo não está vazio — e ninguém ali te perdoa o que és: um ladrão.
 - **o barulho da casa**: a passada de couraça da Guarda e o grito de fuga do
   Beira-rio; o sino dos Devotos só toca quando a fé é tocada — os olhos do
   ladrão são os ouvidos: onde a casa anda, o barulho diz;
-- **o aço deles é humano**: o HP 3 vale contra ELES também, e a armadura
-  absorve o primeiro golpe e quebra. O toque e o olhar dela continuam sem
-  régua — ela nunca poupa;
-- **o golpe nas costas é o único duelo honesto**: um NPC com as costas
+- **o aço deles é humano**: o HP 4 vale contra ELES também — e a vida deles é
+  régua por grupo (Cova 4 · Guarda 5 · Devoto 3 · Beira-rio 4). A armadura
+  amortece cada golpe humano, nunca anula: o mínimo é a pele. O toque e o
+  olhar dela continuam sem régua — ela nunca poupa;
+- **o golpe nas costas é o duelo do sorrateiro**: um NPC com as costas
   voltadas (ele olha para o MESMO lado que você) morre com um golpe só, e
-  o estilete pelas costas barulha como um passo. De frente é 3 HP contra
-  aço que devolve — a briga é a pior decisão, e continua sendo;
+  o estilete pelas costas barulha como um passo. De frente, o que decide a
+  troca é o equipamento: de mãos vazias ou estilete, o aço devolve antes do
+  quarto golpe; com pá, sabre ou clava na mão a troca fica possível — contra
+  a Guarda (sabre alcance 2), só com couraça no corpo. Cada golpe barulha
+  (r12/r10/r14) e chama ELA: vencer brigando é possível agora, e continua
+  sendo a decisão mais cara do andar;
 - **o disfarce da túnica** (`]`): vestindo-a, os Devotos te leem como
   irmão — até a fé ser tocada (golpe num devoto, mão na oferenda `ª`).
   Quebra PARA SEMPRE na run, e a procissão inteira sabe;
@@ -460,6 +465,7 @@ scripts/debug6.mjs         bancada do bot playthrough
 scripts/fear_bench.mjs     bancada do medo: 5 cenários (normal · extrator · caçado · briga · exame)
 scripts/winrate_bench.mjs  bancada da vitória por loadout (MODO DEBUG + seeds pareadas)
 scripts/difficulty_bench.mjs  bancada da rampa por fase (ida, volta com a coroa, sacolas 0/4)
+scripts/duel_bench.mjs     bancada do duelo 1v1 (grupo x arma x armadura)
 bin/back-to-master.sh      volta para master e faz pull — rode sempre após mergear um PR no GitHub
 ```
 
@@ -597,6 +603,16 @@ castelo, `bag=4` nas outras). É relatório, não gate:
 node scripts/difficulty_bench.mjs 160
 ```
 
+A **bancada do duelo** mede a troca de frente: planta um NPC encostado num
+par de terra clara, limpa a casa e deixa a besta longe. O ladrão sempre
+golpeia e persegue pela rota do BFS; a célula é vitórias/N por arma x
+armadura (`~k` = a fuga escapou). Aceita `wasm=path` para o antes x depois:
+
+```
+node scripts/duel_bench.mjs 40
+node scripts/duel_bench.mjs 40 wasm=/caminho/do/wasm-antigo
+```
+
 O **CI roda o gate inteiro automaticamente** (`.github/workflows/ci.yml`):
 `build.sh` + smoke, a cada push na `master` e em todo PR — sobre o wasm que
 o próprio runner compila.
@@ -639,8 +655,8 @@ mão ao pegar, o peito CALADO sem material nenhum e a coroa sozinha liga o
 mesmo pulso** e **O PING DA FASE 7 — o fragmento entrega o tile exato (a
 sombra não o cala), dura, expira e o coração galopa; a coroa pinga no
 dobro, re-acende a caçada e a sombra a cala**
-e **O GOLPE DA FASE 2 — 3 acertos matam o boneco do dev tool
-(cooldown 2 provado com 5 tentativas), errar é evento próprio, o r6 do
+e **O GOLPE DA FASE 2 — 4 acertos matam o boneco do dev tool
+(cooldown 2 provado com 7 tentativas), errar é evento próprio, o r6 do
 estilete acorda ela atrás do pilar e o TOQUE DELA com a vida CHEIA mata
 igual (identidade)**, **a MORTE VOLTANDO AO TÍTULO (ENTER na morte — a
 sacola queima, a run renasce com vida cheia)**,
@@ -648,8 +664,10 @@ sacola queima, a run renasce com vida cheia)**,
 mãos vazias e caça carregado, a Guarda forma em dupla e o aço dela mata
 (motivo 3), a procissão dos Devotos caminha e não saqueia, o
 Beira-rio grita ao fugir; drop `!`/`]` na cor do grupo e o corpo `¶`
-saqueável uma vez; o estilete pelas COSTAS mata de uma vez (e de frente
-custa os 3 HP); o disfarce da túnica segura a procissão até a fé ser
+saqueável uma vez; o estilete pelas COSTAS mata de uma vez (de frente, a
+troca de mãos vazias morre — a régua pesa o equipamento, o cenário novo
+`duelGear` prova: a pá fecha com o cova de pé, as mãos morrem na troca); o
+disfarce da túnica segura a procissão até a fé ser
 tocada; a primeira vista de cada grupo nomeia o ofício na voz da cabeça;
 o bot do playthrough atravessa a casa inteira rastejando (bit 32) — o
 passo cru era r5 e re-acordava ela a cada andar**

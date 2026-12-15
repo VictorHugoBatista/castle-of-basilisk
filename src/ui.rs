@@ -1150,7 +1150,7 @@ pub(crate) fn sync_stats() {
         STATS[22] = BAG;       // a sacola: relíquias comuns carregadas (0..BAG_TOTAL)
         STATS[23] = MAX_DEPTH; // o andar mais fundo alcançado na run (1..8)
         // ---- fase 2: vida e golpe (janela aditiva [24..27], prd-extracao-saqueadores-vida.md) ----
-        STATS[24] = HP.clamp(0, HP_MAX) as u8; // a vida do ladrão (3 = cheia)
+        STATS[24] = HP.clamp(0, HP_MAX) as u8; // a vida do ladrão (4 = cheia)
         STATS[25] = WPN;                       // arma na mão (0 mãos, 1 estilete — ITENS.md §2)
         STATS[26] = ARM;                       // armadura vestida (0 roupas de ladrão — ITENS.md §3)
         STATS[27] = ATK_CD.max(0) as u8;       // cooldown do golpe restante (ticks)
