@@ -183,7 +183,7 @@ function hudBoxes() {
     list.push({
       g: hudBoxView[b],
       kind: hudBoxView[b + 1] << 24 >> 24,
-      a: hudBoxView[b + 2] || null,
+      a: hudBoxView[b + 2] !== 0 ? hudBoxView[b + 2] : null,
       n: hudBoxView[b + 3] || undefined,
     });
   }
