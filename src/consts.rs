@@ -193,7 +193,7 @@ pub const EV_ASSENT: u32 = 31; // o assentamento (o devoto ajoelhado morre em
 pub const EV_EXAM: u32 = 32;   // o EXAME abre: a lore pálida começa a falar
 pub const EV_PAGE: u32 = 33;   // a página virou: o exame avança um passo
 // 34 ficou livre: a pá da Cova saiu do passo (virou tambor contínuo)
-pub const EV_PLATE: u32 = 35;  // passada de couraça (a Guarda anda em dupla)
+pub const EV_PLATE: u32 = 35;  // passada de couraça (a Guarda)
 pub const EV_BELL: u32 = 36;   // o sino da FÉ tocada (a procissão responde; um toque)
 pub const EV_SHRIEK: u32 = 37; // o grito de fuga (os Beira-rio correm r15)
 pub const EV_PING: u32 = 38;   // fase 7: o ping do que chia — o material entrega

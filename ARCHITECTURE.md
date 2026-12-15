@@ -197,8 +197,8 @@ Layout de memoria:
   `27` EV_HIT (o golpe ACERTA um alvo humano — saqueador ou boneco do dev
   tool) · `28` EV_MISS (o golpe erra: só
   o eco — o ruído por arma é igual nos dois, porque nasce no braço, não
-  no alvo). `29` EV_ARM (a armadura do ladrão cedeu: absorveu e quebrou —
-  o primeiro golpe humano que chega nele a desperta) · `30` EV_NPDIE
+  no alvo). `29` EV_ARM (a armadura do ladrão cede: amortece cada golpe
+  humano e nunca quebra — toca a cada golpe absorvido) · `30` EV_NPDIE
   (morte de NPC por qualquer causa; na fase 4 o ruído do dono É LIDO por
   ela — e o assentamento do devoto, morto POR ELA, tem id próprio e
   silêncio) · `31` EV_ASSENT (o assentamento: o devoto ajoelhado morre sem
@@ -208,7 +208,7 @@ Layout de memoria:
   (a página virou: papel seco/pedra raspando, case 33; a virada é
   automática a cada 24 ticks para o mundo não parar). `34` livre (a pá
   da Cova saiu do passo: tocava todo tile e virava tambor contínuo) ·
-  `35` EV_PLATE (a passada de couraça: a Guarda anda em dupla) ·
+  `35` EV_PLATE (a passada de couraça: a Guarda) ·
   `36` EV_BELL (o sino da FÉ tocada: mão na oferenda ou golpe num devoto,
   um toque só — a procissão inteira responde) · `37` EV_SHRIEK (o grito de
   fuga: o Beira-rio ferido corre r15). Os sons da casa são os olhos do
@@ -1233,7 +1233,7 @@ estados impossiveis.
 Castle of Basilisk, no diretório `castle-of-basilisc` (typo histórico mantido
 de propósito; o repo GitHub usa a grafia correta). Repo:
 <https://github.com/VictorHugoBatista/castle-of-basilisk>. Owner: Victor Hugo
-Batista. Última atualização: 2026-11-23.
+Batista. Última atualização: 2026-12-15.
 
 ## 11. glossário
 

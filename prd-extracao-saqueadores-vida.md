@@ -121,9 +121,9 @@ a fuga parcial vira desfecho.
 
 - 4 grupos em array fixo `[NPC; N_MAX]` (1 a 5 corpos por andar, e há piso
   sem ninguém): Cova `c`
-  (andares 2–3, neutra), Guarda Afogada `g` (4–5, hostil, patrulha em
-  dupla), Devotos `d` (6–8, procissão), Beira-rio `r` (1–8, hostilidade
-  dinâmica pela sacola).
+  (andares 2–3, neutra), Guarda Afogada `g` (4–5, hostil: dupla no canal
+  fundo e um guarda no primeiro), Devotos `d` (6–8, procissão), Beira-rio
+  `r` (1–8, hostilidade dinâmica pela sacola).
 - IA: os 3 estados existentes (patrulha/invest/caça) com alvo novo
   (jogador, basilisco, outro grupo, drop).
 - O golpe nas costas do estilete (ITENS §2, régua de números): o NPC carrega
@@ -392,7 +392,7 @@ o faça (canon: SAQUEADORES.md §3).
 
 ---
 
-## fase 9 — os objetos da queda (implementada nesta branch)
+## fase 9 — os objetos da queda (implementada)
 
 O caminho 1 da análise da história no jogo: **cinco objetos `?`**, **1-2 por
 run**, em andares sorteados (1..5), cada um abrindo uma entrada do códice
