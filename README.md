@@ -465,6 +465,7 @@ scripts/debug6.mjs         bancada do bot playthrough
 scripts/fear_bench.mjs     bancada do medo: 5 cenários (normal · extrator · caçado · briga · exame)
 scripts/winrate_bench.mjs  bancada da vitória por loadout (MODO DEBUG + seeds pareadas)
 scripts/difficulty_bench.mjs  bancada da rampa por fase (ida, volta com a coroa, sacolas 0/4)
+scripts/duel_bench.mjs     bancada do duelo 1v1 (grupo x arma x armadura)
 bin/back-to-master.sh      volta para master e faz pull — rode sempre após mergear um PR no GitHub
 ```
 
@@ -600,6 +601,16 @@ castelo, `bag=4` nas outras). É relatório, não gate:
 
 ```
 node scripts/difficulty_bench.mjs 160
+```
+
+A **bancada do duelo** mede a troca de frente: planta um NPC encostado num
+par de terra clara, limpa a casa e deixa a besta longe. O ladrão sempre
+golpeia e persegue pela rota do BFS; a célula é vitórias/N por arma x
+armadura (`~k` = a fuga escapou). Aceita `wasm=path` para o antes x depois:
+
+```
+node scripts/duel_bench.mjs 40
+node scripts/duel_bench.mjs 40 wasm=/caminho/do/wasm-antigo
 ```
 
 O **CI roda o gate inteiro automaticamente** (`.github/workflows/ci.yml`):

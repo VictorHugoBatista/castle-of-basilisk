@@ -1,12 +1,11 @@
 // Bancada do DUELO 1v1: a troca de frente contra cada grupo, por arma e
 // armadura. A winrate_bench mede a run inteira (o corredor que evita o
 // cone); esta mede o que o balanceamento do duelo promete: com que
-// equipamento o ladrão vence um corpo-a-corpo, em quantos ticks e com
-// quanta vida. O bot do duelo NÃO foge: a cada tick golpeia o NPC
-// encostado (ou ao alcance 2 do sabre) e, se ele recuar, anda um passo na
-// direção dele — é a troca mais hostil possível, e é de propósito: a
-// bancada responde "dá para brigar de frente com isto?" e não "dá para
-// escapar?".
+// equipamento o ladrão vence um corpo-a-corpo. O bot do duelo NÃO foge: a
+// cada tick golpeia o NPC encostado (ou ao alcance 2 do sabre) e, se ele
+// recuar, persegue pela rota do BFS — é a troca mais hostil possível, e
+// é de propósito: a bancada responde "dá para brigar de frente com
+// isto?" e não "dá para escapar?".
 //
 // Uso: node scripts/duel_bench.mjs [n] [wasm=path] [seed0=1001]
 //   n = seeds por célula (default 40); cada célula roda as MESMAS seeds de
@@ -19,7 +18,8 @@
 //
 // Saída por grupo: uma linha por arma e as colunas de armadura com as
 // vitórias. `~k` na célula = k travados (ninguém caiu no teto de 80 ticks:
-// a fuga do Beira-rio escapou); mortes são o resto (N - vitórias - travados).
+// a fuga do Beira-rio escapou); as mortes são o resto do denominador
+// (N - vitórias - travados - palcos que não montaram, contados no rodapé).
 // Morte contada é só aço humano (motivo 3); a besta fica longe do palco.
 
 import { readFileSync } from 'node:fs';
@@ -128,7 +128,6 @@ function chaseStep(px, py, nx, ny) {
     if (ux < 1 || uy < 1 || ux >= W - 1 || uy >= H - 1) continue;
     const d = dist[uy * W + ux];
     if (d < 0 || d >= bd) continue;
-    if (ux === nx && uy === ny) { bd = d; best = { ux, uy }; continue; } // o golpe cobre
     if (!freeTile(ux, uy)) continue;
     bd = d; best = { ux, uy };
   }
@@ -172,7 +171,7 @@ function duel(seed, g, wpn, arm) {
       if (step) w.pfb_step(dirBit(step.ux - px, step.uy - py));
       else w.pfb_step(0); // sem rota: o tick corre
     }
-    if (w.pfb_pop_event() === 0) { /* drena a fila; não é sinal de nada aqui */ }
+    while (w.pfb_pop_event() !== 0) { /* drena a fila: não é sinal aqui */ }
   }
   if (!npcAt(i)) return { win: stats[0] === 1, state: stats[0], motivo: stats[1], ticks: t, hp: stats[24] };
   if (stats[0] === 2 && stats[1] === 3) return { win: false, death: true, ticks: t, hp: 0 };
@@ -180,26 +179,25 @@ function duel(seed, g, wpn, arm) {
 }
 
 const SEED = (k) => (AXES.seed0 | 1) + k * 7918;
-const f = (x) => String(x).padStart(3, ' ');
 
 console.log(`# duel_bench · ${N} seeds por célula · wasm ${String(wasmPath).split('/').slice(-1)[0]}`);
 console.log('# vitórias da troca de frente, por grupo x arma x armadura');
 for (const g of [0, 1, 2, 3]) {
   console.log(`\n## ${GROUPS[g]}`);
-  console.log(`armadura:  ${ARM.map((a) => f(a)).join('  ')}`);
+  console.log(`armadura:`.padEnd(13) + ARM.map((a) => a.padEnd(8)).join(''));
   for (let wpn = 0; wpn < 6; wpn++) {
     const cells = [];
     for (let arm = 0; arm < 4; arm++) {
-      let win = 0, dev = 0, stall = 0, hp = [], ticks = [];
+      let win = 0, stall = 0;
       for (let k = 0; k < N; k++) {
         const r = duel(SEED(k), g, wpn, arm);
-        if (!r) { dev++; continue; }
-        if (r.win) { win++; hp.push(r.hp); ticks.push(r.ticks); }
+        if (!r) continue;
+        if (r.win) win++;
         else if (r.stall) stall++;
       }
       cells.push(`${String(win).padStart(3)}${stall ? `~${String(stall).padStart(2)}` : '   '}`);
     }
-    console.log(`  ${WPN[wpn].padEnd(10)} ${cells.join('  ')}`);
+    console.log(`  ${WPN[wpn].padEnd(11)}${cells.join('  ')}`);
   }
 }
 console.log('\n# leitura: a célula é "vitórias/N"; ~k = k travados (o NPC recuou e a caça não fechou).');
