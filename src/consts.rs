@@ -193,7 +193,7 @@ pub const EV_ASSENT: u32 = 31; // o assentamento (o devoto ajoelhado morre em
 pub const EV_EXAM: u32 = 32;   // o EXAME abre: a lore pálida começa a falar
 pub const EV_PAGE: u32 = 33;   // a página virou: o exame avança um passo
 // 34 ficou livre: a pá da Cova saiu do passo (virou tambor contínuo)
-pub const EV_PLATE: u32 = 35;  // passada de couraça (a Guarda anda em dupla)
+pub const EV_PLATE: u32 = 35;  // passada de couraça (a Guarda)
 pub const EV_BELL: u32 = 36;   // o sino da FÉ tocada (a procissão responde; um toque)
 pub const EV_SHRIEK: u32 = 37; // o grito de fuga (os Beira-rio correm r15)
 pub const EV_PING: u32 = 38;   // fase 7: o ping do que chia — o material entrega
@@ -340,7 +340,7 @@ pub(crate) const G_BEIRA: u8 = 3;   // 'r' · andares 1-8 · dinâmica pela saco
 // (winrate_bench, pareado): antes do ajuste arma nenhuma saía do empate com
 // as mãos (McNemar z máx 1,63).
 pub(crate) const NPC_HP: [i32; 4] = [4, 5, 3, 4]; // [cova, guarda, devoto, beira-rio]
-pub(crate) const NPC_MAX: usize = 16; // 2-4 por andar sobra folga para o dev tool
+pub(crate) const NPC_MAX: usize = 16; // ate 5 por andar (Cova 4-5) sobra folga para o dev tool
 // a identidade do NPC em byte: [on, grupo, x, y, hp, estado, direção, cooldown,
 // tipo de alvo, índice do alvo, alvo x, alvo y, arma, armadura, parceiro de
 // dupla, fase de cadência, fuga, atordoamento, pos anterior x/y, oferenda

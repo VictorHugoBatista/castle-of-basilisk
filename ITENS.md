@@ -1,15 +1,16 @@
 # ITENS.md — o catálogo do saque
 
 > Catálogo único de todo item do jogo grande: arma, armadura, relíquia
-> comum, relíquia rara, o Ferro carregável e drop. Os números são **alvos
-> de balanceamento** (a régua do [`prd-extracao-saqueadores-vida.md`](prd-extracao-saqueadores-vida.md) confirma com
-> bench na fase 8); o comportamento de cada grupo que dropa é canon em
+> comum, relíquia rara, o Ferro carregável e drop. Os números são a régua
+> medida com bench (o [`prd-extracao-saqueadores-vida.md`](prd-extracao-saqueadores-vida.md)
+> guarda o histórico do balanceamento); o comportamento de cada grupo que
+> dropa é canon em
 > [`worldbuilding/SAQUEADORES.md`](worldbuilding/SAQUEADORES.md); todo
 > texto de tela segue o tabu de `LORE.md` §9.3.
 >
-> Status: implementado até a fase 6 (o catálogo continua alvo de
-> balanceamento da fase 8). Glifo de drop, attr e evento id definitivos
-> entram no commit que os cria (AGENTS §3/§5).
+> Status: implementado até a fase 9 (o catálogo acompanha o wasm atual).
+> Glifo de drop, attr e evento id definitivos entram no commit que os cria
+> (AGENTS §3/§5).
 
 ---
 
@@ -159,7 +160,7 @@ Corpo morto por ELA: drop comum apenas (`!`/`]` na cor do grupo) —
 relíquia rara em corpo de NPC mataria a decisão de lutar, que já é a
 pior decisão possível.
 
-## 8. eventos reservados (ring buffer, ids 25+; hoje vão até 37)
+## 8. eventos reservados (ring buffer, ids 25+; hoje vão até 38)
 
 | id | evento | fase |
 |---|---|---|
@@ -167,15 +168,16 @@ pior decisão possível.
 | 26 | sacola cheia (o pegar falha — o item fica) | 1 |
 | 27 | golpe acerta | 2 |
 | 28 | golpe erra | 2 |
-| 29 | armadura cede (absorveu e quebrou) | 3 |
+| 29 | a armadura amortece o golpe (cede a cada golpe absorvido; nunca quebra) | 3 |
 | 30 | morte de NPC (qualquer causa; o assentamento do devoto tem id próprio) | 3 |
 | 31 | o assentamento (o devoto morre em silêncio — o oposto do stinger) | 4 ✓ |
 | 32 | exame abre (a lore pálida começa) | 6 ✓ |
 | 33 | página virada | 6 ✓ |
-| 34 | a pá na terra (os Cova cavam onde andam) | 3 |
-| 35 | passada de couraça (a Guarda anda em dupla) | 3 |
-| 36 | o sino da procissão (os Devotos caminham) | 3 |
+| 34 | livre (a pá dos Cova saiu do passo) | 3 |
+| 35 | passada de couraça (a Guarda) | 3 |
+| 36 | o sino da fé tocada (a procissão inteira responde) | 3 |
 | 37 | o grito de fuga (os Beira-rio correm r15) | 3 |
+| 38 | o ping do que chia (o fragmento/coroa entrega a posição exata) | 7 |
 
 Payload simples: o id é `u32`; dados extras (qual arma, qual página)
 passam por STATS — a janela aditiva é o contrato, não o buffer de

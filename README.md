@@ -552,7 +552,7 @@ com o fragmento OU a coroa carregados; o lub-dub, volume e pan são do JS) ·
 `25` o jingle pequeno do `¢` entrando na sacola ·
 `26` sacola cheia (o pegar falha: baque surdo de slot negado) ·
 `27` o golpe ACERTA (o metal rasga) · `28` o golpe erra (só o ar: o eco que ELA ouve) ·
-`29` a armadura cede (absorveu e quebrou) · `30` o baque do NPC morto ·
+`29` a armadura cede (amortece o golpe — nunca quebra) · `30` o baque do NPC morto ·
 `31` o assentamento (o devoto ajoelhado morre em silêncio: fôlego longo +
 tom baixo que resolve, o oposto do stinger) · `32` o exame da rara abre
 (vidro fino + respiração de papel) · `33` a página virou (papel seco/pedra

@@ -83,7 +83,7 @@ pub(crate) fn npc_clear() {
     }
 }
 
-// slot livre; None = tabela cheia (não deve ocorrer: 2-4 por andar em 16)
+// slot livre; None = tabela cheia (não deve ocorrer: até 5 por andar em 16)
 fn npc_free() -> Option<usize> {
     unsafe { (0..NPC_MAX).find(|i| NPCS[np(*i)] == 0) }
 }
