@@ -1,15 +1,16 @@
 # ITENS.md — o catálogo do saque
 
 > Catálogo único de todo item do jogo grande: arma, armadura, relíquia
-> comum, relíquia rara, o Ferro carregável e drop. Os números são **alvos
-> de balanceamento** (a régua do [`prd-extracao-saqueadores-vida.md`](prd-extracao-saqueadores-vida.md) confirma com
-> bench na fase 8); o comportamento de cada grupo que dropa é canon em
+> comum, relíquia rara, o Ferro carregável e drop. Os números são a régua
+> medida com bench (o [`prd-extracao-saqueadores-vida.md`](prd-extracao-saqueadores-vida.md)
+> guarda o histórico do balanceamento); o comportamento de cada grupo que
+> dropa é canon em
 > [`worldbuilding/SAQUEADORES.md`](worldbuilding/SAQUEADORES.md); todo
 > texto de tela segue o tabu de `LORE.md` §9.3.
 >
-> Status: implementado até a fase 6 (o catálogo continua alvo de
-> balanceamento da fase 8). Glifo de drop, attr e evento id definitivos
-> entram no commit que os cria (AGENTS §3/§5).
+> Status: implementado até a fase 9 (o catálogo acompanha o wasm atual).
+> Glifo de drop, attr e evento id definitivos entram no commit que os cria
+> (AGENTS §3/§5).
 
 ---
 

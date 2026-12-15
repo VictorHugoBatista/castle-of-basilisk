@@ -1049,17 +1049,19 @@ Os pilares (constantes tunáveis no topo de `src/consts.rs`, prefixo
   apenas: o contador `travados` os segrega — o jogador humano não os vê).
 
 - **A bancada da fase 8** (os cenários novos, 40 jogos cada no binário
-  final): `normal` 0/40, 28 mortes {13 olhar, 7 toque, 8 aço}, 12 travados,
-  nv2+ 13/40, pico mediano 29; `extrator` 22/40 extrações, 12 mortes
-  {5 olhar, 7 aço}; `cacado` 23/40 extrações, 11 mortes {4, 7} — a régua
-  "lutar no caminho custa mais" NÃO se confirma neste número (o bot que
-  luta escapa mais: 23 vs 22, e morre menos: 11 vs 12), fica para o ajuste
-  fino do dono; `briga` (Guarda x Cova no salão mais aberto, o ladrão a
-  7–9 de rota) ela escolhe o brigão em 26/40, chega (cheb ≤ 4) em 21/40,
-  chegada mediana 16 ticks, 58 mortes de NPC e pico de medo mediano 98 — a
-  régua do susto (≥ 1 nível) e da janela de 10–40 ticks se confirma;
-  `exame` (a rara a 6–10 de rota dela) abre 40/40, lê todas as páginas em
-  32/40 e 8 mortes de leitor — ler parado na casa em movimento custa.
+  atual — depois da rampa progressiva e do duelo com gear): `normal` 0/40,
+  32 mortes {19 olhar, 6 toque, 7 aço}, 8 travados, nv2+ 15/40, pico
+  mediano 35; `extrator` 17/40 extrações, 14 mortes {6 olhar, 8 aço},
+  9 travados; `cacado` 17/40 extrações, 16 mortes {7 olhar, 1 toque,
+  8 aço}, 7 travados — a régua "lutar no caminho custa mais" segue sem
+  confirmação limpa (a extração empata em 17/40 e ele morre 2 a mais; o
+  bot de estilete/roupas não usa gear), fica para o ajuste fino do dono;
+  `briga` (Guarda x Cova no salão mais aberto, o ladrão a 7–9 de rota) ela
+  escolhe o brigão em 22/40, chega (cheb ≤ 4) em 18/40, chegada mediana
+  16 ticks, 55 mortes de NPC e pico de medo mediano 94 — a régua do susto
+  (≥ 1 nível) e da janela de 10–40 ticks se confirma; `exame` (a rara a
+  6–10 de rota dela) abre 40/40, lê todas as páginas em 28/40 e 12 mortes
+  de leitor — ler parado na casa em movimento custa.
   O ruído de passo da fase 8 (sombra r3 · porta r12 · passo claro r5) e o
   nascimento canônico do NPC têm cenário próprio no smoke (`passoNaSombra`,
   `nascimentoCanon`).
@@ -1282,9 +1284,11 @@ Batista. Última atualização: 2026-11-23.
   decisão de fala dela (basilisk.rs; a voz é toda do JS) e `DIFF`
   (`pfb_diff_ptr`) é o bitmap de render diff que o Rust produz e o JS pinta
   (sticky até `pfb_diff_ack`).
-- **O golpe e o HP (fase 2, `src/combat.rs`)**: o HP (3) e a armadura regem
-  SÓ o combate ENTRE HUMANOS — o toque e o olhar dela não leem HP nem
-  absorção (morte num toque é identidade, smoke prova com HP cheio). O
+- **O golpe e o HP (fase 2, `src/combat.rs`)**: o HP do ladrão (4), a vida
+  por grupo dos NPCs (`NPC_HP`: Cova 4 · Guarda 5 · Devoto 3 · Beira-rio 4)
+  e a armadura regem SÓ o combate ENTRE HUMANOS — o toque e o olhar dela
+  não leem HP nem absorção (morte num toque é identidade, smoke prova com
+  HP cheio). O
   golpe (bit 128) consome o tick quando dispara e é RUÍDO por arma
   (`WPN_NOISE`): errar acorda igual, porque o eco nasce no braço — lutar
   continua sendo a pior decisão possível. A direção OLHADA (`PD`) vira

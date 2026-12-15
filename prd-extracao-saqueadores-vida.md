@@ -6,9 +6,11 @@
 > [`worldbuilding/SAQUEADORES.md`](worldbuilding/SAQUEADORES.md)
 > (status: canon) — nada entra em tela contra o tabu de `LORE.md` §9.
 >
-> Status: plano aprovado em discussão. Os números abaixo são **alvos de
-> balanceamento** até a fase 8 revisá-los com bench — e os cenários de
-> smoke de cada fase são o gate, não a garantia.
+> Status: fases 1–9 implementadas; os caminhos 2 e 3 da história no jogo
+> seguem como futuro. Os números abaixo são a régua medida no wasm atual,
+> com os ajustes de balanço posteriores à fase 8 (rampa progressiva e
+> duelo com gear) — e os cenários de smoke de cada fase são o gate, não a
+> garantia.
 
 ---
 
@@ -31,19 +33,22 @@
    extraído em runs anteriores persiste (`localStorage` no JS: o Rust
    entrega o resultado da extração, o JS decide guardar).
 
-## régua de números (alvos)
+## régua de números
 
-- **HP = 3** (jogador e NPCs) — "poucos golpes matam". Cooldown de golpe:
-  2 ticks (foice dos Devotos: 1).
+- **Vida**: ladrão 4; NPCs por grupo — Cova 4, Guarda 5, Devoto 3,
+  Beira-rio 4 (`NPC_HP`) — "poucos golpes matam". Cooldown de golpe: 2
+  ticks (foice dos Devotos: 1).
 - **Ruído**: passo claro r5 · sombra r3 · porta r12 · corrida r15 (os
   valores existentes não mudam). Golpes: r6–r14 conforme arma.
-- **Armas**: dano 1 (comum) / 2 (boa); alcance 1, sabre 2. Estilete:
+- **Armas**: dano 1 (mãos, estilete, foice) / 2 (pá, sabre) / 3 (clava);
+  alcance 1, sabre 2. Estilete:
   golpe nas costas mata de uma vez, com ruído de passo (o "dormindo" da
   régua espera um estado de descanso que nenhum grupo tem — só as costas
   existem hoje).
-- **Armaduras**: absorção 0/1/2 — a couraça (2) paga passos +1 de raio;
-  a túnica é armadura SOCIAL (os Devotos te lerem como irmão; ela mata
-  com ela vestida igual).
+- **Armaduras**: absorção 0/1/2; a armadura amortece cada golpe humano até
+  o mínimo 1 (nunca anula — evento 29 a cada golpe). A couraça (2) paga
+  passos +1 de raio; a túnica é armadura SOCIAL (os Devotos te lerem como
+  irmão; ela mata com ela vestida igual).
 - **Sacola**: cada **tipo de relíquia comum tem contador próprio** (o pegar
   de um tipo nunca trava o outro — mudança do dono na fase 5: o poço único
   de 4 travava o pegar depois da primeira); o teto físico é **16** — o
@@ -57,8 +62,10 @@
 - **NPCs**: patrulha 1 tile a cada 2 ticks, caça 1/tick, **nunca correm**
   (fugir deles é correr — r15 — e correr é convite para ELA).
 - **Validação final (fase 8)**: todo combate aberto custa, em média,
-  ≥ 1 susto de medo e ela chega em 10–40 ticks; o bot "extrator caçado"
-  morre ou escapa mais caro quando luta no caminho.
+  ≥ 1 susto de medo e ela chega em 10–40 ticks (confirmado no cenário
+  `briga`); o bot "extrator caçado" ainda não escapa mais caro quando luta
+  no caminho — a extração empata com o extrator e ele morre mais (ver
+  fase 8).
 
 ---
 
@@ -93,7 +100,7 @@ a fuga parcial vira desfecho.
 
 **Objetivo**: humanos podem se ferir; o ladrão pode responder — caro.
 
-- HP 3 no jogador; **bit de ataque 128** em `pfb_step` (128 está livre):
+- HP 4 no jogador; **bit de ataque 128** em `pfb_step` (128 está livre):
   golpe de 1 tile na direção olhada, cooldown 2 ticks, ruído por arma.
 - Tabelas de arma/armadura como dados estáticos (const em Rust):
   dano, ruído do golpe, alcance, absorção.
@@ -103,7 +110,7 @@ a fuga parcial vira desfecho.
   reinício). Perde o loadout e a sacola; o extraído persiste.
 - **ABI/STATS**: bit novo de input; HP/arma/armadura em STATS — o buffer
   de 32 bytes cresce **no mesmo commit** da doc do layout (AGENTS §3).
-- **Gate**: smoke — 3 golpes matam; golpe erra sem alvo; golpe faz o
+- **Gate**: smoke — 4 golpes matam; golpe erra sem alvo; golpe faz o
   ruído certo; **o basilisco mata num toque com HP cheio** (cenário de
   identidade — não silenciar nada para fazê-lo passar); morte volta ao
   título.
@@ -112,7 +119,8 @@ a fuga parcial vira desfecho.
 
 **Objetivo**: a casa habitada (canon: SAQUEADORES.md §2).
 
-- 4 grupos em array fixo `[NPC; N_MAX]` (2–4 por andar): Cova `c`
+- 4 grupos em array fixo `[NPC; N_MAX]` (1 a 5 corpos por andar, e há piso
+  sem ninguém): Cova `c`
   (andares 2–3, neutra), Guarda Afogada `g` (4–5, hostil, patrulha em
   dupla), Devotos `d` (6–8, procissão), Beira-rio `r` (1–8, hostilidade
   dinâmica pela sacola).
@@ -135,7 +143,7 @@ a fuga parcial vira desfecho.
 - **Gate**: smoke — Cova ignora de mãos vazias e caça carregado; Guarda
   forma e luta; procissão de Devotos caminha e não saqueia; Beira-rio
   grita ao fugir; drop + pickup de arma/armadura; estilete de costas
-  mata de uma vez (e de frente custa os 3 HP).
+  mata de uma vez (e de frente custa a saúde inteira — 4 HP).
 
 ## fase 4 — o ecossistema dela
 
@@ -359,15 +367,22 @@ o faça (canon: SAQUEADORES.md §3).
   a sacar pelo `corpse_loot` no `game_step` (o `¶` era só overlay e pisar num
   corpo morto não largava armadura nenhuma — em chão nenhum; o cenário do
   estilete agora pisa o ¶, prova a armadura ao lado, a segunda pisada sem
-  nada e a lore 15 abrindo na peça). Bench 40 jogos,
-  antes → depois: normal
-  0/40, mortes 27 → 28 {13,8,6}→{13,7,8}, travados 13 → 12, nv2+ 14/40 →
-  13/40; extrator 20/40 → 22/40 extrações, 12 → 12 mortes {7,5}→{5,7};
-  `cacado` 23/40 e 11 mortes {4,7} — a régua "lutar custa mais" NÃO se
-  confirma (o lutador escapa mais e morre um a menos): fica para o ajuste
-  fino; `briga` ela escolhe o brigão em 26/40, chega em 21/40, chegada
-  mediana 16 ticks, pico mediano 98 (régua do susto e da janela 10–40
-  confirmada); `exame` abre 40/40, lê tudo em 32/40, 8 mortes. Smoke +2
+  nada e a lore 15 abrindo na peça). O bench final (40 jogos, wasm atual —
+  depois da rampa progressiva e do duelo com gear) dá: `normal` 0/40
+  vitórias, 32 mortes {19 olhar, 6 toque, 7 aço}, 8 travados, nv2+ 15/40,
+  pico mediano 35; `extrator` 17/40 extrações, 14 mortes {6 olhar, 8 aço},
+  9 travados; `cacado` 17/40 extrações, 16 mortes {7 olhar, 1 toque,
+  8 aço}, 7 travados — a régua "lutar custa mais" segue sem confirmação
+  limpa (empata em 17/40 extrações e morre 2 a mais; o bot de
+  estilete/roupas não usa gear); `briga` ela
+  escolhe o brigão em 22/40, chega em 18/40, chegada mediana 16 ticks,
+  55 mortes de NPC e pico mediano 94 (a régua do susto e da janela 10–40
+  confirma); `exame` abre 40/40, lê tudo em 28/40 e tem 12 mortes. No
+  fechamento da fase 8 os números eram outros (normal 28 mortes {13,7,8},
+  12 travados, nv2+ 13/40; extrator 22/40, 12 mortes; cacado 23/40,
+  11 mortes; exame 8 mortes); a rampa progressiva e os ajustes seguintes
+  (Cova 4–5, guarda dividida, HP do ladrão 4, `NPC_HP` por grupo, clava
+  dano 3) moveram o resultado. Smoke +2
   cenários (`passoNaSombra`, `nascimentoCanon`). **SAQUEADORES.md** virou
   canon com o texto acertado ao que roda (os cinco pontos que o
   contradiziam: o códice não tem página de grupo, o Beira-rio não disputa
