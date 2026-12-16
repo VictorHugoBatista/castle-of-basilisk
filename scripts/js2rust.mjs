@@ -107,7 +107,11 @@ const KB = {
   },
   hudW: {
     veredito: 'manter',
-    porque: 'largura da placa do HUD (pele desenhada no canvas): a pele consulta o estado do RT para SE VESTIR (stats[8]/[20] — carrega item?) — decisão de jogo nenhuma mora aqui.',
+    porque: 'largura da placa do HUD (pele desenhada no canvas): a pele consulta o estado do RT para SE VESTIR (a lista de quadros que nasce no RT, pfb_hud_boxes) — decisão de jogo nenhuma mora aqui.',
+  },
+  hudBoxes: {
+    veredito: 'manter',
+    porque: 'a derivação dos quadros (matéria, peça lida, moeda por origem) migrou para o RT (HUD_BOXES em ui.rs; pfb_hud_boxes): o que sobrou no glue é a leitura do buffer e o desenho — apresentação por contrato.',
   },
   worldAttr: {
     veredito: 'manter',
