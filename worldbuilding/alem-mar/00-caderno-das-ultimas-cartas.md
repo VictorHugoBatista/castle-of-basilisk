@@ -52,8 +52,8 @@ licença de passagem.
 
 Nota do arquivista: as três casas escreviam como quem discute uma dívida
 comum. Nenhuma carta deste maço menciona a coisa da água, nem os pesadelos
-que a beira conta que vieram antes. A palavra "maré" aparece uma vez, numa
-carta de um capitão ao armador, e o contexto é porto e carga.
+que a beira conta que vieram antes. A palavra "maré" só aparece no maço
+seguinte, na carta do capitão, e o contexto é porto e carga.
 
 ---
 
