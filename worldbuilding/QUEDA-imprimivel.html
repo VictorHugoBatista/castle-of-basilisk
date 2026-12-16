@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUEDA — o banquete sem fim</title>
+<style>
+  :root {
+    --paper: #fffdf9;
+    --ink: #171512;
+    --soft: #5e574c;
+    --line: #b7ad9b;
+    --wash: #dcd6ca;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Liberation Serif", "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--wash); }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 10.7pt;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .barra {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    padding: 12px 16px;
+    background: rgba(220, 214, 202, .92);
+    border-bottom: 1px solid rgba(23, 21, 18, .12);
+    backdrop-filter: blur(6px);
+  }
+  .barra button {
+    font-family: var(--serif);
+    font-size: 11pt;
+    letter-spacing: .02em;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  .barra button:hover { background: #fff; border-color: var(--soft); }
+  .barra button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .livro {
+    width: 210mm;
+    max-width: 100%;
+    margin: 24px auto 56px;
+    padding: 18mm 23mm 19mm;
+    background: var(--paper);
+    box-shadow: 0 2px 24px rgba(30, 25, 15, .22);
+  }
+  .capa {
+    min-height: 254mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .capa-vozes {
+    margin: 0 0 15mm;
+    font-size: 9.5pt;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+  .capa h1 {
+    margin: 0 0 0 .16em;
+    font-size: 62pt;
+    font-weight: 400;
+    letter-spacing: .16em;
+    line-height: 1;
+  }
+  .capa-filete {
+    width: 28mm;
+    border-top: 1px solid var(--ink);
+    margin: 8mm auto 7mm;
+  }
+  .capa-sub {
+    margin: 0;
+    font-size: 19pt;
+    font-style: italic;
+    color: #24211c;
+  }
+  .capitulo h2 {
+    margin: 0 0 1.4em;
+    font-size: 15pt;
+    font-weight: 600;
+    letter-spacing: .05em;
+    color: var(--ink);
+  }
+  .capitulo h2 .num { font-weight: 400; color: var(--soft); }
+  .capitulo h2::after {
+    content: "";
+    display: block;
+    width: 1.8em;
+    border-bottom: 1px solid var(--line);
+    margin-top: .55em;
+  }
+  .capitulo p {
+    margin: 0;
+    text-align: justify;
+    text-justify: inter-word;
+    hyphens: auto;
+    orphans: 3;
+    widows: 3;
+  }
+  .capitulo p + p { text-indent: 1.5em; }
+
+  @media screen {
+    .capitulo + .capitulo {
+      margin-top: 22mm;
+      padding-top: 16mm;
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  @page {
+    size: A4;
+    margin: 18mm 23mm 19mm;
+    @top-center {
+      content: "QUEDA";
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Liberation Serif", "Times New Roman", serif;
+      font-size: 8pt;
+      letter-spacing: .32em;
+      color: #7a7264;
+      padding-bottom: 3mm;
+    }
+    @bottom-center {
+      content: counter(page);
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Liberation Serif", "Times New Roman", serif;
+      font-size: 9.5pt;
+      color: #4b453c;
+      padding-top: 4mm;
+    }
+  }
+  @page :first {
+    @top-center { content: none; }
+    @bottom-center { content: none; }
+  }
+
+  @media print {
+    html, body { background: #fff; }
+    body { margin: 0; }
+    .barra { display: none; }
+    .livro {
+      width: auto;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      box-shadow: none;
+    }
+    .capa { min-height: 256mm; }
+    .capitulo { break-before: page; page-break-before: always; }
+    .capitulo + .capitulo { margin-top: 0; padding-top: 0; border-top: 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="barra" role="region" aria-label="Impressão">
+    <button type="button" onclick="window.print()">Imprimir / salvar em PDF</button>
+  </div>
+  <main class="livro">
+    <header class="capa">
+      <p class="capa-vozes">o fim do reino em duas vozes</p>
+      <h1>QUEDA</h1>
+      <div class="capa-filete" aria-hidden="true"></div>
+      <p class="capa-sub">o banquete sem fim</p>
+    </header>
+
+    <section class="capitulo" id="cap-1">
+      <h2><span class="num">1.</span> o rei</h2>
+      <p>Andava pelo castelo vazio, sujo de sangue, satisfeito.</p>
+      <p>Tinha acordado com o gosto de vinho e de vitória. A cama era grande demais para um homem só — sempre foi. Ansel dormia nela como quem dorme numa dívida; eu dormia como quem já a pagou. As cortinas estavam fechadas, o ar estava espesso, e o corpo doía do jeito bom das noites em que a casa vence. Havia sangue na fronha. Havia sangue nas minhas mãos, entre os dedos, na boca do estômago. O roupão estava grudado de sangue, e eu não me lembrava de ter sido ferido. Ri. Sangue de inimigo não mancha: consagra.</p>
+      <p>O chão estava frio. Nenhum som.</p>
+      <p>Um corredor vazio de manhã é normal. Vazio depois de uma vitória, não. Não havia guarda na porta, não havia criado com a bacia, não havia o cheiro de pão que a cozinha mandava subir antes do sol. Só o sangue. Tinha secado em placas escuras, como se alguém tivesse derramado tinta e deixado a noite inteira para assentar. Passei o pé por cima. Não havia corpo. Melhor: os corpos tinham sido levados. Os meus homens sabiam fazer isso. A guerra é isto: a gente mata, a gente limpa, a gente conta.</p>
+      <p>Fui até a janela. O pátio estava branco de neblina. Nenhum cavalo, nenhuma bandeira, nenhuma fumaça. A cidade além do muro parecia um desenho que alguém tinha começado e esquecido. Aproximei o rosto do vidro. A minha respiração embaçou o vidro e, por um instante, vi o meu rosto no reflexo. Estava velho. Não me lembrava de ter envelhecido. A vitória devia fazer isso.</p>
+      <p>Desci ao salão grande. As mesas continuavam postas. Os pratos tinham gordura endurecida, os copos estavam deitados, uma cadeira estava caída para trás. O documento da Partilha continuava aberto no bufete, com as assinaturas das três casas e um espaço em branco que ninguém preencheu. O meu lugar, no alto da mesa, estava intacto. A minha taça estava cheia. Ninguém tinha bebido dela. Ninguém tinha bebido de nada.</p>
+      <p>— Guarda! — chamei.</p>
+      <p>A minha voz morreu no teto. Não voltou.</p>
+      <p>— Guarda!</p>
+      <p>Nada. O silêncio tinha uma qualidade que eu não conhecia: não era o silêncio de quem espera, era o silêncio de quem já foi. Andei entre as mesas. O sangue formava poças compridas, como se as pessoas tivessem derretido de pé. Havia uma marca de dedos na toalha. Havia um brinco. Havia um sapato de criança, um sapato só, sem pé dentro.</p>
+      <p>Foi então que comecei a achar graça. A graça nervosa de quem chega cedo demais a uma festa e ainda não viu o anfitrião. As casas estavam mortas. Os meus rivais estavam mortos. Mas os criados também. Os guardas também. Até os cães. A vitória não era só minha; era completa. E completa demais. Um reino sem ninguém não é um reino: é uma sala.</p>
+      <p>— Latrineiro! — chamei. — Quem está aí?</p>
+      <p>Ouvi um som. Água. Um balde batendo no chão, do outro lado do corredor dos serviçais. Andei na direção do som. No fim do corredor, um homem ajoelhado esfregava o chão com um pano, como se o chão ainda pudesse ficar limpo. Estava coberto de sangue até os cotovelos. Levantou os olhos.</p>
+      <p>— Você — eu disse. — Latrineiro. Onde está todo mundo?</p>
+    </section>
+
+    <section class="capitulo" id="cap-2">
+      <h2><span class="num">2.</span> o servo</h2>
+      <p>Eu arrumo as mesas. É o que eu faço.</p>
+      <p>O senhor mandou pôr a mesa no salão grande e não tirar mais. Enquanto a Partilha não estivesse assinada, ninguém levantava. Era um banquete sem dia para acabar. As três casas dormiam no palácio, comiam no palácio, brigavam no palácio. Os criados dormiam nos corredores, em turnos, para que a mesa nunca ficasse sozinha. Eu organizei os lugares. O senhor mudou os lugares. Foi ali que a guerra começou.</p>
+      <p>Eu tinha posto cada casa longe da outra. Os do norte de um lado, os do sal do outro, os do rio no meio, com os criados entre eles. O senhor achou bonito juntar os três na cabeceira e deixar as espadas deles uma ao lado da outra. Disse que era paz. Disse que quem come junto não corta junto. A casa do norte riu. A do sal não riu. A do rio olhou para a porta.</p>
+      <p>Eu conheço a beira. Nasci nas palafitas do Fundo. A gente aprende a ler a água antes de ler letra. Quando a água para de pingar, o peixe muda de toca e a mochila sobe para as costas. Não é medo: é calendário. Eu disse isso ao mordomo. O mordomo disse que era crendice. O senhor disse que crendice de criado não entra no salão. Eu não insisti. Criado que insiste perde o emprego. Criado que perde o emprego não come.</p>
+      <p>A minha mulher estava com os meninos na beira do Fundo. A minha mãe também. Eu mandei um recado com o filho do canoeiro quando a água parou de pingar na cozinha. O menino não voltou. Eu não pude ir. As portas estavam trancadas por dentro; o senhor tinha posto guarda em cada uma para que ninguém saísse antes da assinatura. O banquete não era uma festa. Era uma jaula com toalha.</p>
+      <p>Naquela noite, a mesa estava no terceiro dia. O vinho tinha acabado. A comida tinha azedado. As casas falavam baixo e os criados falavam menos. Eu levava uma travessa quando ouvi o primeiro grito. Não foi um grito de dor. Foi um grito de ordem. Depois vieram os outros. As espadas saíram. Os do norte cortaram um do sal. Os do rio cortaram um do norte. Os criados correram. Eu corri para a cozinha, porque a cozinha tem a porta da água.</p>
+      <p>Foi quando a água parou de pingar.</p>
+      <p>Eu conheço aquele silêncio. A cozinha inteira ficou quieta. O fogo estalou. O peixe na tina virou de lado. Eu peguei o balde e fui para o corredor. Não sei por que peguei o balde. Talvez para ter uma coisa na mão. Talvez para fingir que ainda era uma noite de trabalho.</p>
+      <p>O corredor estava cheio de gente de pé. Ninguém se mexia. Os que estavam de pé tinham o rosto virado para a água. Eu não olhei. Passei por eles com o balde na frente do rosto. O sangue chegava aos meus pés. Não havia corpo no chão. Só sangue. Só gente de pé, parada, com a boca aberta como quem ia perguntar uma coisa.</p>
+      <p>Passei pela porta do senhor. Ele roncava.</p>
+      <p>Eu não acordei o senhor. O senhor não era o rei. O rei tinha morrido antes, e o senhor era o homem que dormia na cama dele, com a coroa de festa na cabeceira. Eu não acordei porque eu tinha gente para salvar. E porque, naquela hora, o senhor não era gente.</p>
+    </section>
+
+    <section class="capitulo" id="cap-3">
+      <h2><span class="num">3.</span> o rei</h2>
+      <p>— Latrineiro? — repeti. — Você não me ouviu?</p>
+      <p>O homem levantou-se devagar. Tinha o rosto de quem não dorme há três noites. Não fez mesura. Isso me irritou mais do que o sangue.</p>
+      <p>— Eu organizei o banquete, senhor — ele disse. — Os lugares, a mesa, o serviço. Eu não limpo latrina.</p>
+      <p>— Todos organizam o banquete — eu disse. — Onde estão os convidados?</p>
+      <p>— Mortos.</p>
+      <p>— Todos?</p>
+      <p>— Todos.</p>
+      <p>Ri. O riso saiu curto, seco, e não me deixou melhor.</p>
+      <p>— Então eu venci — eu disse. — As três casas estão mortas. O trono é meu. Mande servir vinho. Mande chamar o escrivão. A Partilha será assinada hoje, com data e com testemunha.</p>
+      <p>O homem olhou para o corredor. Depois olhou para mim.</p>
+      <p>— O senhor não venceu — ele disse. — O senhor dormiu.</p>
+      <p>Levei a mão à espada. Não havia espada. Eu tinha dormido com a roupa da festa e esquecido a espada na cama, como uma criança esquece um brinquedo. O homem não recuou.</p>
+      <p>— Cuidado com a língua — eu disse. — Eu sou o rei.</p>
+      <p>— O rei morreu no ano passado — ele disse. — O senhor é o regente. A corte escondeu o corpo e o senhor sentou na cadeira. Todo mundo sabe. Só o senhor finge que não.</p>
+      <p>O corredor ficou muito comprido. As paredes tinham sangue até a altura do ombro. Eu quis dizer alguma coisa de rei; a frase não veio. Veio outra, menor:</p>
+      <p>— Quem fez isso?</p>
+      <p>— A coisa da água — ele disse.</p>
+      <p>— Crendice.</p>
+      <p>— Crendice é o que os grandes chamam o que não querem ouvir — ele disse. — Eu ouvi a água parar de pingar. Eu mandei recado para a minha gente. O senhor mandou trancar as portas.</p>
+      <p>— Se havia um inimigo, os meus guardas —</p>
+      <p>— Os guardas estão de pé no corredor — ele disse. — Todos de pé. Ninguém se mexeu. O senhor pode ir ver. Só não olhe para a água.</p>
+      <p>Eu queria rir de novo. Não consegui.</p>
+      <p>— Você vai me contar tudo — eu disse. — Do começo. E se mentir, eu mando enforcar você na trave do portão.</p>
+      <p>— Se o senhor mandar, eu vou — ele disse. — Mas não vai ter ninguém para enforcar. Não sobrou ninguém para puxar a corda.</p>
+    </section>
+
+    <section class="capitulo" id="cap-4">
+      <h2><span class="num">4.</span> o servo</h2>
+      <p>A guerra e a coisa chegaram juntas.</p>
+      <p>O salão grande era uma festa quando eu saí. Quando voltei, era um matadouro sem corpo. As casas tinham trazido os soldados delas. Os soldados tinham bebido. A Partilha estava na mesa, com três assinaturas e um espaço em branco. Ninguém tinha assinado o espaço. O senhor tinha deixado a mesa posta por três dias para que ninguém levantasse antes dele. No terceiro dia, os que queriam levantar já não precisavam de licença.</p>
+      <p>Eu vi a coisa? Não. Eu vi o que ela faz. Vi gente de pé com o rosto virado para a água, com a boca aberta, com a mão ainda no copo. Vi o sangue escorrendo para o canal, porque o salão grande tem o canal por baixo, e o canal estava cheio. Vi a água subir pelas escadas. Vi os cães calados. Não vi os olhos dela. Quem vê não conta.</p>
+      <p>A minha mulher sabe o protocolo. Quando a água para de pingar, a gente levanta a mochila e anda dois vales. Ela sabe. Os meninos sabem. A minha mãe sabe. Eu mandei o recado. O menino do canoeiro não voltou, mas eu confio no recado. A beira inteira devia estar de pé antes do banquete acabar. Eu só precisava sair daquele castelo.</p>
+      <p>A coroa de festa ficou na cabeceira dele. A de ouro que ele mandou fazer para a Partilha, para a festa. A de ferro, a de juramento, estava com o rei morto, no fundo da água, desde antes. A corte inteira sabia. O senhor também sabia. Só gostava de fingir que a de ouro era a verdadeira.</p>
+      <p>Eu não voltei para acordar o senhor. Eu tinha gente para salvar. Se eu acordasse o senhor, ele ia querer que eu acordasse os convidados, que eu chamasse a guarda, que eu servisse vinho. Ele ia me matar de cansaço antes da coisa me matar de olhar.</p>
+      <p>Desci pela porta da cozinha. A água do canal estava parada. Passei por baixo do arco, com o balde na frente do rosto. Não olhei. Cheguei ao portão. Estava aberto. A noite estava quieta demais para uma fuga.</p>
+      <p>Eu ia sair. Eu ia para a beira, para a minha mulher, para os meninos. Mas o senhor chamou. A voz dele veio do salão grande, fina, de menino: “Latrineiro!” Eu voltei. Não sei por que voltei. Talvez porque ainda tinha o balde na mão. Talvez porque, naquela hora, eu ainda não sabia que o senhor ia morrer. Voltei, peguei o pano e comecei a esfregar o chão. Foi quando o senhor me viu.</p>
+    </section>
+
+    <section class="capitulo" id="cap-5">
+      <h2><span class="num">5.</span> o rei</h2>
+      <p>— Você está mentindo — eu disse. — A coroa de ferro está no tesouro. Eu vi.</p>
+      <p>— O senhor viu a de ouro — ele disse. — A de ferro desceu com o rei. A que o senhor tem na cabeceira é de festa. Ouro de festa. Não vale juramento.</p>
+      <p>Toquei a cabeça. Não havia coroa. Tinha esquecido de pôr. A coroa estava na cama, no travesseiro, como uma amante. Eu a tinha usado na noite do brinde, diante das três casas. Todos riram. Eu pensei que era respeito. Voltei ao quarto, peguei a coroa e pus na cabeça. Um rei não anda sem coroa.</p>
+      <p>— A coroa é um símbolo — eu disse. — O poder não está no metal. Está no sangue. No direito. Na casa.</p>
+      <p>— O senhor não tem casa — ele disse. — As casas estão mortas. O direito está morto. O sangue está no chão.</p>
+      <p>— Eu vou reconstruir — eu disse. — Vou chamar os sobreviventes. Vou reabrir o portão. Vou pagar as dívidas. Um reino não acaba numa noite.</p>
+      <p>— Um reino acaba quando ninguém abre o portão — ele disse.</p>
+      <p>Ele tinha razão, e eu não queria que ele tivesse. Ele era um criado. Eu era o rei. O rei não recebe razão de criado; recebe obediência. Foi o que eu disse. Ele não obedeceu. Ficou parado com o balde na mão, olhando para mim como se eu fosse o sangue no chão.</p>
+      <p>— Me siga — eu disse. — Vamos ao salão. Vamos abrir as portas. Vamos mostrar que o rei está vivo.</p>
+      <p>— O senhor não está vivo — ele disse. — O senhor está acordado.</p>
+      <p>Eu virei as costas. Um rei não discute com a criadagem. Andei para o salão grande. Ele me seguiu de longe, não por obediência: pela porta. A porta da rua ficava depois do salão. Até um latrineiro sabe escolher a saída.</p>
+    </section>
+
+    <section class="capitulo" id="cap-6">
+      <h2><span class="num">6.</span> o servo</h2>
+      <p>O salão grande estava do jeito que eu deixei.</p>
+      <p>As mesas compridas, os pratos frios, os copos caídos. O documento no bufete. As três assinaturas. O espaço em branco. O senhor foi até o bufete e pegou o documento com as duas mãos, como se fosse uma criança. Leu. Leu de novo. As assinaturas eram das três casas. A do norte, a do sal, a do rio. Nenhuma delas era a dele. Ele não tinha lugar na Partilha. Ele era o dono da casa, não da guerra. Ninguém tinha assinado para ele.</p>
+      <p>— Está incompleto — ele disse. — Falta a minha.</p>
+      <p>— Falta a de todos — eu disse. — Os que assinaram estão de pé no corredor.</p>
+      <p>Ele olhou para as cadeiras. As cadeiras estavam vazias. As toalhas estavam manchadas. O sangue tinha escorrido para o canal e o canal tinha subido. A água estava na altura do primeiro degrau. O senhor não viu. Ele estava ocupado com o papel.</p>
+      <p>— Eu assino — ele disse. — Eu assino por todos.</p>
+      <p>— Não tem tinta — eu disse. — E não tem testemunha.</p>
+      <p>Ele riu. Foi a primeira vez que eu tive pena dele. A pena de um homem que ainda não entendeu que perdeu. Ele procurou a pena na mesa. Não achou. Molhou o dedo no sangue e assinou o papel. O nome saiu torto, vermelho, sem sentido. Ele soprou para secar. Depois olhou para mim, satisfeito, como um menino que terminou a lição.</p>
+      <p>— Pronto — ele disse. — A guerra acabou.</p>
+      <p>A água parou de pingar.</p>
+      <p>Eu conheço aquele silêncio. O salão inteiro ficou quieto. O senhor ainda estava com o dedo no papel. Eu comecei a andar para a porta. Ele chamou:</p>
+      <p>— Latrineiro! Venha aqui. Você vai testemunhar.</p>
+      <p>— Eu não sou do senhor — eu disse. — Eu sou da beira.</p>
+      <p>E corri.</p>
+    </section>
+
+    <section class="capitulo" id="cap-7">
+      <h2><span class="num">7.</span> o rei</h2>
+      <p>O latrineiro correu. Deixou o balde no chão. A porta dos serviçais bateu.</p>
+      <p>Fiquei sozinho no salão grande, com o documento na mão. O sangue na assinatura ainda estava úmido. Olhei para as cadeiras. As três casas estavam ali, de pé, no corredor, com os rostos virados para a água. Eu não tinha visto antes. Agora via. Eram muitos. Eram todos. Estavam de pé como soldados em formatura, mas não tinham espadas. Tinham copos. Tinham guardanapos. Tinham a boca aberta.</p>
+      <p>— Senhores — eu disse. — A guerra acabou. Eu assinei por todos.</p>
+      <p>Ninguém respondeu. A água subiu mais um degrau. O salão grande tem o canal por baixo; eu sempre soube. Nunca tinha pensado no que isso queria dizer. A água estava escura e cheirava a ferro.</p>
+      <p>Foi quando vi a menina.</p>
+      <p>Estava no fim do salão, junto à porta da copa, com um vestido molhado colado ao corpo. Tinha o cabelo escorrido no rosto. Não era uma das criadas que eu conhecia. Não importava. Era uma criada. O castelo estava cheio de criadas.</p>
+      <p>— Você — eu disse. — Venha cá. Onde está o vinho?</p>
+      <p>Ela não falou. Levantou a mão e apontou para a porta da copa. Depois virou as costas e entrou.</p>
+      <p>Eu segui. Um rei segue a criadagem quando a criadagem sabe onde está o vinho. A porta da copa dava para a escada de serviço, que descia para a cozinha. A menina ia na frente. Os pés dela não faziam barulho. O vestido deixava uma marca escura no chão, mas o chão já estava escuro.</p>
+      <p>— Você sabe quem eu sou? — eu disse. — Eu sou o rei. O rei que ficou. Os outros estão todos mortos. Você vai servir o rei que ficou.</p>
+      <p>Ela não respondeu. Desceu mais um lance. A escada estava molhada. O cheiro era de ferro e de peixe. Eu pensei: a cozinha. Claro. A cozinha tem o vinho. A cozinha tem o pão. A cozinha tem a porta por onde o latrineiro fugiu.</p>
+      <p>— Espere — eu disse. — Eu não vou pela cozinha. Rei não entra pela cozinha.</p>
+      <p>Ela parou. Virou o rosto. Não vi o rosto. Vi o cabelo, o vestido, a mão apontando para baixo. Para a água.</p>
+      <p>— A coroa? — eu disse. — Você sabe onde está a coroa?</p>
+      <p>Ela fez que sim. Ou eu quis que ela fizesse. Eu tinha a coroa de ouro na cabeça, mas a de ferro era a verdadeira. A de ferro estava no fundo. Todos sabiam. Se a menina sabia o caminho, eu ia buscar a minha coroa. A coroa de juramento. A coroa que fazia o rei.</p>
+      <p>— Então me leve — eu disse.</p>
+      <p>Ela desceu. Eu desci atrás. A água estava na altura do meu joelho. Não estava fria. Era morna, como sangue. A menina andava na frente, sem pressa, e eu andava atrás, com a coroa de ouro na cabeça e o documento da Partilha na mão. Eu ia mostrar a todos. Eu ia sair do canal com a coroa de ferro e o papel assinado. O reino seria meu.</p>
+      <p>A água subiu até a cintura. A menina não parava. Eu não via mais as paredes. Só a luz do salão atrás de mim, cada vez menor.</p>
+      <p>— Espere — eu disse. — A coroa está aqui?</p>
+      <p>Ela não respondeu. A água subiu até o peito. Eu levantei o documento para não molhar. A coroa de ouro escorregou da minha cabeça e caiu na água. Ouvi o barulho. Não me abaixei para pegar. A de ferro era a verdadeira.</p>
+      <p>— Eu sou o rei — eu disse.</p>
+      <p>A água cobriu a minha boca. A menina continuava na frente, o vestido molhado, a mão apontando para baixo. Eu segui. Eu sempre segui.</p>
+    </section>
+
+    <section class="capitulo" id="cap-8">
+      <h2><span class="num">8.</span> o servo</h2>
+      <p>Eu estava na porta da cozinha quando o senhor desceu.</p>
+      <p>Não tinha menina nenhuma. Eu vi o senhor sozinho, com a coroa de ouro na cabeça e o papel na mão, falando com o ar. A água estava na altura da cintura dele. Ele ria. Dizia “eu sou o rei”. Atrás dele, o salão grande estava cheio de gente de pé, virada para a água. Ninguém se mexia. O senhor andou até a água cobrir o peito. A coroa de ouro caiu. Ele não pegou. Continuou andando. Depois a água fechou.</p>
+      <p>Eu não olhei para o que estava na frente dele. Eu olhei para os pés. Os pés do senhor sumiram. O resto ficou. O papel da Partilha boiou um instante e afundou.</p>
+      <p>Eu saí pela porta da cozinha. O canal estava parado. Passei por baixo do arco com a mão na frente do rosto. Não olhei. Andei até o portão. O portão estava aberto. O guarda estava de pé, virado para dentro, com a lança na mão. Não me mexeu. Eu não olhei para ele.</p>
+      <p>Andei dois vales. A minha mulher estava no segundo, com os meninos e com a minha mãe. Eles tinham levantado a mochila quando a água parou. A minha mãe perguntou se eu tinha comido. Eu disse que não. Ela me deu um pão velho. Eu comi. Depois a gente andou mais um vale, porque a maré podia voltar. A maré sempre pode voltar.</p>
+      <p>Na beira, eu contei. Contei que o rei tinha descido atrás da coisa, que a coroa tinha ficado no castelo. A beira ouviu. A beira contou para a beira. A lenda andou mais rápido que a maré: a coroa ainda está no castelo. A coroa de ferro, a de juramento, a que faz o rei. A que o senhor foi buscar e não voltou.</p>
+      <p>Eu não sei se a coroa está no castelo. Eu sei que o senhor desceu. Eu sei que a água fechou. Eu sei que a beira precisa de uma história para não esquecer o caminho. A lenda é isso: uma história que a gente conta para não olhar para a água.</p>
+      <p>A conta dos grandes é outra. Diz que o rei morreu no ano passado, que a coroa de ferro desceu com ele, que a coisa subiu e matou a corte. A conta não tem regente bêbado nem servo nenhum. A conta é mais limpa que o sangue.</p>
+      <p>Mas a lenda que ficou foi a minha. A coroa ainda está no castelo. Enquanto alguém acreditar nisso, ninguém vai precisar acreditar no resto.</p>
+      <p>A água parou de pingar. Eu não olhei. Fui para casa.</p>
+    </section>
+  </main>
+</body>
+</html>
