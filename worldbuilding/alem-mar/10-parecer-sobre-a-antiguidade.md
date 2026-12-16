@@ -25,9 +25,8 @@ conhecida.
 
 Nada disso prova o que a coisa é. Tudo isso prova que a coisa estava lá
 antes de a comissão chegar, antes de o reino cair e, segundo a beira, antes
-de o primeiro reino se plantar naquele chão. A pergunta que a mesa me fez
-não é sobre o que a coisa é. É sobre o que se pode afirmar a respeito da
-idade dela.
+de o primeiro reino se plantar naquele chão. A mesa não me perguntou o que a
+coisa é. Perguntou o que se pode afirmar a respeito da idade dela.
 
 ## da ciência dos que não escrevem
 
@@ -42,9 +41,9 @@ O tribunal do reino chamava isso de crendice e prendia quem apontava o
 aviso. Os letrados do reino dormiram durante o único ensaio que a coisa deu.
 A beira ouviu o ensaio e saiu. Não é pouco. Uma gente que não tem carta de
 navegação nem livro de horas sabe há séculos o que os doutores do reino não
-quiseram aprender em uma noite. Isso não faz da beira uma escola. Faz da
-regra dela uma ciência de outro formato, mais velha que a escrita e mais
-útil que a corte.
+quiseram aprender em uma noite. A beira não tem escola nem livro, e mesmo
+assim a regra dela é uma ciência de outro formato, mais velha que a escrita
+e mais útil que a corte.
 
 ## da antiguidade
 
@@ -67,19 +66,19 @@ caverna. Mas o testemunho é coerente com tudo o mais.
 
 ## das duas leituras
 
-A primeira leitura é literal. A coisa é anterior ao homem. Não é bicho da
-bacia, nem praga do reino, nem castigo de água; é uma criatura de outra
-ordem, que já morava ali quando não havia gente para dar nome ao rio. Nessa
-leitura, o que a beira guarda não é crendice: é memória de convivência com
-uma coisa que sempre esteve lá, e a regra de sair é o que sobrou de um
-acordo que nunca precisou ser escrito.
+A primeira leitura é literal. A coisa é anterior ao homem, uma criatura de
+outra ordem que já morava ali quando não havia gente para dar nome ao rio.
+Os nomes que o reino lhe dava, praga da água ou castigo, são nomes de quem
+chegou depois. Nessa leitura, a beira guarda a memória de uma convivência
+longa com uma coisa que sempre esteve lá, e a regra de sair é o que sobrou
+de um acordo que nunca precisou ser escrito.
 
 A segunda leitura é histórica. A coisa é anterior ao reino e anterior a
 toda escrita da região, mas não há prova de que seja anterior ao homem. "Mais
 velha que a humanidade" seria o modo como a beira diz "mais velha que tudo o
 que vocês contam". Nessa leitura, a coisa é uma criatura muito antiga, talvez
-única, talvez de uma linhagem que já teve outras, e o que espanta não é a
-origem dela, é o tempo que a beira conviveu com ela sem precisar de sábio.
+única, talvez de uma linhagem que já teve outras. O que espanta é o tempo
+que a beira conviveu com ela sem precisar de sábio.
 
 As duas leituras estão de pé. A primeira ofende a doutrina; a segunda ofende
 menos e explica quase tudo. Eu não escolho entre elas. Registro que a mesa
@@ -89,20 +88,19 @@ seja mais velha que nós.
 
 ## do que se deve fazer
 
-Recomendo três coisas. Primeira: que as universidades tratem a regra da
-beira como conhecimento a ser estudado, e não como crendice a ser corrigida.
-Segunda: que se mande gente a outras costas e outros feudos perguntar se há
-coisas do mesmo gênero em outros lugares, porque a bacia pode não ser a
-única e a história do reino sugere que os letrados chegaram tarde em todas.
-Terceira: que ninguém mande expedição para tirar a coroa, entrar na caverna
-ou descer ao canal. O que mora lá não pediu visita e não deve ser acordado
-por curiosidade de cátedra.
+Recomendo que as universidades tratem a regra da beira como conhecimento a
+ser estudado, e não como crendice a ser corrigida. Que mandem gente a outras
+costas e outros feudos perguntar se há coisas do mesmo gênero em outros
+lugares. A bacia pode não ser a única, e a história do reino sugere que os
+letrados chegaram tarde em todas. Peço também que este parecer seja
+publicado inteiro; se a mesa não quiser a parte da antiguidade, que publique
+ao menos a regra da beira.
 
-Recomendo também que se publique este parecer inteiro. Se a mesa não quiser
-publicar a parte da antiguidade, que publique ao menos a regra da beira. A
-beira já sabe o que nós estamos começando a suspeitar. Negar isso não
-protege ninguém; só repete o erro do tribunal do reino, que chamou de
-crendice o que não queria ouvir.
+Recuso qualquer expedição que desça ao canal, entre na caverna ou tente
+tirar a coroa. O que mora lá não pediu visita e não deve ser acordado por
+curiosidade de cátedra. A beira já sabe o que nós estamos começando a
+suspeitar. Negar isso não protege ninguém; só repete o erro do tribunal do
+reino, que chamou de crendice o que não queria ouvir.
 
 ## nota do compilador
 

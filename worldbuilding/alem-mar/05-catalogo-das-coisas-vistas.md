@@ -80,5 +80,6 @@ cautela.
 
 O naturalista pediu que o catálogo fosse impresso sem as entradas ii e iii,
 por serem "pouco científicas". O reitorado negou. Ele pediu demissão. O
-catálogo saiu inteiro, e é a peça que mais fez um estudante do porto
-perguntar se o mundo tinha sido estudado do jeito errado.
+catálogo saiu inteiro. Foi por causa dele que um estudante do porto
+escreveu, em carta ao reitor, que talvez o mundo tivesse sido estudado do
+jeito errado.

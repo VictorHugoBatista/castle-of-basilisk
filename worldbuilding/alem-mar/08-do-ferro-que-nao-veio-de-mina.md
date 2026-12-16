@@ -52,8 +52,8 @@ que não sei o que é. Declaro que não é ferro de mina conhecida neste
 continente nem ferro de forja comum. Declaro que a marca não sai. Recomendo
 que a peça seja guardada no arquivo do consórcio e não seja fundida para
 fazer ferramenta, porque não se sabe o que o fogo pode fazer com ela. Não
-recomendo que se publique o laudo como prova de coisa nenhuma. Prova é o
-que se sabe; isto aqui é o que se estranha.
+recomendo que se publique o laudo como prova de coisa nenhuma. O laudo só
+registra o que eu não sei.
 
 ## nota do compilador
 

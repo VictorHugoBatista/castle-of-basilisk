@@ -12,8 +12,8 @@ A comissão partiu do porto no ano 2 D.U., em navio mercante do consórcio, sem
 bandeira de casa e com a tripulação contratada entre gente de todas as
 línguas do cais. No mesmo dia em que o navio largou, três outras
 embarcações ficaram no cais com as velas recolhidas. A mesa das casas não
-mandou cartas a bordo. O comissário levou os seus votos selados e a
-instrução de abrir cada um na altura própria.
+mandou cartas a bordo. O comissário levou as ordens seladas e a
+instrução de abrir cada uma na altura própria.
 
 O porto de onde se parte é uma cidade de muitas pátrias. Há guildas que
 mandam mais que o prefeito, tipografias que imprimem pasquins de uma noite e
