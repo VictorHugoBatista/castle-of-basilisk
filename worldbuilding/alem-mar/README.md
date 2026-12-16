@@ -12,12 +12,12 @@
 A proposta 1 do estudo de além-mar, montada como um volume só: **O fim das
 cartas e a relação da costa do outro lado**. O gatilho é o silêncio. As três
 casas do reino (norte, sal e rio, as que assinam a Partilha em `QUEDA.md`)
-param de escrever para o continente de além-mar. Do outro lado do oceano, a
-guerra entre as casas já tinha terminado em devastação, e a lição deixou um
-acordo de coexistência fria: ninguém confia em ninguém, mas ninguém quer
-repetir o custo. Mandar frota de uma casa só ao encontro das três casas
-mortas seria reabrir a guerra. A saída é uma expedição neutra, financiada em
-conjunto pelas casas e pelas universidades.
+param de escrever para as casas que lhes respondiam no continente de origem.
+Lá, a guerra entre as casas já tinha terminado em devastação, e a lição
+deixou um acordo de coexistência fria: ninguém confia em ninguém, mas
+ninguém quer repetir o custo. Mandar frota de uma casa só ao encontro das
+três casas mortas seria reabrir a guerra. A saída é uma expedição neutra,
+financiada em conjunto pelas casas e pelas universidades.
 
 A expedição chega à costa da bacia, encontra a beira viva e o centro vazio,
 ouve o relato da queda e volta com o primeiro vislumbre de que há coisas
@@ -65,10 +65,11 @@ Não são canon; servem só para os papéis não flutuarem.
    o `LORE.md` não muda por causa dela.
 2. A QUEDA recolhe duas superfícies que o canon já deixa de pé: a conta dos
    grandes e a lenda da beira. Não reconstrói as duas vozes de `QUEDA.md` nem
-   confirma o regente, o servo ou a noite como fato narrado.
+   fecha a noite como fato confirmado; as duas contas ficam como relato
+   recolhido.
 3. A verdade de bastidor do `LORE.md` §10 não entra. O ferreiro examina um
-   fragmento e não sabe o que tem nas mãos. As leituras de metal caído do céu
-   e de liga antiga perdida ficam as duas de pé, sem prova.
+   fragmento e não sabe o que tem nas mãos. As leituras de metal de outra
+   terra e de coisa caída do céu ficam as duas de pé, sem prova.
 4. A expedição não entra no castelo além do seguro, não desce à caverna, não
    vê as paredes pintadas e não chega perto da coroa. As lacunas 12, 13, 15,
    16 e 17 do `LORE.md` continuam abertas.
