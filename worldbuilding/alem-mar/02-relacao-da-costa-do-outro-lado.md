@@ -70,17 +70,18 @@ bancas com panela no fogo frio, prateleiras cheias, roupas dobradas em camas.
 Não havia corpo. Não havia gato, cachorro nem galinha. Havia uma quietação
 que o naturalista comparou a casa fechada e o piloto comparou a armadilha.
 
-A cidade de dentro dos muros é outra coisa. As portas estão abertas por
-dentro. Algumas janelas estão limpas, outras cobertas de limo. No portão
-maior, a pedra que devia trazer o nome da cidade está gasta: só restam
-`...··· DO..A...`, e nem o hidrógrafo nem o arquivista souberam completar. A beira
-não completou também. Dizem que o nome se apagou antes de qualquer mapa
-copiar.
+A cidade de dentro dos muros é outra coisa. A beira conta que as portas
+estão abertas por dentro, que algumas janelas estão limpas e outras cobertas
+de limo. No portão maior, a pedra que devia trazer o nome da cidade está
+gasta: só restam `...··· DO..A...`, e nem o hidrógrafo nem o arquivista
+souberam completar. A beira não completou também. Dizem que o nome se
+apagou antes de qualquer mapa copiar.
 
-A comissão não passou do seguro. O comissário alegou o termo, o piloto
+A comissão não cruzou o portão. O comissário alegou o termo, o piloto
 alegou a água e o intérprete disse que nenhum dos homens da beira aceitaria
-guiar quem entrasse. A relação do que se viu está em peça própria. O que se
-deixou por ver é mais do que o que se viu.
+guiar quem entrasse. Tudo o que se sabe do interior veio da boca da beira e
+está em peça própria, anotado como relato. O que se deixou por ver é mais do
+que o que se viu.
 
 ## do retorno
 

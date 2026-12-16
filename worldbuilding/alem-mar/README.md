@@ -41,7 +41,7 @@ limite. O compilador anota em cima sem resolver as contradições.
 | 06 | [`06-coloquio-com-os-homens-da-mare.md`](06-coloquio-com-os-homens-da-mare.md) | Colóquio com os homens da maré sobre a regra de sair | o intérprete | o protocolo oral descrito como hábito de corpo |
 | 07 | [`07-a-queda.md`](07-a-queda.md) | A QUEDA: relato dos homens da maré sobre a noite em que as três casas caíram | transcrição do intérprete | o texto central: a conta dos grandes e a lenda da beira |
 | 08 | [`08-do-ferro-que-nao-veio-de-mina.md`](08-do-ferro-que-nao-veio-de-mina.md) | Do ferro que não veio de mina | o ferreiro | o fragmento comprado na margem e o laudo que não fecha |
-| 09 | [`09-relacao-do-centro-murado.md`](09-relacao-do-centro-murado.md) | Relação do que se viu no centro murado e do que se deixou por ver | a comissão | a cidade vazia, o portão e a recusa de entrar |
+| 09 | [`09-relacao-do-centro-murado.md`](09-relacao-do-centro-murado.md) | Relação do que se viu do centro murado e do que se deixou por ver | a comissão | a cidade de fora, o portão, o relato da beira sobre o interior e a recusa de entrar |
 | 10 | [`10-parecer-sobre-a-antiguidade.md`](10-parecer-sobre-a-antiguidade.md) | Parecer sobre a antiguidade do que habita a bacia | o parecerista | o primeiro vislumbre das criaturas mais velhas que a humanidade |
 | 11 | [`11-nota-do-compilador.md`](11-nota-do-compilador.md) | Nota do compilador | o compilador | o que o volume virou nas universidades e o que ficou de fora |
 
@@ -70,9 +70,11 @@ Não são canon; servem só para os papéis não flutuarem.
 3. A verdade de bastidor do `LORE.md` §10 não entra. O ferreiro examina um
    fragmento e não sabe o que tem nas mãos. As leituras de metal de outra
    terra e de coisa caída do céu ficam as duas de pé, sem prova.
-4. A expedição não entra no castelo além do seguro, não desce à caverna, não
-   vê as paredes pintadas e não chega perto da coroa. As lacunas 12, 13, 15,
-   16 e 17 do `LORE.md` continuam abertas.
+4. A expedição não entra na cidade murada nem na pedra. O interior chega só
+   pelo relato da beira, marcado como relato; a comissão não desce à caverna,
+   não vê as paredes pintadas e não chega perto da coroa. Uma pessoa se
+   aventurou a entrar e não voltou. As lacunas 12, 13, 15, 16 e 17 do
+   `LORE.md` continuam abertas.
 5. O primeiro vislumbre das criaturas mais velhas que a humanidade fica como
    parecer, com duas leituras: antiguidade literal, anterior ao homem, ou
    antiguidade anterior à escrita e ao reino. O parecer não decide.

@@ -46,11 +46,11 @@ anotei a distância.
 ## iv. da cidade de fora e da cidade de dentro
 
 A cidade de fora dos muros é grande, de telhado inteiro e rua lajeada, e está
-vazia. A cidade de dentro é de pedra lavrada e está vazia também. Não há
-corpo em lugar nenhum, salvo uns ossos em cela de que a comissão só ouviu
-falar. O mapa da cidade de dentro não se levantou porque a comissão não
-entrou. O portão está aberto, as portas internas também, e a beira não
-guia ninguém para dentro.
+vazia. A cidade de dentro é de pedra lavrada e está vazia também. A beira
+diz que não há corpo em lugar nenhum, salvo uns ossos em cela trancada que
+ninguém abre. O mapa da cidade de dentro não se levantou porque a comissão
+não entrou. O portão está aberto; as portas internas também, segundo a
+beira, e a beira não guia ninguém para dentro.
 
 O portão traz uma inscrição gasta. Li `...··· DO..A...`. Não é possível
 saber se é nome de cidade, de casa ou de coisa. Nenhuma carta de navegação

@@ -29,11 +29,11 @@ neutra ao reino de além-mar, com as condições seguintes.
    perante a mesa pelo rompimento da paz. A expedição não presta serviço a
    casa alguma em particular.
 
-4. A comissão observa, ouve, mede e copia. Não entra no castelo de pedra
-   além do seguro que a própria comissão fixar. Não desce a poço, canal ou
-   caverna. Não abre sepultura. Não tira objeto de lugar sagrado ou de casa
-   habitada sem licença de quem mora. Se a gente da costa disser para não
-   olhar, não se olha.
+4. A comissão observa, ouve, mede e copia de fora. Não entra na cidade
+   murada nem no castelo de pedra. Não desce a poço, canal ou caverna. Não
+   abre sepultura. Não tira objeto de lugar sagrado ou de casa habitada sem
+   licença de quem mora. Se a gente da costa disser para não olhar, não se
+   olha.
 
 5. Todos os papéis da comissão serão reunidos em um só corpo e copiados para
    o arquivo comum das universidades. Cada casa receberá uma cópia. O

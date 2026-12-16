@@ -1,4 +1,4 @@
-# relação do que se viu no centro murado e do que se deixou por ver
+# relação do que se viu do centro murado e do que se deixou por ver
 
 > **Documento interno — proposta.** Status: `proposta`. Peça 09 do volume
 > [`além-mar`](README.md). Nada aqui aparece em tela; o jogo vence.
@@ -39,36 +39,43 @@ letras que a comissão leu como `NAO OLHE A AGUA`. Não tem assinatura nem
 ano. O piloto leu e não comentou. O comissário mandou copiar a placa para o
 caderno e não mandou tirar a pedra do lugar.
 
-## do que se viu por dentro
+A comissão não cruzou o portão. Perguntou à beira se alguém já tinha
+cruzado. Contaram de uma pessoa que se aventurou a entrar, sozinha, num dos
+primeiros anos. Não voltou mais. Não souberam dizer se era da beira ou de
+fora. Depois disso ninguém tentou.
 
-A comissão não passou do seguro. O seguro foi fixado no primeiro pátio,
-depois da segunda porta, com uma corda amarrada entre duas colunas. Dali se
-vê o corredor principal, as escadas que sobem, as salas laterais com
-colunata, o chão de pedra. As portas internas estão abertas por dentro. Há
-roupa dobrada em cima de camas que se veem pela porta. Há um sapato de
-criança no meio do corredor. Há manchas escuras no chão, que o naturalista
-disse serem de sangue seco e que eu não posso confirmar.
+## do que a beira conta de dentro
 
-Não há corpo no pátio, no corredor, nas salas que se veem. Não há gato, cão,
-cavalo, nem osso de bicho. Os salões mais fundos estão limpos de um jeito
-que não combina com o resto da pedra. O piloto disse que parece limpeza de
-bicho grande. O naturalista disse que é impressão. Eu não digo nada.
+A comissão não viu o interior da cidade murada. O que se sabe dele nesta
+peça veio da boca da beira, que ouviu de quem ouviu, ou do homem que
+escapou do palácio naquela noite. A beira conta que as portas internas
+estão abertas por dentro, que há roupa dobrada em cima de camas e um sapato
+de criança no meio do corredor. Uns dizem que as manchas escuras no chão
+são de sangue seco; outros dizem que são de água parada. A beira conta que
+nas salas laterais há colunata, que as escadas sobem para o que ninguém
+descreve e que os salões mais fundos estão limpos de um jeito que não
+combina com o resto da pedra.
 
-A beira conta que há ossos em celas trancadas e que ninguém abre essas
-celas. Não vimos cela nenhuma. A comissão não entrou nas masmorras, não
+Não há corpo no relato, nem gato, cão, cavalo ou osso de bicho. Os salões
+limpos a beira atribui à passagem da coisa. O naturalista disse que é
+impressão e o piloto disse que é limpeza de bicho grande. Eu não digo nada.
+
+A beira conta também que há ossos em celas trancadas e que ninguém abre
+essas celas. A comissão não viu cela nenhuma. Não entrou nas masmorras, não
 desceu aos canais, não chegou à caverna que a beira diz existir embaixo.
-Não por falta de vontade do hidrógrafo. O comissário leu a cláusula quarta do
-termo em voz alta, na frente de todos, e o piloto mandou recolher a corda
+Não por falta de vontade do hidrógrafo. O comissário leu a cláusula quarta
+do termo em voz alta, na frente de todos, e a comissão voltou para o navio
 antes do meio-dia.
 
 ## do que se deixou por ver
 
-Deixou-se por ver o resto da cidade de dentro, o fundo dos canais, a
+Deixou-se por ver a cidade de dentro inteira, o fundo dos canais, a
 caverna, a coroa e a própria coisa. A comissão não as viu. O que se sabe
 delas está nas outras peças, contado por quem mora na água ou por quem
-ouviu quem mora na água. Aqui se registra só a impressão de quem ficou no
-pátio: a de que o lugar não está abandonado. A porta está aberta, a mesa
-está posta e o chão está limpo. Casa abandonada não fica assim.
+ouviu quem mora na água. Aqui se registra só a impressão de quem ficou do
+lado de fora: a de que o lugar não está abandonado. A porta está aberta, e
+a beira jura que a mesa continua posta e o chão limpo. Casa abandonada não
+fica assim.
 
 ## nota do compilador
 
