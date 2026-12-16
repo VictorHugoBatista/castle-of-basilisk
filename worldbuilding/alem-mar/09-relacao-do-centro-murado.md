@@ -20,9 +20,9 @@ bolso e deixamos o resto.
 O povo da beira diz que a cidade de fora ouviu o que aconteceu dentro dos
 muros naquela noite e saiu antes do amanhecer. Quem tinha parente na margem
 desceu para a água; quem não tinha saiu para longe e não voltou. A cidade
-ficou como estava. Cem anos de sol e chuva entraram nas telhas, mas as
-panelas continuam no fogo. Não sei explicar por que ninguém voltou para
-buscar a colher.
+ficou como estava. Dois ou três anos de sol e chuva entraram nas telhas,
+mas as panelas continuam no fogo. Não sei explicar por que ninguém voltou
+para buscar a colher.
 
 ## do portão
 
