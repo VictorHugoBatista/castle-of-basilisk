@@ -13,7 +13,7 @@ const TICK_MS = 140;
 
 // ---- bits de input (mesmos do WASM) ----
 const IN_UP = 1, IN_DOWN = 2, IN_LEFT = 4, IN_RIGHT = 8, IN_WAIT = 16;
-const IN_SNEAK = 32, IN_RUN = 64;
+const IN_SNEAK = 32, IN_RUN = 64, IN_ATTACK = 128; // J/Z: o golpe melee (fase 2)
 
 // ---- paletas por tema (mesmos índices de attr; o tema troca a referência) ----
 const PAL_CASTLE = [
@@ -34,12 +34,29 @@ const PAL_CASTLE = [
   '#c4b080', // 14 fantasma alucinação 'o' (pálido, ambar lavado)
   '#0a0600', // 15 vazio
   '#9c8c64', // 16 pensamento (a voz da cabeça: âmbar lavado, legível sem gritar)
+  '#d9a53f', // 17 relíquia ¢ (o saque comum: âmbar do tema)
+  '#8a5a28', // 18 cova 'c': terra do ofício (barro escuro, sobressai do âmbar)
+  '#7a9ab8', // 19 guarda 'g': aço afogado (o frio na casa quente — o aço se lê)
+  '#e8dcc0', // 20 devoto 'd': pálido da procissão (osso claro no castelo)
+  '#3fb8a8', // 21 beira-rio 'r': verde da maré (turquesa: o rio é outro mundo)
+  '#d8ccb0', // 22 oferenda 'ª': pálido lavado
+  '#c8d2cc', // 23 relíquia rara '*' e exame: PÁLIDO FRIO (a lore não é
+             // pensamento nem fé: um osso que lembra a água, não o âmbar)
 ];
 const PAL_DUNGEON = [
   '#4d4304', '#7d6c10', '#38300a', '#9a8a1a', '#fff6a0', '#ffe08a', '#e8d25a',
   '#ff2e00', '#7a6a20', '#ff5000', '#a08a20', '#bf1600', '#3f3618',
   '#201500', '#b0a890', '#050300', // 14 = fantasma
   '#9c916a', // 16 pensamento
+  '#c9b445', // 17 relíquia ¢ (âmbar do tema)
+  '#c1873c', // 18 cova 'c': terra do ofício CLARA — o castanho escuro (6b4a1e)
+             // tinha o brilho do piso oliva (4d4304) e o ofício sumia no chão
+             // do próprio cenário; barro claro lê como gente no castanho
+  '#8aa8c4', // 19 guarda 'g': aço afogado
+  '#e0d8b8', // 20 devoto 'd': pálido da procissão
+  '#2fb8a8', // 21 beira-rio 'r': verde da maré
+  '#d0c8a8', // 22 oferenda 'ª': pálido lavado
+  '#c8d2c0', // 23 relíquia rara/exame: pálido frio
 ];
 const PAL_SEWER = [
   '#3e5228', // 0 piso (lodo)
@@ -58,6 +75,13 @@ const PAL_SEWER = [
   '#4a6a3a', // 13 água '=' (waves próprias em colorFor)
   '#8a9a7a', '#030500', // 14 = fantasma (lodo pálido) · 15 vazio
   '#8a936e', // 16 pensamento (voz lavada pelo lodo)
+  '#b0a455', // 17 relíquia ¢ (âmbar do tema)
+  '#5d4a26', // 18 cova 'c': terra do ofício (barro contra o lodo verde)
+  '#c0d4e0', // 19 guarda 'g': aço afogado (o aço pálido se lê no verde)
+  '#e8e0c8', // 20 devoto 'd': pálido da procissão
+  '#40e0d0', // 21 beira-rio 'r': turquesa da maré (o verde-água no lodo oliva)
+  '#d8d0b8', // 22 oferenda 'ª': pálido lavado
+  '#b8ccc8', // 23 relíquia rara/exame: pálido frio (o lodo lavou o osso)
 ];
 const PAL_CAVE = [
   '#3a2f26', // 0 piso (rocha úmida do acervo)
@@ -76,17 +100,25 @@ const PAL_CAVE = [
   '#1f3a42', // 13 água '=' (escura e fria — a umidade de 30 m de rio por cima)
   '#b0a890', '#060403', // 14 = fantasma · 15 vazio
   '#aaa08a', // 16 pensamento (a voz no acervo: osso lavado)
+  '#cbb98a', // 17 relíquia ¢ (âmbar do tema)
+  '#7a5830', // 18 cova 'c': terra do ofício (barro escuro contra o osso)
+  '#7aa0c8', // 19 guarda 'g': aço afogado (o azul frio no covil quente)
+  '#efe6cc', // 20 devoto 'd': pálido da procissão (osso claro)
+  '#38c8b8', // 21 beira-rio 'r': turquesa da maré
+  '#e0d8c0', // 22 oferenda 'ª': pálido lavado
+  '#d8e0d8', // 23 relíquia rara/exame: pálido frio (o osso do acervo)
 ];
 const PAL_BY_THEME = [PAL_CASTLE, PAL_DUNGEON, PAL_SEWER, PAL_CAVE];
 let PAL = PAL_CASTLE;
 const WATER_ATTR = 13;
 const GHOST_ATTR = 14; // 'o': as mentiras do RT (alucinações do medo)
 const THOUGHT_ATTR = 16; // a voz da cabeça (os pensamentos do RT — attr 16 é ADITIVO à paleta 0..15)
+const LORE_ATTR = 23;    // a relíquia rara '*' e a página do exame (pálido frio)
 const PULSE_ATTRS = new Set([4, 5, 7]);
 // attrs "vivos": a cor respira no tempo (pulso/blink de attr, onda de lodo,
 // fantasma pálido) — repintam TODO frame independente do diff (que compara
 // bytes; cor viva não muda byte nenhum)
-const ANIM_ATTRS = new Set([4, 5, 7, 9, 13, 14]);
+const ANIM_ATTRS = new Set([4, 5, 7, 9, 13, 14, 18, 19, 20, 21, 22, 23]);
 const BLINK_ATTR = 9;
 const DIM_FLAG = 0x80;
 
@@ -103,9 +135,17 @@ const { instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {});
 const w = instance.exports;
 w.pfb_init();
 
-// STATS: 32 bytes — [18] medo (0..100), [19] nível (0..4). O WASM publica o
-// bloco; os [0..17] seguem idênticos ao contrato antigo (mudança aditiva).
-const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 32);
+// STATS: 48 bytes — [18] medo (0..100), [19] nível (0..4), [22] sacola
+// (0..16), [23] MAX_DEPTH da run, [24] HP (4 = cheia), [25] arma, [26]
+// armadura, [27] cooldown do golpe restante, [28] corpos da casa em pé,
+// [29] o disfarce da túnica (1 intacto), [30..45] a ORIGEM de cada relíquia
+// da sacola (cada tipo de moeda tem contador próprio no HUD, por tema de
+// origem), [46] id do exame (0 = nenhum), [47] página do exame. O WASM
+// publica o bloco; os [0..21] seguem idênticos ao contrato antigo (mudança
+// ADITIVA — janela [22..23] da extração, prd-extracao-saqueadores-vida.md fase 1; [24..27] da vida
+// e do golpe, prd-extracao-saqueadores-vida.md fase 2; [28..29] da casa habitada, prd-extracao-saqueadores-vida.md fase 3;
+// [30..45] da estante, prd-extracao-saqueadores-vida.md fase 5; [46..47] do exame, prd-extracao-saqueadores-vida.md fase 6).
+const stats = new Uint8Array(w.memory.buffer, w.pfb_stats_ptr(), 48);
 const N_MAX = w.pfb_max_n();
 const grid = new Uint8Array(w.memory.buffer, w.pfb_grid_ptr(), N_MAX * 2);
 const uirow = new Uint8Array(w.memory.buffer, w.pfb_ui_ptr(), VW * 2);
@@ -114,17 +154,52 @@ const uirow = new Uint8Array(w.memory.buffer, w.pfb_ui_ptr(), VW * 2);
 // com margem própria — 100% visível, nada corta nem sobrepõe. O TEXTO da
 // dica fica no espaço que SOBRA à direita dela na barra de UI: cabe →
 // alinhado à esquerda; não cabe → rola em letreiro. A placa é de largura
-// DINÂMICA: sem item ela abraça só a coluna dos medidores; com item abre
-// pra caber a coluna de quadros (e o SEPARADOR — o vão entre as colunas —
-// só existe quando há algo carregado). A largura VIVA sai do hudW(): o
-// render do texto e a própria placa leem a MESMA verdade.
-const HUD_X = 2, HUD_H = 46, HUD_MARGIN = 2;
-const HUD_W_BASE = 46; // placa sem item: ruído/fôlego/medo (margens de 5px)
-const HUD_W_ITEM = 72; // com coluna de itens: + vão 10, quadro 16 e folga 5
+// DINÂMICA: sem item ela abraça rótulos+réguas; com a coluna de contadores
+// abre pra caber os quadros à DIREITA (como sempre foi). A largura/altura
+// VIVAS saem do hudW()/hudH(): o render do texto e a própria placa leem a
+// MESMA verdade.
+const HUD_X = 2, HUD_MARGIN = 2;
+const HUD_W_BASE = 78; // rótulos + réguas (o rótulo mora à ESQUERDA da régua)
+const HUD_W_ITEM = 98; // + a coluna de contadores à direita
 const GAP_TEXT = 12;   // o vão texto-placa: a dica nasce GAP_TEXT depois da borda
-function hudW() {
-  return (stats[8] === 1 || stats[20] === 1) ? HUD_W_ITEM : HUD_W_BASE;
+// a coluna de contadores (a mudança do dono: CADA MOEDA com o próprio
+// contador): § coroa ou ¤ fragmento + um quadro POR TIPO de moeda carregada.
+// O tipo é o TEMA de origem (moeda do térreo · insignia de cela · cunha de
+// chumbo · botão de osso — STATS[30..45] carrega a origem de cada relíquia);
+// o glifo é o mesmo ¢, a COR É a origem
+const COIN_KIND_COL = [null, '#b8a888', '#9a9aa4', '#e8dcc0'];
+// os quadros do HUD NASCEM NO RT (HUD_BOXES em ui.rs): a derivação — o que
+// o ladrão carrega e o que o códice dele já conhece — é decisão de jogo, e o
+// glue lê o buffer (8 quadros × 4 bytes: glifo, kind i8, attr, contador) e
+// desenha. kind chega em i8: 0xFF é -1 (a matéria §/¤), 0xFE é -2 (a peça
+// lida do códice); a cor da peça lida é do GRUPO (attr 17..21), a moeda se
+// pinta pelo kind com o COIN_KIND_COL daqui
+const hudBoxView = new Uint8Array(w.memory.buffer, w.pfb_hud_boxes_ptr(), 32);
+function hudBoxes() {
+  const n = w.pfb_hud_boxes();
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const b = i * 4;
+    list.push({
+      g: hudBoxView[b],
+      kind: hudBoxView[b + 1] << 24 >> 24,
+      a: hudBoxView[b + 2] !== 0 ? hudBoxView[b + 2] : null,
+      n: hudBoxView[b + 3] || undefined,
+    });
+  }
+  return list;
 }
+// O CÓDICE (fase 6): bits 1..23 dos textos lidos, com a verdade no RT. Esta
+// cópia é o que o localStorage guarda por último (o baseline do espelho no
+// loop); os quadros do HUD não a leem mais — a peça conhecida já vem
+// derivada no HUD_BOXES
+let codexMask = 0;
+function hudW() {
+  return hudBoxes().length ? HUD_W_ITEM : HUD_W_BASE;
+}
+// a coluna cresce quando os quadros não cabem na placa compacta (5 quadros
+// de 13px + respiro) — nunca menor que as 4 réguas de sempre
+function hudH() { return Math.max(57, hudBoxes().length * 15 + 7); }
 const mapview = new Uint8Array(w.memory.buffer, w.pfb_debug_map_ptr(), N_MAX); // tiles do andar
 // DIFF: o diferencial de render nasce no RUST (diff_pass no fim de render()):
 // [0] flags (bit0 = repinte integral), [1] camX, [2] camY, [3..227] bitmap de
@@ -196,8 +271,8 @@ function ambientTheme() {
 }
 
 // troca de trilha ao mudar de andar: fade das velhas, arranque das novas.
-// Os MENUS (título 0, controles 4, escolha 5) têm tema próprio: 4 = a música
-// do título (receita em web/music/track-titulo.js, maestro em
+// Os MENUS (título 0, controles 4, escolha 5 e loadout 7) têm tema próprio:
+// 4 = a música do título (receita em web/music/track-titulo.js, maestro em
 // music/conductor.js) — atravessa tela em tela sem recomeçar; ao entrar no
 // jogo ela passa de mão em mão para a trilha do TÉRREO (th 0, receita em
 // web/music/track-terreo.js — o drone continua no mesmo D2, no fade)
@@ -854,6 +929,83 @@ function playEvent(ev, pan) {
       thump(0.11, vol * 0.6);
       break;
     }
+    case 25: { // EV_RELIC: o ¢ entra na sacola — o jingle pequeno do metal de ladrão
+      blip({ type: 'triangle', f0: 1560, dur: 0.07, vol: 0.07 });
+      blip({ type: 'triangle', f0: 2080, dur: 0.09, vol: 0.05, delay: 0.05 });
+      noiseBurst({ dur: 0.03, vol: 0.03, f: 5200, q: 5, delay: 0.02 });
+      break;
+    }
+    case 26: { // EV_BAG_FULL: sacola cheia — o pegar FALHA: baque surdo de slot negado
+      blip({ type: 'sine', f0: 150, f1: 90, dur: 0.12, vol: 0.09 });
+      noiseBurst({ dur: 0.06, vol: 0.04, f: 700, q: 2, delay: 0.03 });
+      break;
+    }
+    case 27: { // EV_HIT: o golpe ACERTA — o estilete rasga: metal curto e agudo
+      blip({ type: 'square', f0: 2100, f1: 860, dur: 0.07, vol: 0.09 });
+      noiseBurst({ dur: 0.05, vol: 0.06, f: 3600, q: 4, delay: 0.01 });
+      break;
+    }
+    case 28: { // EV_MISS: o golpe erra — só o ar: whoosh curto, o eco que ELA ouve
+      noiseBurst({ dur: 0.16, vol: 0.05, f: 620, q: 0.8 });
+      blip({ type: 'sine', f0: 260, f1: 140, dur: 0.1, vol: 0.04, delay: 0.02 });
+      break;
+    }
+    case 29: { // EV_ARM: a armadura cede — o metal amortece e rasga: couro + aço
+      noiseBurst({ dur: 0.09, vol: 0.07, f: 900, q: 1.2 });
+      blip({ type: 'square', f0: 480, f1: 210, dur: 0.12, vol: 0.08, delay: 0.02 });
+      break;
+    }
+    case 30: { // EV_NPDIE: o baque do corpo — peso dobrado no chão, o ofício caiu
+      thump(0, 0.13);
+      thump(0.09, 0.09);
+      break;
+    }
+    case 31: { // EV_ASSENT: o assentamento — um fôlego longo e um tom baixo que
+               // resolve (o OPOSTO do stinger): o devoto ajoelhado morreu, e o
+               // castelo inteiro fica mais silencioso por isso
+      noiseBurst({ dur: 0.75, vol: 0.045, f: 480, q: 0.6 });
+      blip({ type: 'sine', f0: 108, f1: 54, dur: 1.5, vol: 0.09, delay: 0.06 });
+      blip({ type: 'sine', f0: 54, f1: 40, dur: 1.1, vol: 0.05, delay: 0.2 });
+      break;
+    }
+    case 32: { // EV_EXAM: o exame abre — o pálido acorda sem susto: um vidro
+               // fino e uma respiração de papel (a lore não é pensamento)
+      blip({ type: 'triangle', f0: 980, f1: 1320, dur: 0.22, vol: 0.045 });
+      blip({ type: 'sine', f0: 1960, dur: 0.4, vol: 0.02, delay: 0.03 });
+      noiseBurst({ dur: 0.18, vol: 0.022, f: 5200, q: 8, delay: 0.02 });
+      break;
+    }
+    case 33: { // EV_PAGE: a página virou — papel seco/ pedra raspando, curto
+      noiseBurst({ dur: 0.06, vol: 0.03, f: 2600, q: 2.2 });
+      blip({ type: 'triangle', f0: 1380, f1: 1200, dur: 0.045, vol: 0.018 });
+      break;
+    }
+    // 34 ficou livre: a pá da Cova saiu do passo (tocava a cada 2 ticks e
+    // virava um tambor contínuo na masmorra)
+    case 35: { // EV_PLATE: a passada de couraça — o peso da placa range no passo
+      thump(0, 0.055);
+      noiseBurst({ dur: 0.05, vol: 0.03, f: 1400, q: 6, delay: 0.015 });
+      break;
+    }
+    case 36: { // EV_BELL: o sino da FÉ tocada — um toque, a procissão responde
+      blip({ type: 'sine', f0: 620, dur: 0.9, vol: 0.05 });
+      blip({ type: 'sine', f0: 930, dur: 0.7, vol: 0.03, delay: 0.02 });
+      blip({ type: 'sine', f0: 1240, dur: 0.4, vol: 0.02, delay: 0.05 });
+      break;
+    }
+    case 37: { // EV_SHRIEK: o grito de fuga — agudo rasgado que cai, o pânico alheio
+      noiseBurst({ dur: 0.22, vol: 0.07, f: 2600, q: 2.5 });
+      blip({ type: 'sawtooth', f0: 1450, f1: 640, dur: 0.24, vol: 0.06, delay: 0.01 });
+      break;
+    }
+    case 38: { // EV_PING: o material chia — a sua posição exata foi entregue a ela
+      // (fase 7). Curto, frio e metálico: o chiado não é seu, é da peça. O
+      // coração galopa no mesmo tick (o peito acelera junto com o traidor).
+      blip({ type: 'sine', f0: 2480, f1: 1660, dur: 0.1, vol: 0.06 });
+      noiseBurst({ dur: 0.05, vol: 0.035, f: 6400, q: 8, delay: 0.01 });
+      blip({ type: 'triangle', f0: 430, f1: 180, dur: 0.28, vol: 0.035, delay: 0.04 });
+      break;
+    }
   }
 }
 
@@ -880,7 +1032,11 @@ const KEYMAP = {
 // em qualquer modo (Ctrl+W fecharia o navegador, por isso não existe W de corrida).
 // Shift é passada silenciosa; correr é "você e o eco contra a pedra".
 const RUN_CODES = ['KeyX', 'KeyK'];
+// golpe = J ou Z, SEMPRE — mesma disciplina das duas de correr: a mão que
+// descansa no Z não precisa atravessar o teclado até o J a cada balanço
+const ATTACK_CODES = ['KeyJ', 'KeyZ'];
 const runHeld = new Set(); // por tecla: soltar uma não derruba a corrida da outra
+const attackHeld = new Set(); // idem no golpe: soltar o J não corta o Z segurado
 
 // bits de input das telas de menu (mesmos números do WASM):
 // 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 CONFIRMAR, 64 VOLTAR — e as letras do
@@ -897,17 +1053,83 @@ const MENU_CODES = {
   KeyB: 32,
 };
 
-function startGame() {
+// ---- A ESTANTE (fase 5): o que você extraiu e sobreviveu para contar.
+// O localStorage guarda o espelho; o RT recebe no boot e passa a ser a
+// verdade da sessão (o confirmar da tela de loadout CONSOME o que saiu
+// dela, a extração e a vitória DEVOLVEM com a origem de cada relíquia) —
+// e o espelho volta para o navegador a cada mudança dele. Máscaras de
+// armas (ids 2..5) e armaduras (1..3) + relíquias por andar de origem
+// (nibble k = andar k+1).
+const ESTANTE_KEY = 'cob_estante';
+function loadEstante() {
+  let e = null;
+  try { e = JSON.parse(localStorage.getItem(ESTANTE_KEY) || 'null'); } catch (err) {}
+  const mW = (e && (e.w | 0)) || 0, mA = (e && (e.a | 0)) || 0;
+  const r = e && Array.isArray(e.r) ? e.r : [0, 0, 0, 0, 0, 0, 0, 0];
+  let rels = 0;
+  for (let k = 0; k < 8; k++) rels |= ((r[k] | 0) & 15) << (k * 4);
+  w.pfb_shelf_set(mW & 0b111111, mA & 0b1111, rels);
+}
+function saveEstante() {
+  try {
+    const s = new Uint8Array(w.memory.buffer, w.pfb_shelf_ptr(), 16);
+    const dv = new DataView(s.buffer, s.byteOffset, 16);
+    localStorage.setItem(ESTANTE_KEY, JSON.stringify({
+      w: dv.getUint32(0, true) & 0b111111,
+      a: dv.getUint32(4, true) & 0b1111,
+      r: Array.from(s.slice(8, 16)),
+    }));
+  } catch (err) {}
+}
+loadEstante(); // a estante amanhece com o que as runs de antes deixaram
+
+// ---- O CÓDICE (fase 6): o que o ladrão leu não sai dele. ----
+// O RT entrega o id lido (STATS[46]/[47]); o JS acumula no localStorage e
+// devolve o espelho ao RT no boot — a mesma disciplina da estante (o Rust
+// é a verdade da sessão, o navegador é a memória entre sessões). A relíquia
+// lida numa run PERDIDA continua no códice: a morte não passa por aqui.
+const CODEX_KEY = 'cob_codice';
+const CODEX_MASK = 0xfffffe; // bits 1..23 (LORE_COUNT 24; o 0 não é texto)
+function loadCodice() {
+  let m = 0;
+  try { m = (parseInt(localStorage.getItem(CODEX_KEY) || '0', 10) | 0) >>> 0; } catch (err) {}
+  codexMask = m & CODEX_MASK;
+  w.pfb_codex_set(codexMask);
+  // o RT devolve a máscara da SESSÃO: ele liga os bits do próprio ladrão
+  // (estilete + roupas) que nascem conhecidos; esta cópia fica como
+  // baseline do espelho no loop (o HUD não a lê — os quadros vêm do RT)
+  codexMask = (w.pfb_codex_get() >>> 0) & CODEX_MASK;
+}
+function saveCodice() {
+  try {
+    codexMask = (w.pfb_codex_get() >>> 0) & CODEX_MASK;
+    localStorage.setItem(CODEX_KEY, String(codexMask));
+  } catch (err) {}
+}
+loadCodice(); // o título já nasce sabendo o que foi lido antes
+
+// a ESTANTE acabou de abrir: o ENTER que abriu a tela (ou o repeat dele)
+// não pode confirmar o loadout sem o jogador ver a estante — a tecla tem
+// que ser SOLTA antes do próximo confirmar
+let loadoutWaitRelease = false;
+
+function openLoadout() {
   held.clear();
   runHeld.clear();
-  w.pfb_new_game((Date.now() & 0x7fffffff) | 1); // deterministic xorshift32 seed
+  attackHeld.clear();
+  loadoutWaitRelease = true; // soltar o ENTER que abriu a estante
+  w.pfb_loadout_open((Date.now() & 0x7fffffff) | 1); // deterministic xorshift32 seed
 }
 
 function menuStep(e) {
   const code = MENU_CODES[e.code];
   if (code === undefined) return false;
+  if (stats[0] === 7 && code === 16 && loadoutWaitRelease) {
+    e.preventDefault();
+    return true; // o ENTER de abertura não escolhe: solte e aperte de novo
+  }
   w.pfb_menu(code);
-  if (stats[13] === 1) startGame(); // menu confirmou "Iniciar"
+  if (stats[13] === 1) openLoadout(); // menu confirmou "Iniciar": a estante arma o ladrão antes
   forceRedraw();
   e.preventDefault();
   return true;
@@ -979,14 +1201,21 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
-  // telas de menu (titulo 0, controles 4 e escolha 5): as teclas vao direto pro WASM
-  // — nas CONTROLES, o próprio RT rastreia o KONAMI (B/A são bits de menu)
-  if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5) {
+  // telas de menu (titulo 0, controles 4, escolha 5, loadout 7, CODICE 8 e o
+  // MODO DEBUG 9): as teclas vao direto pro WASM — nas CONTROLES, o próprio RT
+  // rastreia o KONAMI (B/A são bits de menu); no loadout/debug, o A muda a
+  // escolha junto
+  if (stats[0] === 0 || stats[0] === 4 || stats[0] === 5 || stats[0] === 7 || stats[0] === 8 || stats[0] === 9) {
     if (menuStep(e)) return;
   }
-  // morte/vitória: ENTER reinicia (como sempre)
-  if ((stats[0] === 2 || stats[0] === 3) && e.code === 'Enter') {
-    startGame();
+  // morte: ENTER volta ao TÍTULO (fase 2: a run queimou — loadout e sacola
+  // vão com os ossos; o extraído persiste na estante da fase 5)
+  if (stats[0] === 2 && e.code === 'Enter') { w.pfb_menu(16); forceRedraw(); e.preventDefault(); return; }
+  // vitória/extração: ENTER abre o loadout — "OUTRO DESTINO" nasce da
+  // estante que o desfecho acabou de alimentar (o RT já absorveu: as
+  // relíquias da sacola voltaram com a origem, a peça de drop entrou)
+  if ((stats[0] === 3 || stats[0] === 6) && e.code === 'Enter') {
+    openLoadout();
     forceRedraw();
     e.preventDefault();
     return;
@@ -996,14 +1225,19 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { held.add(IN_WAIT); e.preventDefault(); return; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { held.add(IN_SNEAK); return; }
   if (RUN_CODES.includes(e.code)) { runHeld.add(e.code); e.preventDefault(); return; }
+  // golpe (fase 2): J ou Z segurado balança no ritmo do cooldown (a RT decide)
+  if (ATTACK_CODES.includes(e.code)) { attackHeld.add(e.code); e.preventDefault(); return; }
 });
 window.addEventListener('pointerdown', wakeAudio); // o clique que foca a página também acorda o castelo
 window.addEventListener('keyup', (e) => {
+  // soltar o confirmar libera o ENTER da estante (o de abertura não escolhe)
+  if (e.code === 'Enter' || e.code === 'Space') loadoutWaitRelease = false;
   const bit = KEYMAP[e.code];
   if (bit !== undefined) { held.delete(bit); return; }
   if (e.code === 'Space') held.delete(IN_WAIT);
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') held.delete(IN_SNEAK);
   if (RUN_CODES.includes(e.code)) runHeld.delete(e.code);
+  if (ATTACK_CODES.includes(e.code)) attackHeld.delete(e.code);
 });
 
 function inputBits() {
@@ -1015,6 +1249,7 @@ function inputBits() {
   else if (held.has(IN_WAIT)) b = IN_WAIT;
   if (held.has(IN_SNEAK)) b |= IN_SNEAK;
   if (runHeld.size > 0) b |= IN_RUN; // X e/ou K: um solto, o outro segue correndo
+  if (attackHeld.size > 0) b |= IN_ATTACK; // J e/ou Z: o golpe (bit 128)
   return b;
 }
 
@@ -1403,11 +1638,21 @@ function colorFor(ch, attr, nowMs) {
     // ondulação lenta de lodo: cada célula corrói o brilho no tempo
     const p = 0.78 + 0.22 * Math.sin(nowMs * 0.0028);
     col = shade(col, p);
+  } else if (a >= 18 && a <= 22) {
+    // os saqueadores são VIVOS: o corpo respira devagar (0.82..1.0) — um
+    // 'c' parado no escuro nunca vira o piso; a oferta respira com eles
+    const p = 0.9 + 0.1 * Math.sin(nowMs * 0.0023 + a * 1.7);
+    col = shade(col, p);
   } else if (a === THOUGHT_ATTR) {
     // a voz da cabeça: respira devagar e na faixa ALTA (0.78..0.92) —
     // murmura, mas se lê de primeira (o texto foi encurtado para nunca
     // rolar em letreiro; a legibilidade é do texto E do contraste)
     const p = 0.78 + 0.14 * Math.sin(nowMs * 0.0019);
+    col = shade(col, p);
+  } else if (a === LORE_ATTR) {
+    // a lore: um pulso PÁLIDO e mais lento que o pensamento (0.68..0.90) —
+    // o objeto lido respira no frio; a página lê sem piscar
+    const p = 0.68 + 0.22 * Math.sin(nowMs * 0.0026);
     col = shade(col, p);
   } else if (PULSE_ATTRS.has(a)) {
     // brilho respirando — na tela de título, o '#' com attr 7 é OLHO dela:
@@ -1685,11 +1930,15 @@ function render(nowMs) {
   w.pfb_diff_ack();
 }
 
-// HUD: medidor de som (o "quanto te ouviam agora") + fôlego + MEDO (terceira
+// HUD: medidor de SOM (o "quanto te ouviam agora") + FÔLEGO + MEDO (terceira
 // régua: sobe a cada vislumbre, DESCE devagar demais — e piso 4 não existe:
-// em 100 você morre antes de ver a barra cheia) + slot do ITEM carregado.
+// em 100 você morre antes de ver a barra cheia) + VIDA (quarta régua, a do
+// combate entre humanos) + a FAIXA DE CONTADORES (cada moeda com o próprio
+// contador, §/¤ com os seus).
 // A placa mora no CANTO INFERIOR ESQUERDO, junto da barra de texto, com
 // margem própria (2px) — 100% visível dentro do canvas, nada a corta.
+// CADA RÉGUA LEVA O RÓTULO dela em 8px (a indicação que faltava: sem saber
+// o que a barra mede, ela é só decoração).
 function drawHUD() {
   if (stats[0] !== 1) return;
   const now = performance.now();
@@ -1697,18 +1946,33 @@ function drawHUD() {
   const fear = stats[18] || 0;
   const fl = stats[19] || 0;
 
-  // ---- placa tripla + coluna de itens: ancorada no canto inferior esquerdo,
-  // largura DINÂMICA (hudW): sem item ela é compacta; com item ela abre ----
-  const hx = HUD_X, hy = canvas.height - HUD_H - HUD_MARGIN;
+  // ---- placa: ancorada no canto inferior esquerdo, largura/altura
+  // DINÂMICAS (hudW/hudH): sem item ela é compacta; com a coluna, abre ----
+  const hh = hudH();
+  const hx = HUD_X, hy = canvas.height - hh - HUD_MARGIN;
   const pw = hudW();
   ctx.fillStyle = 'rgba(5,2,0,0.80)';
-  ctx.fillRect(hx, hy, pw, HUD_H);
+  ctx.fillRect(hx, hy, pw, hh);
   ctx.strokeStyle = 'rgba(138,95,0,0.6)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(hx + 0.5, hy + 0.5, pw - 1, HUD_H - 1);
+  ctx.strokeRect(hx + 0.5, hy + 0.5, pw - 1, hh - 1);
+  // o rótulo da régua: 8px âmbar VIVO, à ESQUERDA da régua dele, alinhado à
+  // direita (encosta na régua — o olho lê o nome antes da medida). O
+  // save/restore devolve o alinhamento do contexto: o render por células do
+  // frame seguinte conta com textAlign 'left' (sem isso, todo glifo do grid
+  // era puxado para a esquerda e invadia a célula vizinha)
+  const label = (s, y) => {
+    ctx.save();
+    ctx.font = 'bold 8px monospace';
+    ctx.fillStyle = '#ffb000';
+    ctx.textAlign = 'right';
+    ctx.fillText(s, 34, y);
+    ctx.restore();
+  };
 
-  // ---- medidor de ruído: 3 casas grossas, acende com o nível ----
-  const bw = 10, bh = 14, gap = 3, bx = 7, by = hy + 5;
+  // ---- SOM: 3 casas grossas, acende com o nível (o quanto te ouviam AGORA) ----
+  const bw = 10, bh = 12, gap = 2, bx = 38, by = hy + 6;
+  label('SOM', by + bh / 2);
   for (let k = 0; k < 3; k++) {
     const x = bx + k * (bw + gap);
     // moldura da casa (sempre visível: lê-se o envelope mesmo apagado)
@@ -1729,15 +1993,17 @@ function drawHUD() {
     }
   }
 
-  // ---- fôlego: régua fina sob as casas, mesma largura do medidor ----
+  // ---- FÔLEGO: régua fina, mesma largura do medidor ----
   const fx = bx, fy = by + bh + 5, fw = bw * 3 + gap * 2;
+  label('FOLEGO', fy + 2);
   ctx.fillStyle = 'rgba(107,68,0,0.35)';
   ctx.fillRect(fx, fy, fw, 4);
   ctx.fillStyle = stats[11] < 25 ? '#ff5000' : '#8a5f00';
   ctx.fillRect(fx, fy, Math.max(2, Math.round(fw * stats[11] / 100)), 4);
 
-  // ---- medo: régua trêmula — quanto maior o nível, mais a barra VIBRA ----
+  // ---- MEDO: régua trêmula — quanto maior o nível, mais a barra VIBRA ----
   const mfy = fy + 11;
+  label('MEDO', mfy + 2.5);
   ctx.fillStyle = 'rgba(107,68,0,0.35)';
   ctx.fillRect(fx, mfy, fw, 5);
   if (fear > 0) {
@@ -1753,34 +2019,65 @@ function drawHUD() {
     ctx.fillRect(fx + jx, mfy + jy, Math.max(2, Math.round(fw * fear / 100)), 5);
   }
 
-  // ---- itens: cada item é um QUADRO individual ----
-  // uma coluna, um abaixo do outro, e SÓ do que existe: item pego nasce
-  // com moldura e glifo (§ coroa / ¤ fragmento — a mesma matéria, brilho
-  // vivo do attr 5); sem item coletado, caixa nenhuma aparece (nada de
-  // envelope fantasma). Nome nenhum: o glifo É o nome. O HUD não mente —
-  // STATS[8]/[20] são o espelho honesto da cerca do heart_tick.
-  const ITW = 16, ITH = 16, IGAP = 3;
-  const crownHeld = stats[8] === 1; // 1 = a coroa é SUA
-  const held = [];
-  if (crownHeld) held.push(0xA7);                     // § coroa
-  if (stats[20] === 1 && !crownHeld) held.push(0xA4); // ¤ fragmento (enquanto é ELE)
-  for (let i = 0; i < held.length; i++) {
-    // coluna depois do VÃO — e o vão só existe SE a coluna existe: placa
-    // compacta não reserva espaço de item fantasma. O x é DERIVADO do canto
-    // direito da placa com item (17 = a folga de 5 que sobra do quadro),
-    // então mexer no tamanho da placa alinha a coluna sem recalcular nada
-    const ix = hx + (HUD_W_ITEM - ITW - 5), iy = hy + 5 + i * (ITH + IGAP);
-    ctx.strokeStyle = 'rgba(138,95,0,0.70)';
-    ctx.strokeRect(ix + 0.5, iy + 0.5, ITW - 1, ITH - 1);
-    ctx.fillStyle = 'rgba(107,68,0,0.18)';
-    ctx.fillRect(ix + 2, iy + 2, ITW - 4, ITH - 4);
-    ctx.save();
-    ctx.textAlign = 'center'; // glifo centrado de verdade (left nasce torto)
-    ctx.font = 'bold 12px monospace';
-    ctx.fillStyle = colorFor(held[i], 5, now);
-    ctx.fillText(String.fromCharCode(held[i]), ix + ITW / 2, iy + ITH / 2 + 1);
-    ctx.restore();
+  // ---- VIDA: a régua do ladrão (stats[24], 4 = cheia) — sangue na placa:
+  // cheia é vermelho calmo; a 1 ela pulsa (o corpo sabe que é a última).
+  // Ela NÃO lê esta régua: o toque e o olhar dela não negociam com ela
+  const vfy = mfy + 12;
+  label('VIDA', vfy + 2.5);
+  ctx.fillStyle = 'rgba(107,68,0,0.35)';
+  ctx.fillRect(fx, vfy, fw, 5);
+  const hpv = stats[24] || 0;
+  if (hpv > 0) {
+    let vcol = '#bf1600'; // o mesmo vermelho do corpo dela: sangue é sangue
+    if (hpv === 1) vcol = shade('#bf1600', 0.6 + 0.4 * Math.sin(now * 0.035));
+    ctx.fillStyle = vcol;
+    ctx.fillRect(fx, vfy, Math.max(2, Math.round(fw * hpv / 4)), 5);
   }
+
+  // ---- a COLUNA DE CONTADORES (à direita, como sempre foi): cada moeda
+  // com o PRÓPRIO contador ----
+  // um quadro por tipo de moeda (a COR É a origem: âmbar do tema = moeda
+  // do térreo, pálido = insignia de cela, chumbo = cunha, osso claro =
+  // botão de osso) com o contador dele no canto; § coroa e ¤ fragmento
+  // com os seus quadros (a mesma matéria, brilho vivo do attr 5). Só o
+  // que existe: sem item coletado, caixa nenhuma (nada de envelope
+  // fantasma). O HUD não mente — a lista de quadros nasce no RT
+  // (HUD_BOXES: a cerca do heart_tick e a sacola, derivadas no ui.rs).
+  const boxes = hudBoxes();
+  if (boxes.length) {
+    const n = boxes.length;
+    const ix = hx + pw - 17; // o quadro (12px) encosta na borda direita com folga de 5
+    // a coluna CENTRALIZA na altura da placa (5 quadros não cabem nas 57
+    // de sempre — a placa cresce no hudH e os quadros respiram no meio)
+    const iy0 = hy + Math.max(5, (hh - (n * 15 - 2)) / 2);
+    for (let i = 0; i < n; i++) {
+      const b = boxes[i];
+      const iy = iy0 + i * 15; // quadro 13 + vão 2
+      ctx.strokeStyle = 'rgba(138,95,0,0.70)';
+      ctx.strokeRect(ix + 0.5, iy + 0.5, 12, 12);
+      ctx.fillStyle = 'rgba(107,68,0,0.18)';
+      ctx.fillRect(ix + 2, iy + 2, 9, 9);
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 10px monospace';
+      if (b.kind < 0) {
+        // §/¤: o brilho vivo da matéria (attr 5 por construção); a arma/
+        // armadura lida (fase 6) usa a cor do grupo e o glifo do drop
+        ctx.fillStyle = colorFor(b.g, b.a != null ? b.a : 5, now);
+        ctx.fillText(String.fromCharCode(b.g), ix + 6.5, iy + 6.5);
+      } else {
+        ctx.fillStyle = b.kind === 0 ? colorFor(0xA2, 17, now) : shade(COIN_KIND_COL[b.kind], 0.92);
+        ctx.fillText('¢', ix + 6, iy + 6);
+        // o contador do tipo: canto inferior direito do quadro
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = 'rgba(5,2,0,0.95)';
+        ctx.fillText(String(b.n), ix + 11.5, iy + 11.5);
+      }
+      ctx.restore();
+    }
+  }
+  ctx.textAlign = 'left'; // o render por células do próximo frame conta com ele
   ctx.font = 'bold 15px monospace'; // restaura: o render por células conta com ele
 }
 
@@ -1877,7 +2174,21 @@ function frame(nowMs) {
       safe(() => setAmbience(false), 'ambiente'); // morte/vitória: o corpo do ar morre — a coda ('derrota'/'vitoria') fica com a tela
     }
   }
-  lastState = stats[0];
+  // o CÓDICE (fase 6): a leitura abre no MEIO da run — o bit novo no RT
+  // vai para o localStorage JÁ (o par id/página em STATS[46]/[47] pode até
+  // nascer e fechar dentro do mesmo frame; o espelho de bits não perde).
+  // Morte e extração não são o gatilho: a lore lida já está guardada.
+  const cm = w.pfb_codex_get() >>> 0;
+  if (cm !== codexMask) safe(saveCodice, 'codice');
+  // a estante fala com o navegador: o RT é a verdade da sessão (o confirmar
+  // do loadout CONSOME o que saiu dela, o desfecho sobrevivido DEVOLVE) —
+  // o espelho vai para o localStorage nas transições onde ele mudou. O
+  // estado lido é o do FIM do frame: a extração/vitória nasce DENTRO do
+  // passo (no topo do frame ainda é 1) e o absorve tem que persistir JÁ
+  // neste frame — senão recarregar na tela do desfecho perde o saque
+  const stEnd = stats[0];
+  if (stEnd !== lastState && (stEnd === 1 || stEnd === 3 || stEnd === 6)) safe(saveEstante, 'estante');
+  lastState = stEnd;
 
   safe(() => render(nowMs), 'render');
   safe(() => fearScreen(nowMs), 'tremor do medo');

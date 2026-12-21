@@ -40,6 +40,57 @@ pub(crate) fn carve_v(x: i32, y0: i32, y1: i32) {
     }
 }
 
+// carimbo 2x2 ancorado para dentro: a borda do mapa (W-1/H-1) fica parede e
+// o túnel nunca nasce com 1 tile de largura (nem o meandro nem a emergência)
+fn stamp2(x: i32, y: i32) {
+    let cx = x.clamp(1, W() as i32 - 3);
+    let cy = y.clamp(1, H() as i32 - 3);
+    for yy in cy..=cy + 1 {
+        for xx in cx..=cx + 1 {
+            unsafe {
+                let i = idx(xx as usize, yy as usize);
+                if MAP[i] == T_WALL { MAP[i] = T_FLOOR; }
+            }
+        }
+    }
+}
+
+// TUNEL TORTO da BOCARRA: passeio que prefere o alvo (70%) e vaga (30%).
+// O carimbo é 2x2 — a passagem é ESTREITA (2 tiles contra as câmaras de
+// 7-13) mas não é fio de cabelo: a boca da câmara se enxerga de longe e o
+// passo não encrava na quina. Guard largo; se o passeio vagar demais, o
+// carve reto e LARGO de emergência fecha o grafo.
+pub(crate) fn carve_meander(x0: i32, y0: i32, x1: i32, y1: i32) {
+    let (mut x, mut y) = (x0, y0);
+    let mut guard = 0i32;
+    while (x != x1 || y != y1) && guard < 2400 {
+        guard += 1;
+        let (dx, dy) = if rndn(10) < 7 {
+            let (ddx, ddy) = (x1 - x, y1 - y);
+            if ddx.abs() > ddy.abs() { (ddx.signum(), 0) } else { (0, ddy.signum()) }
+        } else {
+            match rndn(4) {
+                0 => (1, 0),
+                1 => (-1, 0),
+                2 => (0, 1),
+                _ => (0, -1),
+            }
+        };
+        x = (x + dx).clamp(1, W() as i32 - 2);
+        y = (y + dy).clamp(1, H() as i32 - 2);
+        stamp2(x, y);
+    }
+    if x != x1 || y != y1 {
+        // emergência (o passeio vagou demais): caminho reto fecha o grafo —
+        // mas com o MESMO carimbo 2x2, senão o fecho reintroduz o fio de
+        // 1 tile que a regra da passagem existe para matar
+        let (ax, bx) = if x <= x1 { (x, x1) } else { (x1, x) };
+        for xx in ax..=bx { stamp2(xx, y); }
+        let (ay, by) = if y <= y1 { (y, y1) } else { (y1, y) };
+        for yy in ay..=by { stamp2(x1, yy); }
+    }
+}
+
 pub(crate) fn rcenter(r: usize) -> (i32, i32) {
     ((rget(r, 0) + rget(r, 2)) / 2, (rget(r, 1) + rget(r, 3)) / 2)
 }
@@ -424,7 +475,11 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
             let mut ok = true;
             for k in 0..used {
                 let (ox, oy, orr) = centers[k];
-                if (cx - ox).abs() + (cy - oy).abs() < r + orr + 4 { ok = false; break; }
+                // separação curta: as câmaras ficam a um túnel de verdade,
+                // não a um deserto de rocha com um fio de chão atravessando —
+                // a caverna lê como REDE, e a boca de cada câmara cabe na
+                // vista de quem está na outra
+                if (cx - ox).abs() + (cy - oy).abs() < r + orr + 2 { ok = false; break; }
             }
             if !ok { continue; }
             centers[used] = (cx, cy, r);
@@ -450,6 +505,8 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
         // prefere o alvo (70%) e vaga (30%); guard largo — e se o passeio
         // vagar demais, carve reto de emergência (o grafo fecha, sempre)
         let mut linked: [bool; 12] = [false; 12];
+        let mut deg: [u8; 12] = [0; 12];  // quantas bocas a câmara tem
+        let mut adj: [u16; 12] = [0; 12]; // bit b = túnel a<->b já cavado
         linked[0] = true;
         loop {
             let mut best: (i32, usize, usize) = (i32::MAX, 0, 0);
@@ -462,35 +519,67 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
                 }
             }
             if best.0 == i32::MAX { break; }
-            let (mut x, mut y) = (centers[best.1].0, centers[best.1].1);
-            let (tx, ty) = (centers[best.2].0, centers[best.2].1);
-            let mut guard = 0i32;
-            while (x != tx || y != ty) && guard < 2400 {
-                guard += 1;
-                let (dx, dy) = if rndn(10) < 7 {
-                    let (ddx, ddy) = (tx - x, ty - y);
-                    if ddx.abs() > ddy.abs() { (ddx.signum(), 0) } else { (0, ddy.signum()) }
-                } else {
-                    match rndn(4) {
-                        0 => (1, 0),
-                        1 => (-1, 0),
-                        2 => (0, 1),
-                        _ => (0, -1),
-                    }
-                };
-                x = (x + dx).clamp(1, W() as i32 - 2);
-                y = (y + dy).clamp(1, H() as i32 - 2);
-                unsafe {
-                    let i = idx(x as usize, y as usize);
-                    if MAP[i] == T_WALL { MAP[i] = T_FLOOR; }
-                }
-            }
-            if x != tx || y != ty {
-                // emergencia (o passeio vagou demais): caminho reto fecha o grafo
-                carve_h(y, x, tx);
-                carve_v(tx, y, ty);
-            }
+            carve_meander(centers[best.1].0, centers[best.1].1, centers[best.2].0, centers[best.2].1);
+            deg[best.1] += 1; deg[best.2] += 1;
+            adj[best.1] |= 1 << best.2; adj[best.2] |= 1 << best.1;
             linked[best.1] = true;
+        }
+        // ---- NENHUMA CÂMARA É BECO: a árvore vira rede. Quem ficou com
+        // uma boca só (a folha) ganha a segunda, ligada à câmara mais perto
+        // que ainda não é vizinha. É a regra da fuga: entrou pela boca errada
+        // com ELA na boca certa, há volta — contorna a câmara em vez de
+        // encarar o túnel único. Em cima disso, 1-2 atalhos de desvio. ----
+        for a in 0..used {
+            if deg[a] >= 2 { continue; }
+            let mut best = (i32::MAX, 0usize);
+            for b in 0..used {
+                if a == b || adj[a] & (1 << b) != 0 { continue; }
+                let d = (centers[a].0 - centers[b].0).abs() + (centers[a].1 - centers[b].1).abs();
+                if d < best.0 { best = (d, b); }
+            }
+            if best.0 == i32::MAX {
+                // caverna de DUAS câmaras: as duas já são vizinhas, então a
+                // boca da segunda é uma passagem PARALELA entre elas. Sem ela
+                // o túnel único continuaria sendo o gargalo que esta regra
+                // existe para matar. (Com 3+ câmaras a folha sempre tem uma
+                // não-vizinha; o fallback só alcança o caso `used == 2`.)
+                if used < 2 { continue; } // câmara única: nada a fazer
+                for b in 0..used {
+                    if a == b { continue; }
+                    let d = (centers[a].0 - centers[b].0).abs() + (centers[a].1 - centers[b].1).abs();
+                    if d < best.0 { best = (d, b); }
+                }
+                if best.0 == i32::MAX { continue; }
+            }
+            carve_meander(centers[a].0, centers[a].1, centers[best.1].0, centers[best.1].1);
+            deg[a] += 1; deg[best.1] += 1;
+            adj[a] |= 1 << best.1; adj[best.1] |= 1 << a;
+        }
+        // ---- ATALHOS DE FUGA: o par de câmaras cuja rota MAIS CONTORNA a
+        // distância real (o maior desvio) ganha a passagem extra — é onde
+        // ainda falta chão para cortar caminho. O campo de distância escolhe
+        // o par (sem tocar no rng do passeio). ----
+        if used >= 3 {
+            // o andar da COROA (8) fica sem atalho de desvio — a rede das
+            // folhas basta; 6-7 mantêm os 1-2 da #69 (o mapa do primeiro
+            // andar é o dos cenários e o atalho não encurta a fuga do fundo
+            let extra = if depth == 8 { 0usize } else { 1 + rndn(2) as usize };
+            for _ in 0..extra {
+                let mut best = (i32::MIN, 0usize, 0usize);
+                for a in 0..used {
+                    bfs(centers[a].0 as usize, centers[a].1 as usize);
+                    for b in (a + 1)..used {
+                        let (bx, by) = (centers[b].0, centers[b].1);
+                        let d = unsafe { DMAP[idx(bx as usize, by as usize)] };
+                        if d == 0xFFFF { continue; }
+                        let manh = (centers[a].0 - bx).abs() + (centers[a].1 - by).abs();
+                        let detour = d as i32 - manh;
+                        if detour > best.0 { best = (detour, a, b); }
+                    }
+                }
+                if best.0 < 6 { break; } // nenhum par paga um desvio: não força
+                carve_meander(centers[best.1].0, centers[best.1].1, centers[best.2].0, centers[best.2].1);
+            }
         }
         // UMIDADE: poças e línguas de '=' no chão — nascem em PISO e acabam
         // onde o chão acaba (antes das pilhas de ossos: corpo não fica na água)
@@ -691,7 +780,31 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
             let r = tile_at(x + 1, y);
             let pinch_v = u == T_WALL && d == T_WALL && l != T_WALL && r != T_WALL;
             let pinch_h = l == T_WALL && r == T_WALL && u != T_WALL && d != T_WALL;
-            if (pinch_v || pinch_h) && rndn(5) < door_pct {
+            if !(pinch_v || pinch_h) { continue; }
+            // A porta só nasce na BOCA da sala: um lado é sala e o outro é
+            // corredor, ou são duas salas diferentes. Pinch de corredor com
+            // corredor (o meio do caminho) NÃO vira porta — era a origem dos
+            // corredores cheios de '+' do palácio e dos canais.
+            // os dois lados que a porta de fato conecta (esq/dir no pinch_v,
+            // cima/baixo no pinch_h) — os mesmos que o room_of consulta.
+            let (ax, ay, bx, by) = if pinch_v {
+                ((x - 1) as i32, y as i32, (x + 1) as i32, y as i32)
+            } else {
+                (x as i32, (y - 1) as i32, x as i32, (y + 1) as i32)
+            };
+            let (ra, rb) = (room_of(ax, ay), room_of(bx, by));
+            let room_edge = (ra >= 0) != (rb >= 0) || (ra >= 0 && rb >= 0 && ra != rb);
+            // sem porta colada em porta: o pinch cujo vizinho de conexão já
+            // é '+' (o da varredura anterior) não repete — olha o tile, não
+            // o roll, então a stream do rndn não muda.
+            let door_neighbor = tile_at(ax as usize, ay as usize) == T_DOOR
+                || tile_at(bx as usize, by as usize) == T_DOOR;
+            // o rndn é consumido SEMPRE no pinch (mesma stream do pass de
+            // portas do mapa antigo). O que muda é o NÚMERO de portas: o
+            // pinch sem boca de sala deixa de virar porta e o mapa diverge
+            // a jusante de propósito (pilar/osso/drop leem o grid depois).
+            let roll = rndn(5);
+            if room_edge && !door_neighbor && roll < door_pct {
                 unsafe { MAP[i] = T_DOOR; }
             }
         }
@@ -991,6 +1104,20 @@ pub(crate) fn gen_once(depth: u8, seed: u32) {
     // dizia 11 — becodo atalho na frente)
     bfs(ex as usize, ey as usize);
     spawn_shard(depth, seed);
+    // ---- o SAQUE COMUM — depois do achado: o '¤' é raro e escolhe
+    // primeiro (rota >= 10, piso limpo); o '¢' engole o resto do chão em
+    // T_FLOOR, MAIS FUNDO MAIS SAQUE (a régua: o valor cresce com a
+    // profundidade — na fase 1, o PUNHADO cresce: 3..7 por andar)
+    spawn_relic(depth, seed);
+    // ---- a RELÍQUIA RARA (fase 6): 1-2 por run, em andares sorteados pela
+    // seed (RARE_FL) — o exame é a lore que ninguém tira. Nasce DEPOIS do
+    // '¢' para não mexer no saque comum: o mapa dela só ocupa o que sobrou
+    // em T_FLOOR
+    spawn_rare(depth, seed);
+    // ---- o OBJETO DA QUEDA (fase 9): 1-2 por run, nos andares do plano,
+    // na ordem em que a história desce. Depois da rara: o '?' ocupa o que
+    // sobrou em T_FLOOR e não mexe na cena da relíquia rara.
+    spawn_story(depth, seed);
 }
 
 pub(crate) fn set_room_t(x: i32, y: i32, t: u8) {
@@ -1044,6 +1171,10 @@ const SHARD_MIN_ROUTE: i32 = 10;
 
 pub(crate) fn spawn_shard(depth: u8, seed: u32) {
     if depth > 4 { return; }
+    // o MODO DEBUG que já nasceu com o Fragmento na mão não deixa o gerador
+    // brotar o natural: o achado é UM, e a mesa já o entregou (sem isso o
+    // andar 4 — que sempre tem um — repetiria o item dentro da mesma run)
+    if unsafe { DBG_RUN && SHARD } { return; }
     unsafe {
         if SHARD_FLOOR != 0 && SHARD_FLOOR != depth { return; } // o achado é UM por run: já brotou
         // em outro andar (visto ou não, pego ou não) — nenhum outro mais.
@@ -1159,6 +1290,227 @@ pub(crate) fn spawn_shard(depth: u8, seed: u32) {
     }
 }
 
+// ================= o saque comum =================
+
+// xorshift32 da stream PRÓPRIA do saque — a mesma disciplina do achado
+// (mesma seção do rsib/rheart/shard_roll): nenhuma rolagem aqui desanda
+// o rng do mundo (o place_basilisk consome a stream global logo após o
+// gen_floor; o sorteio do '¢' não mexe na patrulha de ninguém)
+#[inline]
+fn relic_roll(state: &mut u32) -> u32 {
+    *state ^= *state << 13;
+    *state ^= *state >> 17;
+    *state ^= *state << 5;
+    *state
+}
+
+// O SAQUE COMUM: um tipo por TEMA (o glifo é um só, '¢' — moeda velha /
+// insígnia de cela / cunha de chumbo / botão de osso; a lore deles é da
+// fase 6 e entra como objeto de tela sem texto). Nasce em piso comum
+// (T_FLOOR: nunca em cima de escada, porta, água ou outro especial — o
+// pegar ao pisar já é mecânica provada do '§'/'¤').
+pub(crate) fn spawn_relic(depth: u8, seed: u32) {
+    let count = 3 + (depth as usize) / 2; // 3..7 conforme o andar (1..8)
+    // stream própria + WARM-UP: os 3 primeiros draws descartados (a
+    // linearidade do GF(2) casava o 1º roll com os bits do seed)
+    let mut sr = (seed ^ 0x52A2C2A2) | 1;
+    for _ in 0..3 { relic_roll(&mut sr); }
+    unsafe {
+        let mut placed = 0usize;
+        let mut tries = 0usize;
+        // rejeição simples: sorteia índice, só aceita T_FLOOR livre —
+        // sem alocar nada (o teto de tries garante fim em andar apertado)
+        while placed < count && tries < count * 40 {
+            tries += 1;
+            let i = (relic_roll(&mut sr) as usize) % N_MAX;
+            if MAP[i] != T_FLOOR { continue; }
+            MAP[i] = T_RELIC;
+            placed += 1;
+        }
+    }
+}
+
+// ================= a relíquia rara =================
+
+// xorshift32 da stream própria da rara — mesma disciplina do '¢'/'¤':
+// nenhuma rolagem aqui desanda o rng do mundo (basilisco, grupos, medo).
+#[inline]
+fn rare_roll(state: &mut u32) -> u32 {
+    *state ^= *state << 13;
+    *state ^= *state >> 17;
+    *state ^= *state << 5;
+    *state
+}
+
+// O PLANO DA RARA DA RUN: 1-2 andares, sorteados pela seed. Quatro
+// categorias de tema (térreo · masmorras · canais · Bocarra funda); para
+// 2 raras, categorias DISTINTAS (nunca duas no mesmo andar). A categoria
+// 2-3 escolhe entre os dois andares do tema; a 4-5 idem. Andares 6-7 não
+// têm rara própria (o fundo do fundo é o 8, a pá quebrada — ITENS §5).
+pub(crate) fn rare_plan(seed: u32) -> [u8; 2] {
+    let mut rr = ((seed | 1) ^ 0x9E3779B9) | 1;
+    for _ in 0..3 { rare_roll(&mut rr); } // warm-up: o 1º draw não casa com a seed
+    let count = 1 + (rare_roll(&mut rr) % 2) as usize;
+    let c0 = (rare_roll(&mut rr) % 4) as usize;
+    let c1 = if count == 2 {
+        // offset 1..3: nunca repete a categoria
+        (c0 + 1 + (rare_roll(&mut rr) % 3) as usize) % 4
+    } else { c0 };
+    let floor_for = |cat: usize, r: u32| -> u8 {
+        match cat {
+            0 => 1,
+            1 => 2 + (r % 2) as u8, // masmorras: 2 ou 3
+            2 => 4 + (r % 2) as u8, // canais: 4 ou 5
+            _ => 8,                 // Bocarra funda
+        }
+    };
+    let f0 = floor_for(c0, rare_roll(&mut rr));
+    let f1 = if count == 2 { floor_for(c1, rare_roll(&mut rr)) } else { 0 };
+    [f0, f1]
+}
+
+// O PLANO DO OBJETO DA QUEDA: 1-2 andares (1..5), distintos, por seed. A
+// stream é própria (salt diferente da rara): o plano da rara não muda.
+pub(crate) fn story_plan(seed: u32) -> [u8; 2] {
+    let mut sr = ((seed | 1) ^ 0x5EEDC0DE) | 1;
+    for _ in 0..3 { rare_roll(&mut sr); } // warm-up, a mesma disciplina
+    let count = 1 + (rare_roll(&mut sr) % 2) as usize;
+    let f0 = 1 + (rare_roll(&mut sr) % 5) as u8;
+    let f1 = if count == 2 {
+        let mut f = 1 + (rare_roll(&mut sr) % 5) as u8;
+        if f == f0 { f = 1 + (f % 5); } // distinto: 5 -> 1, 1 -> 2
+        f
+    } else { 0 };
+    [f0, f1]
+}
+
+// A RARA nasce no andar que o plano apontou (uma por andar), em piso comum
+// e longe o bastante da entrada — o molde do '¤' em escala menor: stream
+// própria, zona 3x3 para espalhar, rota >= 6 e as salas de escada fora
+// quando há escolha. Se o andar já a teve lida, não rebrota (RARE_TAKEN).
+pub(crate) fn spawn_rare(depth: u8, seed: u32) {
+    unsafe {
+        let chosen = RARE_FL[0] == depth || RARE_FL[1] == depth;
+        if !chosen { return; }
+        if RARE_TAKEN & (1u8 << (depth - 1)) != 0 { return; }
+        if lore_rare_id(depth) == 0 { return; }
+    }
+    let mut sr = (seed ^ 0xA2A2C0DE) | 1;
+    for _ in 0..3 { rare_roll(&mut sr); }
+    unsafe {
+        // zona 3x3 (a mesma ideia do achado: o item não se concentra)
+        let zi = (rare_roll(&mut sr) % 9) as usize;
+        let (zxi, zyi) = (zi % 3, zi / 3);
+        let zw = (W() / 3).max(1);
+        let zh = (H() / 3).max(1);
+        let in_zone = |i: usize| -> bool {
+            let x = i % W();
+            let y = i / W();
+            x >= zxi * zw && (zxi == 2 || x < (zxi + 1) * zw)
+                && y >= zyi * zh && (zyi == 2 || y < (zyi + 1) * zh)
+        };
+        // salas de escada: a rara não nasce sob a boca do portal
+        let mut up_r = -1i32;
+        let mut down_r = -1i32;
+        for i in 0..N_MAX {
+            match MAP[i] {
+                T_UP => up_r = room_of((i % W()) as i32, (i / W()) as i32),
+                T_DOWN | T_CROWN => down_r = room_of((i % W()) as i32, (i / W()) as i32),
+                _ => {}
+            }
+        }
+        let clean = |i: usize| -> bool {
+            let r = room_of((i % W()) as i32, (i / W()) as i32);
+            !(r >= 0 && (r == up_r || r == down_r))
+        };
+        // tiers: [zona · rota · limpa] -> [rota · limpa] -> [limpa] -> [qualquer]
+        for (use_zone, min_route, use_clean) in
+            [(true, 6u16, true), (false, 6, true), (false, 0, true), (false, 0, false)]
+        {
+            let mut n = 0usize;
+            for i in 0..N_MAX {
+                if MAP[i] != T_FLOOR { continue; }
+                if DMAP[i] == 0xFFFF || DMAP[i] < min_route { continue; }
+                if use_zone && !in_zone(i) { continue; }
+                if use_clean && !clean(i) { continue; }
+                n += 1;
+            }
+            if n == 0 { continue; }
+            let pick = (rare_roll(&mut sr) % n as u32) as usize;
+            let mut k = 0usize;
+            for i in 0..N_MAX {
+                if MAP[i] != T_FLOOR { continue; }
+                if DMAP[i] == 0xFFFF || DMAP[i] < min_route { continue; }
+                if use_zone && !in_zone(i) { continue; }
+                if use_clean && !clean(i) { continue; }
+                if k == pick { MAP[i] = T_RARE; return; }
+                k += 1;
+            }
+        }
+    }
+}
+
+// O OBJETO DA QUEDA nasce 1-2 vezes por run, nos andares do plano
+// (STORY_FL), em piso comum e longe da entrada — a mesma disciplina da
+// rara, com stream própria. É o achado que abre a história no exame; os
+// andares 6-8 não têm objeto humano: lá é o acervo dela.
+pub(crate) fn spawn_story(depth: u8, seed: u32) {
+    if lore_pill_id(depth) == 0 { return; }
+    if unsafe { STORY_FL[0] != depth && STORY_FL[1] != depth } { return; }
+    let mut sr = (seed ^ 0x51A7E5A5) | 1;
+    for _ in 0..3 { rare_roll(&mut sr); }
+    unsafe {
+        let zi = (rare_roll(&mut sr) % 9) as usize;
+        let (zxi, zyi) = (zi % 3, zi / 3);
+        let zw = (W() / 3).max(1);
+        let zh = (H() / 3).max(1);
+        let in_zone = |i: usize| -> bool {
+            let x = i % W();
+            let y = i / W();
+            x >= zxi * zw && (zxi == 2 || x < (zxi + 1) * zw)
+                && y >= zyi * zh && (zyi == 2 || y < (zyi + 1) * zh)
+        };
+        // o objeto não nasce sob a boca do portal (a mesma trava da rara)
+        let mut up_r = -1i32;
+        let mut down_r = -1i32;
+        for i in 0..N_MAX {
+            match MAP[i] {
+                T_UP => up_r = room_of((i % W()) as i32, (i / W()) as i32),
+                T_DOWN | T_CROWN => down_r = room_of((i % W()) as i32, (i / W()) as i32),
+                _ => {}
+            }
+        }
+        let clean = |i: usize| -> bool {
+            let r = room_of((i % W()) as i32, (i / W()) as i32);
+            !(r >= 0 && (r == up_r || r == down_r))
+        };
+        // tiers: [zona · rota · limpa] -> [rota · limpa] -> [limpa] -> [qualquer]
+        for (use_zone, min_route, use_clean) in
+            [(true, 5u16, true), (false, 5, true), (false, 0, true), (false, 0, false)]
+        {
+            let mut n = 0usize;
+            for i in 0..N_MAX {
+                if MAP[i] != T_FLOOR { continue; }
+                if DMAP[i] == 0xFFFF || DMAP[i] < min_route { continue; }
+                if use_zone && !in_zone(i) { continue; }
+                if use_clean && !clean(i) { continue; }
+                n += 1;
+            }
+            if n == 0 { continue; }
+            let pick = (rare_roll(&mut sr) % n as u32) as usize;
+            let mut k = 0usize;
+            for i in 0..N_MAX {
+                if MAP[i] != T_FLOOR { continue; }
+                if DMAP[i] == 0xFFFF || DMAP[i] < min_route { continue; }
+                if use_zone && !in_zone(i) { continue; }
+                if use_clean && !clean(i) { continue; }
+                if k == pick { MAP[i] = T_PILL; return; }
+                k += 1;
+            }
+        }
+    }
+}
+
 // ================= becos de escombro =================
 
 // algo especial (<, >, §, ¤, outro escombro) perto demais do ponto (px,py)?
@@ -1168,7 +1520,7 @@ pub(crate) fn near_tile(px: i32, py: i32, lim: i32) -> bool {
     unsafe {
         for i in 0..N_MAX {
             let t = MAP[i];
-            if t == T_UP || t == T_DOWN || t == T_CROWN || t == T_RUBBLE || t == T_SHARD {
+            if t == T_UP || t == T_DOWN || t == T_CROWN || t == T_RUBBLE || t == T_SHARD || t == T_RELIC || t == T_PILL {
                 let (ix, iy) = ((i % W()) as i32, (i / W()) as i32);
                 if (ix - px).abs() + (iy - py).abs() <= lim { return true; }
             }

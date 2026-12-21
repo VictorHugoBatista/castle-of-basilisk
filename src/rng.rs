@@ -20,7 +20,7 @@ pub(crate) fn rndn(n: usize) -> usize {
     if n == 0 { 0 } else { (rnd() as usize) % n }
 }
 
-// stream PRÓPRIA do sibilo (mesmo xorshift32, seed em pfb_new_game): a
+// stream PRÓPRIA do sibilo (mesmo xorshift32, seed no reset_run_state): a
 // cadência da fala dela NÃO desgasta o rng do mundo — nenhum sorteio do
 // jogo muda por ela sibilar (o antigo Math.random() de browser em game.js
 // era invisível ao gate; agora é seedável e testável)
@@ -48,7 +48,7 @@ pub(crate) fn rheart() -> u32 {
         x
     }
 }
-// stream PRÓPRIA dos pensamentos (mesmo xorshift32, seed em pfb_new_game):
+// stream PRÓPRIA dos pensamentos (mesmo xorshift32, seed no reset_run_state):
 // a voz da cabeça não desgasta o rng do mundo — nenhum sorteio do jogo
 // muda por ele pensar
 #[inline]

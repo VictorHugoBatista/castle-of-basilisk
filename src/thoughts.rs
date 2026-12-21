@@ -142,6 +142,17 @@ const PANICO: [&[&str]; 2] = [
 // pensamento para CANAIS/LAR (ctx_pool)
 pub(crate) const POOLS: [[&[&str]; 3]; 4] = [CASTELO, CALABOUCOS, CANAIS, LAR];
 
+// a chegada dos grupos (SAQUEADORES.md §4): glifo + som próprio e a
+// observação na voz da cabeça — UMA vez por grupo na run, nunca o nome de
+// grupo (o nome vive no códice, fase 6; o ofício fala). Nada de exposição:
+// frases curtas de quem vê gente onde não devia ter
+const PRIMEIRA: [&str; 4] = [
+    "COVEIROS. COM PAS.",
+    "PATRULHA EM DUPLA. COURACA E SABRE.",
+    "PROCISSAO. SINOS E OFERENDA.",
+    "GENTE DA BEIRA. OLHAM O QUE VOCE CARREGA.",
+];
+
 // ---- build quebra se qualquer linha nascer torta ou vazia ----
 const MAX_C: usize = 54;
 const fn cabe(rows: &[&str]) -> bool {
@@ -160,6 +171,7 @@ const _: () = assert!(
         && cabe3(SUSTO_C) && cabe3(SUSTO_H) && cabe3(CACA) && cabe3(INVEST)
         && cabe3(ESCOM) && cabe3(BEIRAS)
         && cabe2(VOLTA) && cabe2(PANICO) && cabe(MIGALHAS)
+        && cabe(&PRIMEIRA)
 );
 
 // ================= a mecânica (quando ele pensa o quê) =================
@@ -174,6 +186,7 @@ const K_MIGALHA: u8 = 5;  // migalha de lore
 const K_CACA: u8 = 6;     // ela caça (o pânico dele — cor de alerta no JS)
 const K_INVEST: u8 = 7;   // ela investiga um ruído (ficar imóvel)
 const K_ESCOM: u8 = 8;    // escombro sob os pés (o esconderijo)
+pub(crate) const K_PRIMEIRA: u8 = 9; // a chegada de um grupo (TH_P = o grupo)
 
 // cadência (ticks de JOGO, 140 ms): um pensamento segura ~21 s — mais que o
 // necessário para ler 3 vezes; trocar toda hora vira letreiro sem assento.
@@ -243,6 +256,11 @@ pub(crate) fn ui_thought(scare_head: bool, scare_tail: bool) -> &'static str {
             TH_KIND = K_NONE;
             TH_CHG = TICK;
         }
+        // a observação da chegada venceu o hold: volta o ar do andar
+        if TH_KIND == K_PRIMEIRA && TICK - TH_CHG >= TH_HOLD_T {
+            TH_KIND = K_NONE;
+            TH_CHG = TICK;
+        }
 
         // ---- susto: ela na vista e ela não caçando. A voz quebra NA HORA
         // (não espera hold): ver a cauda apaga o pensamento anterior
@@ -278,6 +296,14 @@ pub(crate) fn ui_thought(scare_head: bool, scare_tail: bool) -> &'static str {
                 TH_CHG = TICK;
             }
             return INVEST[fx][TH_I.min(INVEST[fx].len() - 1)];
+        }
+
+        // ---- a chegada de um grupo: a observação da primeira vista (uma
+        // vez por grupo na run; vozes de urgência — susto/caça/invest —
+        // falam ANTES e podem roubar o momento: quem corre pela vida não
+        // para para observar)
+        if TH_KIND == K_PRIMEIRA {
+            return PRIMEIRA[TH_P.min(PRIMEIRA.len() - 1)];
         }
 
         // ---- volta: visão de túnel. Ver a cauda NÃO interrompe (o susto

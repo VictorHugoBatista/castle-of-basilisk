@@ -43,6 +43,7 @@ Naming da branch:
 - `audio/<slug>` — só trilha/síntese sonora (`web/game.js`)
 - `docs/<slug>` — documentação (README, ARCHITECTURE, AGENTS)
 - `balance/<slug>` — ajuste de números de gameplay/medo
+- `release/<slug>` — bump de versão (ex.: `release/v0.30.0`)
 
 `<slug>` em kebab-case, curto e específico (`fix/smoke-cloaca-stride`,
 `audio/vento-terreo`). Nome da branch descreve o PR inteiro, não um passo dele.
@@ -177,3 +178,55 @@ PR para `master` (`base: master ← compare: <tipo>/<slug>`):
   preserva a narrativa; se a branch ficou suja (WIP, "esqueci um `,`"),
   squash antes do merge.
 - Depois do merge, apagar a branch remota e local.
+
+## 7. skills do repo
+
+### `humanizer-pt-br` — sempre, em todo texto e doc
+
+A skill `.opencode/skills/humanizer-pt-br/` (vendida do
+[mackswendhell/humanizer-pt-br](https://github.com/mackswendhell/humanizer-pt-br) —
+update manual, copiando SKILL.md/README/LICENSE da fonte) entra em TODO texto
+novo ou editado: documentação (README, ARCHITECTURE, ITENS, PRDs),
+worldbuilding e texto de jogo (lore, cutscene, pensamentos). Fluxo: escrever →
+passar o checklist do SKILL.md → consertar o que disparar → só então commit.
+
+Duas travas da casa vencem a skill — ela manda manter tom e significado, e as
+travas são exatamente isso:
+
+- **O registro é decisão do dono.** A voz literária da abertura (período
+  longo, maiúscula, acentos), as duas vozes da QUEDA e a minúscula seca da
+  lore não viram "prosa neutra" por causa do checklist; aforismo que é voz de
+  personagem fica.
+- **O texto de tela segue o tabu de `LORE.md` §9.3** (ASCII sem acento, régua
+  de colunas, contagem de páginas) — humanizar nunca quebra a régua que o
+  `assert!` confere no build.
+
+Commit de texto que passou pelo pass cita isso na mensagem (padrão: "a
+humanizer-pt-br passou por...").
+
+### `bump-version` — só o dono roda
+
+A skill `.opencode/skills/bump-version/` sobe a versão semver em qualquer nível
+(major, minor ou patch), acerta `Cargo.toml`/`Cargo.lock` e passa pelo build +
+smoke. Ela é **exclusiva do dono do repo**: agentes não a executam por conta
+própria — nem depois de um merge, nem para "fechar release", nem porque o
+número parece velho. Só roda com pedido explícito dele na conversa, e o nível é
+decisão dele.
+
+A skill declara `metadata.opencode/autoinvoke: false`: fica fora da lista
+automática do modelo e só carrega quando o dono chama `@bump-version`.
+
+Bump não é release: tag, GitHub Release e deploy continuam exigindo pedido
+explícito, e o merge do PR do bump continua sendo do dono.
+
+### `release-tag` — só o dono roda
+
+A skill `.opencode/skills/release-tag/` cria e publica a tag anotada `vX.Y.Z`
+no commit de `origin/master` (a main), conferindo que a versão do `Cargo.toml`
+nesse commit bate com a tag. Ela nunca move, sobrescreve nem apaga tag; tag
+errada é conserto manual do dono. Também é exclusiva dele:
+`metadata.opencode/autoinvoke: false` e o mesmo gate de pedido explícito —
+agentes não tagueiam por conta própria, nem depois de merge verde.
+
+Tag não passa pelo fluxo de branch/PR: é um ref, não um commit. Merge, deploy,
+GitHub Release e changelog continuam exigindo pedido explícito.

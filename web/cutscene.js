@@ -72,24 +72,24 @@ export const CUT_PAL = [
 // ------------------------------------------------------------------
 export const CUT_TEXT = [
   [
-    'Um século atrás, um reino foi silenciado, pela ganância e cegueira',
+    'Um século atrás, um reino foi silenciado pela ganância e cegueira',
     'dos nobres. Algo sempre se moveu nas águas, mas eles não',
-    'quiseram ver: se matavam uns aos outros, e todos foram acabados.',
+    'quiseram ver: se matavam uns aos outros, até não sobrar nenhum.',
   ],
   [
     'O povo de fora das muralhas sempre soube da coisa que',
-    'mergulha — e viveu normalmente. Afinal, que diferença',
+    'mergulha, e viveu normalmente. Afinal, que diferença',
     'um rei faz? Com o tempo, a antiga coroa volta a ser desejada.',
   ],
   [
-    'E mais uma vez, outro aspirante a ladrão entra pelos',
+    'Mais um aspirante a ladrão entra pelos',
     'grandes portões do castelo, à procura da coroa de metal',
     'brilhante. Mal sabe ele que algo a guarda.',
   ],
   [
-    'A coisa que mergulha, a besta das águas, o basilisco',
+    'A coisa que mergulha, o basilisco',
     'observa no escuro, percorre os antigos encanamentos.',
-    'E fica satisfeita quando alguém entra deliberadamente na sua morada.',
+    'E fica satisfeita quando alguém entra de propósito na sua morada.',
   ],
 ];
 

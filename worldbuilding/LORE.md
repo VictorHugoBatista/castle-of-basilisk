@@ -16,6 +16,7 @@
 |---|---|---|
 | **Qual o ano atual?** | **Ano 100 da Regência** — a única contagem que ainda existe | Dentro dos muros é sempre Ano 100: não sobrou ninguém para virar o número. Fora deles, ninguém usa essa régua desde o massacre |
 | **Há quanto tempo é ruína?** | ~100 anos — mas "ruína" é a palavra errada | O castelo não desabou: foi **abandonado de uma vez e nunca mais tocado**. Há salões onde a pedra está inexplicavelmente limpa (por onde ela passa) e onde os objetos da fuga continuam no chão do primeiro dia. A periferia do entorno **nunca desocupou** — só se muda quando a maré dela manda. E nenhum corpo em toda a pedra, salvo as ossadas das celas: o resto desce para o acervo (§3) |
+| **De onde veio o reino?** | **De além-mar** — frotas rivais de um continente distante, em navios de madeira pequenos demais para a gente que levavam | O reino não nasceu da terra: foi **plantado** nela. As casas que o fundaram já se odiavam antes de avistar a costa; a travessia não as uniu — deu a todas o mesmo chão. A pedra nunca escreveu de onde veio: a corte tratou a origem como assunto encerrado, e "encerrado", naquela corte, queria dizer proibido |
 | **O que aconteceu?** | O **Massacre Silencioso** | Não houve grito, fogo ou exército: morreram parados os que viram o olhar, e o resto saiu antes do amanhecer, sem encostar mais. E o pior: **a tragédia veio anunciada** — em pesadelos — e os grandes ignoraram placidamente. Da coroa: dizem que desceu ao fundo junto do rei morto e de todos à volta — todos contam, nenhum provou |
 | **O que é o basilisco?** | A coisa da bacia — sem nome verdadeiro, sem acordo com ninguém | "Basilisco" é palavra emprestada dos livros de fora; o nome verdadeiro, ninguém tem. Ninguém a firmou, a convidou nem a temeu a tempo: quando ela subiu, não havia regimento nenhum a atender. Os canais do castelo são a sala da frente do lar dela; o porão é a caverna abaixo — cheia de corpos e de água envenenada, com o Ferro no meio. As pálpebras jamais abriram; o "olhar" que mata não sai dos olhos dela — sai do SEU. De onde veio e por que caça o Ferro: lacunas 13 e 15 |
 | **Quem é o player?** | Um ladrão pago adiantado pela **Liga das Beiras**; sem nome no canon | Não é a primeira vez dele ali — a cicatriz do medo (metade do pico que nunca decai) é a prova, e ele não se lembra da primeira visita. E nem ele nem a Liga sabem o que a coroa DE FATO faz |
@@ -24,9 +25,56 @@
 
 ## 2. cronologia
 
+### a travessia (a origem que a pedra apagou)
+
+O reino não nasceu da terra: foi **instalado** nela. As casas que o
+fundaram vieram de um continente distante, atravessando o mar em navios de
+madeira pequenos demais para a gente que levavam — frotas rivais, com
+bandeiras diferentes e a mesma conta do que era devido. Amontoaram-se no
+convés, dividiram água e carga, e desembarcaram sem dividir nada: o mesmo
+chão, a mesma foz, a mesma pedra na garganta do rio. A travessia não as
+uniu. Deu a todas o que faltava para a briga durar: um lugar para ficar.
+
+A costa não estava vazia. A beira já morava nela — a palafita, o protocolo
+da maré, a régua que se aprende dormindo sobre a água. As casas que
+venceram fincaram-se na goela do Y. A pedra veio depois, quando a
+vencedora se disse Império; foi então que a chegada virou fundação. As que
+perderam ficaram na margem, misturadas a quem já estava lá. A beira não
+tinha reino para oferecer, e por isso recebeu todo mundo pela mesma medida:
+a maré. É essa a origem da divisão que o jogo mostra sem explicar: de um
+lado a pedra, do outro a água — e, entre as duas, séculos de gente que sabia
+que a terra era a mesma.
+
+A rixa veio junto. Não nasceu aqui: já vinha de antes, de dívidas, mortos
+e nomes que cada casa contava do seu jeito. Aqui ela ganhou novos motivos e
+os mesmos vícios: terra, sal, passagem, precedência. Durou séculos. Cada
+tratado era uma pausa; cada casamento, uma cerca; cada fronteira, um
+desenho que o mapa seguinte desmentia. A Guerra por Pouco, quando veio, não
+era guerra nova: era o capítulo mais caro da mesma rixa. E não teve fim —
+teve pausa, e a pausa foi armada. A lei que prendia por "semear o medo"
+nasceu dessa guerra sem assinatura: todo rumor virava inimigo, e todo
+inimigo virava cela.
+
+A corte chamava de **crendice** tudo o que a beira dizia sobre a água — e o
+sonho, quando veio, entrou nessa mesma conta (§4). Não era só soberba: era
+fundação. Se a beira tinha razão, o reino não era posse — era hóspede.
+Admitir o aviso era admitir que a terra já tinha dono, que a maré tinha
+régua, e que a guerra que os nobres não conseguiam terminar tinha uma
+resposta que não passava por eles. Enquanto a resposta fosse crendice, a
+guerra não tinha como acabar. Proibiram de ouvir. Prenderam quem
+apontava. Mandaram não olhar. Quando o aviso deixou de precisar de
+intérprete, a corte já não tinha ouvido para ele — e a guerra que não teve
+fim não foi vencida nem assinada: foi **esvaziada**. A Partilha devia fechar
+a guerra dos tronos; a rixa das frotas não estava na mesa, nunca esteve. A
+coisa subiu e matou os herdeiros daquela rixa entre uma assinatura e a
+seguinte. O reino ficou órfão de reis — e de paz.
+
+A cronologia do reino, então:
+
 | quando | o que aconteceu | o jogador pode ver? |
 |---|---|---|
-| antes do ano 0 | A bacia já tem gente de beira — e a coisa do leito já tem maré: povos de palafita convivem com ela por protocolo sem nome (a água para de pingar, o peixe muda de toca, a mochila levanta). Não há registro: é hábito de corpo. E as paredes da caverna pintam que o culto começou antes ainda — lacuna 16 | não |
+| antes de qualquer ano contado | A bacia já tem gente de beira — e a coisa do leito já tem maré: povos de palafita convivem com ela por protocolo sem nome (a água para de pingar, o peixe muda de toca, a mochila levanta). Não há registro: é hábito de corpo. E as paredes da caverna pintam que o culto começou antes ainda — lacuna 16 | não |
+| séculos antes do ano 0 | **A travessia**: casas rivais de um continente distante desembarcam na mesma costa, em frotas de madeira. A rixa que já traziam de lá não fica no mar: ganha chão, séculos e nomes novos. O reino de pedra é a casa que venceu; a beira é o que ficou na água — e a rixa das frotas chega sem assinatura à noite do massacre | não — a pedra não escreveu a travessia |
 | ano 0 do Império | A capital é fundada **em cima da água doce** sobre uma coisa que dorme no leito. Os engenheiros acreditam ter fundado uma cidade; fundaram uma **tampa** | nunca — só como tagarelice de pescadores fora dos muros |
 | ~ano 280 | A placa de pedra: **"NÃO OLHE A ÁGUA."** Sem explicação, sem assinatura — a única concessão da corte: gente morria "de olhar" nos canais, e a corte NÃO nomeia a coisa (nomear é confirmar); manda não olhar e volta para a guerra. Na beira, ninguém precisa de placa: já existe a régua da maré | nunca (a placa é pílula candidata, §7) |
 | anos ~200–311 | **A Guerra por Pouco**: o Império e o reino vizinho sangram décadas por três ilhotas de sal e uma divisa que nenhum mapa respeita. Leva, imposto de guerra e canal alargado a bico de pá — a logística naval atravessa o berço dela: **a guerra alarga a porta do lar dela** | não |
@@ -34,7 +82,7 @@
 | anos 300–312 | **Os Pesadelos**: um sonho único, grande demais para cabeça alguma, repartido em fatias por quem dorme NA água — palafitas e beiras de rio se arrumam desde criança; o tribunal manda prender por "semear o medo" quem aponta; os grandes ignoram placidamente. A beira, que já sabia SAIR, aprende a saber QUANDO sair | não (uma pílula na §7 alude) |
 | ano 311 | O rei **Ansel III** morre sem herdeiro vivo. A corte esconde o corpo: a coroa da vitrine era ouro de festa; a que desceu é **a coroa pequena, de ferro velo** — a do juramento original de cada rei | nunca |
 | ano 312 | **A Descida** — a conta de toda boca: a coroa de ferro foi para o fundo **junto do cadáver de Ansel e de todos à volta**. Sem testemunha, sem registro, sem hora própria. Quem desceu não voltou para confirmar nem corrigir; quem ficou em cima conta pelo acordo de todos. É conhecimento compartilhado quase superstição — o mais perto que uma verdade chega de se tornar lenda | a coroa em tela é a única meia-prova em cem anos |
-| ano 312, à noite | **O Massacre Silencioso.** Ela subiu de vez — sem aviso dado, sem ninguém vivo preocupado com ela — e atravessou o palácio, inteira: a rota, quase linha a linha, é a planta da riqueza (termas, cisternas, salões), e **esvaziou tudo entre as muralhas internas**. Morreram parados os que viram o olhar; os que restaram saltaram para fora antes do amanhecer. Na mesma noite, os três ramos da casa assinavam a **Partilha** — o tratado que acabaria com a guerra dos tronos — e morreram entre uma assinatura e a seguinte. "O olhar que comeu uma era" é frisa jogada: a era não foi comida por fora | não |
+| ano 312, à noite | **O Massacre Silencioso.** Ela subiu de vez — sem aviso dado, sem ninguém vivo preocupado com ela — e atravessou o palácio, inteira: a rota, quase linha a linha, é a planta da riqueza (termas, cisternas, salões), e **esvaziou tudo entre as muralhas internas**. Morreram parados os que viram o olhar; os que restaram saltaram para fora antes do amanhecer. Na mesma noite, os três ramos da casa assinavam a **Partilha** — o tratado que acabaria com a guerra dos tronos — e morreram entre uma assinatura e a seguinte. "O olhar que comeu uma era" é frase jogada: a era não foi comida por fora | não |
 | ano 1 da Regência | A última lei da última corte: a coroa regente — **o morto rege a si mesmo, a besta executa**. Não sobrou escrivão para escrever o ano 2. O calendário de dentro congela em **Ano 100** e ali fica. Fora da pedra, outro calendário corre: de agora em diante, maré é tabela — saída e volta datadas, de geração em geração | não |
 | anos 1–10 da Regência | A pedra fica vazia e tabu — e o nome da cidade se apaga da pedra do portão. Fora, o anel de beira fecha e não se abre: sair da rota nunca é sair da terra | não |
 | anos 1–100 da Regência | **A periferia nunca desocupou**: mora no mesmo anel, muda-se de vale quando a maré manda — e os caminhos de mudança (vales de espera, poços, abrigos) tornam-se DIREITO, de tanto se repetirem. Forasteiro constrói longe e lê a região como perdida. Ninguém entra na pedra. **Quase ninguém** | a lenda do ladrão, sim |
@@ -122,7 +170,7 @@ dono. A exceção prova a regra: as ossadas das celas são as únicas do
 castelo, porque morreram de FOME — sem toque, sem olhar — não eram
 vítimas; eram resto de mundo. A coisa só colhe o que é dela.
 
-**A casa habitada (pendente — `SAQUEADORES.md`).** A conta de toda boca,
+**A casa habitada (canon — `SAQUEADORES.md`).** A conta de toda boca,
 em cem anos: quem tocou o castelo parou nas masmorras. A conta continua
 boa — e ainda assim há gente andando lá dentro agora: coveiros de
 geração nas celas, uma guarda que diz não ter saído do plantão, gente
@@ -173,7 +221,7 @@ quem insistiu que era aviso foi dar com os ossos numa cela — preso por
 "semear o medo", lei nascida na guerra, contra rumor de inimigo: a guerra
 não acabou direito, e a lei ficou, e sobrava cela.
 **Os grandes ignoraram placidamente**: com jantar, com título, com sono
-comprado, com guerra à vista para a quem culpar de terror — até a noite em
+comprado, com guerra à vista para culpar de terror — até a noite em
 que o aviso deixou de precisar de intérprete.
 
 ### a noite
@@ -247,6 +295,12 @@ pé": não é ruína de guerra — é **uma decisão única** que ninguém teve
 coragem de revisitar. E a linha de vitória — *o olhar que comeu uma era* —
 tem esta leitura, que o jogo jamais explica: a era não acabou de morte.
 Acabou de vergonha. E vergonha é muda.
+
+**A versão do banquete.** A conta oficial não registra o regente que dormia
+na cama de Ansel nem o servo que organizou a Partilha; o relato das duas
+vozes — o rei levado pela coisa e o homem da beira que escapou e espalhou a
+lenda de que a coroa ainda está no castelo — vive em `QUEDA.md`. O jogo
+nunca confirma; a conta de toda boca continua sendo a desta seção.
 
 ---
 
@@ -386,6 +440,14 @@ caverna. O que ela ensinou, em uma frase, o jogador repete todas as noites:
 - **O acervo fundo:** a coroa dorme **em cama de corpo** — todo piso a dois
   tiles de `§` é `¶` (andar 8, na Bocarra), e o jogo explica coisa nenhuma:
   a conta de toda boca, em cena.
+- **Os objetos da queda (`?`):** **1-2 por run**, em andares sorteados
+  (1..5) — a taça do brinde, a lista do servo, a folha do tratado, a coroa
+  de festa e o prego de quilha.
+  Pisar abre o exame e o texto entra no códice; o objeto não vai para a
+  sacola e não paga a saída. A **lista do servo** é o item que ele deixou
+  cair; a última página é a lenda de que a coroa ainda está no castelo
+  (§6). O texto completo vive em `src/lore.rs` (ids 19..23) e a história,
+  em `QUEDA.md`.
 
 **Candidatas a pílulas futuras** (textos escondidos no mundo — NÃO
 implementar sem branch + smoke + PR):
@@ -458,7 +520,7 @@ o que é mecânica e o que é narrativa.
 | 15 | Por que ela **subiu naquela noite** — e por que **caça o Ferro** até hoje? | Só o fato: subiu de vez, e a caça dura desde o Ferro sair da água | (a) a Descida a chamou — endereço, cheiro: a conta da beira empurra as duas ocorrências para uma mesma história; (b) o século de guerra e trânsito a despertou de vez; (c) motivo nenhum humano — ela decidiu; e é a posse inédita do Ferro (primeira vez em um milênio fora da água) o único estímulo que a caça explica · **a verdade de bastidor: §10** |
 | 16 | O que as **pinturas da caverna** retratam? | Nada em tela ainda — o nível é o `andar 6`, pendente | (a) é ELA: a mesma criatura, cultuada antes de qualquer registro; (b) é uma ANCESTRAL dela — a caverna guarda linhagem, não um corpo único; (c) foi CRIADA ou TRAZIDA por aqueles cultistas — o culto fez ou chamou. E nas três, a mesma sombra: quem cultuava, lá embaixo, ia por vontade própria |
 | 17 | O que é o **pulso** do fragmento (e da coroa) — e por que a marca do `¤` não apaga? | Em tela: o `¤` brilha como a coroa e o coração de quem carrega pulsa com a distância dela | (a) ressonância de matéria: metal velo chama metal velo — e a coisa procura o Ferro por algo que o pulso explica sem nomear (reforça a lacuna 15 sem fechá-la: por QUE o ferro chama, fica de pé); (b) o fragmento é de um uso ANTERIOR ao império — a marca é de outro culto (§3, as pinturas): artefato de quem já esteve lá embaixo de vontade própria, e o que pulsa é o próprio aviso do sonho atravessando o metal. Em qualquer leitura, a marca que não apaga é a única coisa em toda a pedra que não cede: nem ao século, nem à água, nem ao esquecimento · **a verdade de bastidor: §10** |
-| 18 | **Por que há gente lá dentro — e por que agora?** | Pendente em tela (`SAQUEADORES.md`): os quatro grupos — coveiros de geração, a guarda que diz não ter saído do plantão, os que sobem do fundo para se entregar, a mochila alheia | (a) a maré dela anda baixa há anos: o castelo respira, e a beira percebeu primeiro; (b) o talho `L.B.` mexeu o anel — a competição abriu a porta para mochila que nunca sonhou entrar; (c) o culto renasceu: as pinturas circulam em rumor (lacuna 16 ecoando para fora); (d) nunca esteve vazia — a conta de "todos saíram" é de quem ficou fora |
+| 18 | **Por que há gente lá dentro — e por que agora?** | Canon em tela (`SAQUEADORES.md`): os quatro grupos — coveiros de geração, a guarda que diz não ter saído do plantão, os que sobem do fundo para se entregar, a mochila alheia | (a) a maré dela anda baixa há anos: o castelo respira, e a beira percebeu primeiro; (b) o talho `L.B.` mexeu o anel — a competição abriu a porta para mochila que nunca sonhou entrar; (c) o culto renasceu: as pinturas circulam em rumor (lacuna 16 ecoando para fora); (d) nunca esteve vazia — a conta de "todos saíram" é de quem ficou fora |
 
 ---
 
@@ -475,7 +537,10 @@ o que é mecânica e o que é narrativa.
    porque os pactos e os cargos são invenções de depois —, o nome de guerra
    alguma ou o nome da casa
    real — e o pagante aparece
-   só por sigla (`L.B.`), jamais por nome. Pílula
+   só por sigla (`L.B.`), jamais por nome. A travessia também não se
+   nomeia: nem o continente de origem, nem as casas das frotas, nem o mar
+   que atravessaram. Em tela, a travessia não vira nome nem mapa: no
+   máximo, madeira, corda e carga. Pílula
    fala de **pedra, água, fome e pergunta** — nunca de história.
 4. **Alucinação mente; lógica jamais.** Conteúdo narrativo nunca pode existir
    fora do render — se aparece, é mentira.
@@ -491,7 +556,7 @@ o que é mecânica e o que é narrativa.
 
 > Verdade DE BASTIDOR, definida no PR da cutscene de abertura. O jogo
 > JAMAIS diz isto: nem pílula, nem tela de título, nem morte, nem vitória.
-> A cutscene roça a borda com uma frase só — *"e eles nem sabem o quanto"* —
+> A cutscene roça a borda com um detalhe só — *o metal brilhante da coroa* —
 > e para nela. Se um dia o jogo contradisser, o jogo vence e este parágrafo
 > muda no mesmo commit (regra 1, §9).
 
