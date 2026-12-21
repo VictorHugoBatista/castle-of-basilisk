@@ -4,4 +4,4 @@ version = 4
 
 [[package]]
 name = "castle_of_basilisk"
-version = "0.29.1"
+version = "1.0.0"
