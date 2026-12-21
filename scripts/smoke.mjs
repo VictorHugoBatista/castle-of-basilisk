@@ -309,6 +309,56 @@ const debugMatriz = scenario('modo debug: 24 arma x armadura + reliquias/flags/a
   return true;
 });
 
+// A coluna de quadros do HUD nasce NO RT (HUD_BOXES via pfb_hud_boxes): a
+// derivação migrou do glue — matéria (§/¤), peça lida do códice ('!' / ']')
+// e moeda por tipo de origem, nessa ordem, com o contador por quadro
+const hudBoxRT = scenario('hud: os quadros nascem no RT (matéria, peça lida e moeda por origem)', () => {
+  const box0 = (i) => {
+    const b = new Uint8Array(w.memory.buffer, w.pfb_hud_boxes_ptr(), 32);
+    return [b[i * 4], b[i * 4 + 1] << 24 >> 24, b[i * 4 + 2], b[i * 4 + 3]];
+  };
+  // o boot do JS publica o códice (loadCodice -> pfb_codex_set): os bits do
+  // próprio ladrão (estilete + roupas) entram aqui
+  w.pfb_codex_set(0);
+  // o ladrão do modo debug (estilete + roupas): os dois quadros lidos desde
+  // a primeira run (CODEX_DEFAULT), moeda e matéria nenhuma
+  w.pfb_debug_start(1, 0, 0, 1, 0, 5150);
+  ensureViews();
+  if (!(w.pfb_hud_boxes() === 2)) return false;
+  if (!(box0(0)[0] === 0x21 && box0(0)[1] === -2 && box0(0)[2] === 17)) return false; // '!'
+  if (!(box0(1)[0] === 0x5D && box0(1)[1] === -2 && box0(1)[2] === 17)) return false; // ']'
+  // a matéria: § com a coroa na mão, ¤ quando é o fragmento (e ela sozinha)
+  w.pfb_debug_start(1, 0, 0, 1, 2, 5151);
+  ensureViews();
+  if (!(w.pfb_hud_boxes() === 3)) return false;
+  if (!(box0(0)[0] === 0xA7 && box0(0)[1] === -1 && box0(0)[2] === 5)) return false;
+  w.pfb_debug_start(1, 0, 0, 1, 1, 5152);
+  ensureViews();
+  if (!(w.pfb_hud_boxes() === 3 && box0(0)[0] === 0xA4 && box0(0)[1] === -1 && box0(0)[2] === 5)) return false;
+  // a moeda por TIPO de origem: 5 moedas do térreo + 3 insígnias do andar 2
+  // — dois quadros, o contador em cada um, quadro vazio nenhum
+  w.pfb_debug_start(1, 0, 5 | (3 << 5), 1, 0, 5153);
+  ensureViews();
+  if (!(w.pfb_hud_boxes() === 4)) return false;
+  if (!(box0(2)[0] === 0xA2 && box0(2)[1] === 0 && box0(2)[2] === 0 && box0(2)[3] === 5)) return false;
+  if (!(box0(3)[0] === 0xA2 && box0(3)[1] === 1 && box0(3)[3] === 3)) return false;
+  // a peça DESCONHECIDA não entra no HUD: o sabre na mão sem a leitura; lida
+  // a frase, o '!' volta na cor da Guarda
+  w.pfb_codex_set(0); // só o próprio do ladrão (estilete + roupas)
+  w.pfb_debug_start(4, 0, 0, 1, 0, 5154);
+  ensureViews();
+  if (!(w.pfb_hud_boxes() === 1 && box0(0)[0] === 0x5D)) return false;
+  w.pfb_debug_lore(13); // a frase do sabre entra no códice
+  w.pfb_debug_start(4, 0, 0, 1, 0, 5155);
+  ensureViews();
+  if (!(w.pfb_hud_boxes() === 2 && box0(0)[0] === 0x21 && box0(0)[2] === 19)) return false;
+  // a leitura do sabre não vaza para os cenários da fase 6: o códice volta
+  // ao padrão (só o próprio do ladrão)
+  w.pfb_debug_codex_clear();
+  w.pfb_codex_set(0);
+  return true;
+});
+
 // ---------- 2. cenários de morte/alerta ----------
 function findCell(pred) {
   for (let y = 1; y < Hd - 1; y++)
@@ -4898,6 +4948,6 @@ const codexMarca = scenario('fase 6: o códice marca o próprio, a peça na esta
 });
 
 
-const all = [gaze, gazeFora, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, caveNet, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, duelGear, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, storySpawn, storyTile, storyPages, codexWindow, doorRooms, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
+const all = [gaze, gazeFora, touch, alert, corridorHide, corridorSeen, trail, playthroughOK, dungeonDecor, caveDecor, pista, caveNet, farStairs, deadUi, bodyProof, traps === 0, menuOk, konami, debugModo, debugMatriz, hudBoxRT, fear, haunt, collapse, brake, trauma, sightOnly, ambient, calmWhisper, crownOK, sib, renderDiff, diffContract, thought, shardOK, shardPulseOK, pingFragmento, pingCoroa, relicSpawn, extractOK, bagFullOK, jingleOK, deathNoExtract, botExtract, attackKill, attackMiss, attackNoise, dummyFloor, deathToTitle, covaNeutra, guardaDupla, devotoProcissao, feTocada, beiraRio, dropPickup, backstab, armaduraCede, duelGear, primeiraVista, cacadaNpc, assentamento, histerese, histereseIgual, loadoutMenu, loadoutRun, estanteCiclo, vitoriaEstante, debugEstante, konamiNovo, rareSpawn, rareTile, storySpawn, storyTile, storyPages, codexWindow, doorRooms, examPages, examQueue, relicLore, gearLore, codexPersist, codexMarca, passoNaSombra, nascimentoCanon, paEmpurra, oferendaMorre].every(Boolean);
 console.log(all ? 'SMOKE OK' : 'SMOKE FAILED');
 process.exit(all ? 0 : 1);

@@ -122,6 +122,16 @@ pub extern "C" fn pfb_codex_set(mask: u32) {
 #[no_mangle]
 pub extern "C" fn pfb_codex_get() -> u32 { codex_mask() }
 
+/// A coluna de quadros do HUD nasce no RT (ui.rs `hud_boxes`): a derivação —
+/// o que o ladrão carrega, o que o códice dele já conhece — é decisão de jogo,
+/// e o glue lê o buffer e desenha. Devolve QUANTOS quadros há (HUD_BOXES:
+/// 8 slots × 4 bytes = [glifo, kind i8, attr, contador]; layout no state.rs).
+#[no_mangle]
+pub extern "C" fn pfb_hud_boxes() -> u32 { hud_boxes() as u32 }
+
+#[no_mangle]
+pub extern "C" fn pfb_hud_boxes_ptr() -> u32 { unsafe { HUD_BOXES.as_ptr() as u32 } }
+
 #[no_mangle]
 pub extern "C" fn pfb_step(input: u32) {
     game_step(input);

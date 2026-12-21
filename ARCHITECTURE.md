@@ -100,6 +100,8 @@ Exports (contrato publico — nao quebrar):
 | `pfb_shelf_ptr` | `() u32`                     | espelho da estante (u8[16]: [0..3] máscara LE das armas · [4..7] das armaduras · [8..15] relíquias por andar) para o JS persistir |
 | `pfb_codex_set` | `(mask: u32)`                | o CÓDICE (fase 6): o JS publica no boot o que o localStorage guardou — bits 1..23 dos textos lidos; o RT força os bits do próprio ladrão (estilete/roupas, `CODEX_DEFAULT`) e usa o espelho para a tela do título e para não repetir a primeira leitura de uma peça/comum já conhecida |
 | `pfb_codex_get` | `() u32`                     | espelho do códice para o JS persistir (bits 1..23; a verdade entre sessões é o localStorage) |
+| `pfb_hud_boxes` | `() u32`                     | quantos quadros o HUD mostra (recalcula ao ser chamado) — a derivação (matéria §/¤, peça lida `!`/`]`, moeda por tipo de origem) é decisão de jogo e nasce no RT (ui.rs `hud_boxes`) |
+| `pfb_hud_boxes_ptr` | `() u32`                 | ponteiro de HUD_BOXES (8 quadros × 4 bytes: glifo, kind em i8, attr, contador — layout no state.rs) |
 | `pfb_step`      | `(input: u32)`               | um tick (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 WAIT, 32 SNEAK, 64 RUN, **128 ATACAR — o golpe consome o tick quando dispara; o cooldown conta no RT**) |
 | `pfb_menu`      | `(input: u32)`               | teclado dos menus (bits: 1 UP, 2 DOWN, 4 LEFT, 8 RIGHT, 16 OK, 64 BACK, 32 B, 512 A — o KONAMI ↑↑↓↓←→←→B A é rastreado aqui, NAS CONTROLES: consumido abre ST_SELECT; o A solto alterna o esquema; **na MORTE (estado 2), o mesmo 16 de confirmar volta ao TÍTULO — a fase 2 não reinicia por cima da run queimada**; no CODICE (estado 8), W/S andam SÓ entre os textos conhecidos e ESC volta — o ENTER que abriu a tela pode repetir e não pode virar toggle; no MODO DEBUG (estado 9), W/S escolhe o campo e A/D muda — D/→ na ESCOLHA DE ANDAR abre a mesa) |
 | `pfb_state`     | `() u32`                     | 0 titulo, 1 jogo, 2 morte, 3 vitoria, 4 controles, 5 escolha de andar, 6 extração parcial (o portão do térreo com saque, rara lida na run ou peça que não seja o próprio do ladrão; a vitória continua só a coroa), 7 loadout (a tela da estante), 8 códice (a memória do que foi conhecido), 9 modo debug (a mesa livre do konami) |
@@ -222,6 +224,13 @@ Layout de memoria:
   no fim de `render()`) — o JS pinta so o marcado (+ os attrs animados, que
   repintam todo frame: cor viva nao muda byte nenhum no bitmap) e confirma
   com `pfb_diff_ack()`.
+
+- **HUD_BOXES** (32 bytes via `pfb_hud_boxes_ptr`): a lista de quadros da
+  coluna de contadores, derivada no RT (`hud_boxes` em ui.rs, leitura lazy —
+  o JS pede com `pfb_hud_boxes()`, que recalcula e devolve a contagem).
+  Por quadro: glifo, kind em i8 (-1 matéria, -2 peça lida, 0..3 moeda),
+  attr (5 a matéria, 17..21 a cor do grupo) e contador (só moeda). O glue
+  desenha; a régua de quadro muda num lugar só.
 
 RNG: xorshift32 com seed POR ANDAR (`SEEDS[FLOORS]`, FLOORS=8), definida em
 `pfb_new_game`. Subir e descer NAO regenera o mapa: o mesmo seed reproduz o
@@ -389,14 +398,15 @@ de textos é `const [&[&str]; 19]` em `src/lore.rs` (o mesmo padrão de
   ladrão (estilete 10 e roupas 15) não têm primeira pega: `CODEX_DEFAULT`
   as liga em toda máscara publicada por `codex_set`, então o código e o
   HUD as mostram desde o boot. A partir daí o glifo da peça equipada mora
-  na placa do HUD (`hudBoxes` no JS: `!`/`]` na cor do grupo), e o nome em
-  palavras fica no códice.
+  na placa do HUD (`!`/`]` na cor do grupo — o quadro nasce no RT,
+  `HUD_BOXES`), e o nome em palavras fica no códice.
 - **O CÓDICE** é a memória entre runs: bits 1..23 dos textos lidos. O JS
   guarda em `localStorage` (`cob_codice`), publica o espelho no boot
   (`pfb_codex_set`) e persiste o espelho de bits (`pfb_codex_get`) quando
   ele muda — a morte e o reload não apagam a lore lida. O RT força os bits
   do próprio ladrão na leitura do espelho (`CODEX_DEFAULT`) e o JS relê a
-  máscara resultante para o HUD. `STATS[46]/[47]`
+  máscara resultante só para persistir (o HUD não a lê: os quadros vêm
+  derivados no `HUD_BOXES`). `STATS[46]/[47]`
   (id/página) são a telemetria do smoke. O RT usa o espelho para a tela
   `ST_CODEX` (8, item CODICE no título): lista os nomes conhecidos em duas
   colunas de 9 (uma JANELA de 18; W/S anda e a janela rola quando o total
@@ -828,7 +838,10 @@ escombro. Os pilares (constantes tunáveis no topo de `src/consts.rs`):
   COLUNA DE CONTADORES (a mudança do dono: CADA MOEDA com o próprio
   contador — um quadro por TIPO de moeda carregada, o glifo é o mesmo ¢
   e a COR É a origem: âmbar do tema/pálido/chumbo/osso, o contador no
-  canto; § coroa ou ¤ fragmento com os seus quadros, STATS[8]/[20];
+  canto; § coroa ou ¤ fragmento com os seus quadros; a LISTA de quadros
+  nasce no RT — `HUD_BOXES` via `pfb_hud_boxes`: o que o ladrão carrega
+  e o que o códice dele conhece é decisão de jogo, o JS lê o buffer e
+  desenha;
   a coluna CENTRALIZA na altura da placa e a placa CRESCE quando os
   quadros não cabem nas 57 de sempre; quadro nenhum quando não carrega
   nada) —
@@ -1213,7 +1226,10 @@ ZERO do 5 para baixo; todo '¤' em piso pisável) e
 pega; a MEDIANA do intervalo entre batidas colada ~7-8t vs longe
 12-13t (contínuo: nunca para);
 CALADO sem artefato nenhum; a COROA sozinha liga o mesmo pulso),
-fuzz de 6000 ticks contra
+"os QUADROS DO HUD NO RT" (a coluna derivada em `pfb_hud_boxes`: a peça
+lida desde o boot, a matéria §/¤, a moeda por tipo de origem com o
+contador em cada quadro e a peça DESCONHECIDA de fora até a frase ser
+lida), fuzz de 6000 ticks contra
 estados impossiveis.
 
 ## 9. o que falta

@@ -1118,6 +1118,71 @@ pub(crate) fn diff_pass() {
     }
 }
 
+// ---- o HUD: a coluna de quadros nasce AQUI (contrato do JS: pfb_hud_boxes)
+// ----
+// A cor da peça lida é a do GRUPO, não a do id (a ordem dos ids não é a ordem
+// dos grupos: a foice é Devoto e o sabre é Guarda — ITENS §2/§3):
+const HUD_WPN_ATTR: [u8; 6] = [17, 17, 18, 20, 19, 21]; // mãos/estilete/pá/foice/sabre/clava
+const HUD_ARM_ATTR: [u8; 4] = [17, 18, 20, 19];         // roupas/manto/túnica/couraça
+
+// Deriva a lista de quadros do HUD do estado canônico (CROWN/SHARD, WPN/ARM,
+// BAG_O, CODEX) e publica em HUD_BOXES; devolve quantos há. O glue não
+// re-deriva nada: mudou a régua de quadro, mudou só aqui (e o sync_stats não
+// entra na dança — a leitura é lazy, feita quando o JS pede).
+pub(crate) fn hud_boxes() -> usize {
+    unsafe {
+        // o slot nasce zerado: o buffer é estático e a leitura anterior
+        // deixou resto (attr/contador das moedas ficariam colados)
+        for k in 0..HUD_BOXES.len() { HUD_BOXES[k] = 0; }
+        let mut n = 0usize;
+        // a matéria: § coroa, senão ¤ fragmento — a mesma cerca do STATS[8]/[20]
+        if CROWN {
+            HUD_BOXES[0] = 0xA7;
+            HUD_BOXES[1] = (-1i8) as u8;
+            HUD_BOXES[2] = 5;
+            n = 1;
+        } else if SHARD {
+            HUD_BOXES[0] = 0xA4;
+            HUD_BOXES[1] = (-1i8) as u8;
+            HUD_BOXES[2] = 5;
+            n = 1;
+        }
+        // a arma/armadura de cujo TIPO o ladrão já conhece a frase (o estilete
+        // e as roupas entram desde a primeira run: CODEX_DEFAULT)
+        let wpn = WPN;
+        if wpn > 0 && lore_seen(lore_wpn_id(wpn)) {
+            HUD_BOXES[n * 4] = 0x21;
+            HUD_BOXES[n * 4 + 1] = (-2i8) as u8;
+            HUD_BOXES[n * 4 + 2] = HUD_WPN_ATTR[wpn as usize];
+            n += 1;
+        }
+        let arm = ARM;
+        if lore_seen(lore_arm_id(arm)) {
+            HUD_BOXES[n * 4] = 0x5D;
+            HUD_BOXES[n * 4 + 1] = (-2i8) as u8;
+            HUD_BOXES[n * 4 + 2] = HUD_ARM_ATTR[arm as usize];
+            n += 1;
+        }
+        // as moedas: um quadro POR tipo de origem (o contador é por tema)
+        let mut kinds = [0u8; 4];
+        for o in BAG_O {
+            if o >= 1 && o <= 8 {
+                let t = if o <= 1 { 0 } else if o <= 3 { 1 } else if o <= 5 { 2 } else { 3 };
+                kinds[t] += 1;
+            }
+        }
+        for t in 0..4 {
+            if kinds[t] > 0 {
+                HUD_BOXES[n * 4] = 0xA2;
+                HUD_BOXES[n * 4 + 1] = t as u8;
+                HUD_BOXES[n * 4 + 3] = kinds[t];
+                n += 1;
+            }
+        }
+        n
+    }
+}
+
 pub(crate) fn sync_stats() {
     unsafe {
         STATS[0] = STATE;

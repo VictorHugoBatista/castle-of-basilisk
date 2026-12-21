@@ -314,6 +314,20 @@ pub(crate) static mut PING_T: i32 = 0; // ticks até o próximo ping (0 = dispar
 pub(crate) static mut PING_L: i32 = 0; // ticks de frescor do ping corrente (posição exata
                                        // viva); o heart_tick galopa enquanto PING_L > 0
 
+// ---- HUD: a coluna de quadros (produtor: ui.rs `hud_boxes()` a cada pedido ·
+// consumidor: JS via pfb_hud_boxes/pfb_hud_boxes_ptr). A derivação — o que o
+// ladrão carrega e o que o códice dele já conhece — é decisão de jogo, então
+// mora no RT; o glue lê o buffer e desenha. Layout (32 bytes = 8 quadros × 4,
+// contrato ABI — mudou layout, muda doc no mesmo commit), por quadro:
+//   [0] glifo: 0xA7 § coroa · 0xA4 ¤ fragmento · 0x21 '!' arma lida ·
+//       0x5D ']' armadura lida · 0xA2 ¢ moeda (um quadro POR tipo de origem)
+//   [1] kind em i8: -1 (0xFF) a matéria · -2 (0xFE) peça lida do códice ·
+//       0..3 tipo de moeda (a cor no JS é a origem)
+//   [2] attr: 5 o brilho vivo da matéria · 17..21 a cor do grupo (ITENS
+//       §2/§3) · 0 moeda, que se pinta pelo kind
+//   [3] contador (só moeda; 0 nas outras)
+pub(crate) static mut HUD_BOXES: [u8; 32] = [0; 32];
+
 // ---- diff de render: produtor Rust (ui.rs: diff_pass dentro de render()),
 // consumidor JS (pfb_diff_ptr/pfb_diff_ack) — a comparação byte-a-byte que
 // antes vivia em web/game.js nasceu aqui, ao lado do grid que muda ----

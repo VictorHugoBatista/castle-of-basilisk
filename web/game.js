@@ -168,45 +168,32 @@ const GAP_TEXT = 12;   // o vão texto-placa: a dica nasce GAP_TEXT depois da bo
 // chumbo · botão de osso — STATS[30..45] carrega a origem de cada relíquia);
 // o glifo é o mesmo ¢, a COR É a origem
 const COIN_KIND_COL = [null, '#b8a888', '#9a9aa4', '#e8dcc0'];
-function hudKinds() {
-  const kinds = [0, 0, 0, 0];
-  for (let k = 0; k < 16; k++) {
-    const o = stats[30 + k];
-    if (o >= 1 && o <= 8) kinds[o <= 1 ? 0 : o <= 3 ? 1 : o <= 5 ? 2 : 3]++;
-  }
-  return kinds;
-}
-// O CÓDICE (fase 6): bits 1..23 dos textos lidos. O espelho vem do RT
-// (que recebeu o localStorage no boot); o HUD mostra a peça cuja lore o
-// ladrão conhece — o glifo é o nome em jogo, a cor é o grupo. O próprio
-// ladrão (estilete + roupas) já nasce conhecido, então os dois quadros
-// aparecem desde a primeira run.
-let codexMask = 0;
-const codexHas = (id) => ((codexMask >>> id) & 1) === 1;
-// a cor da peça é do GRUPO, não do id da peça (a ordem dos ids não é a
-// ordem dos grupos: a foice é Devoto e o sabre é Guarda; ITENS §2/§3).
-// 17 = material de ladrão (estilete/roupas); 18 Cova · 19 Guarda ·
-// 20 Devoto · 21 Beira-rio.
-const WPN_ATTR = [17, 17, 18, 20, 19, 21]; // mãos/estilete/pá/foice/sabre/clava
-const ARM_ATTR = [17, 18, 20, 19];         // roupas/manto/túnica/couraça
+// os quadros do HUD NASCEM NO RT (HUD_BOXES em ui.rs): a derivação — o que
+// o ladrão carrega e o que o códice dele já conhece — é decisão de jogo, e o
+// glue lê o buffer (8 quadros × 4 bytes: glifo, kind i8, attr, contador) e
+// desenha. kind chega em i8: 0xFF é -1 (a matéria §/¤), 0xFE é -2 (a peça
+// lida do códice); a cor da peça lida é do GRUPO (attr 17..21), a moeda se
+// pinta pelo kind com o COIN_KIND_COL daqui
+const hudBoxView = new Uint8Array(w.memory.buffer, w.pfb_hud_boxes_ptr(), 32);
 function hudBoxes() {
+  const n = w.pfb_hud_boxes();
   const list = [];
-  if (stats[8] === 1) list.push({ g: 0xA7, kind: -1, a: 5 });       // § coroa
-  else if (stats[20] === 1) list.push({ g: 0xA4, kind: -1, a: 5 }); // ¤ fragmento (enquanto é ELE)
-  // fase 6: a arma/armadura equipada de cujo TIPO o ladrão já conhece a
-  // frase (o estilete e as roupas entram desde a primeira run: CODEX_DEFAULT)
-  const wpn = stats[25] || 0;
-  if (wpn > 0 && codexHas(9 + wpn)) {
-    list.push({ g: 0x21, kind: -2, a: WPN_ATTR[wpn] }); // '!'
+  for (let i = 0; i < n; i++) {
+    const b = i * 4;
+    list.push({
+      g: hudBoxView[b],
+      kind: hudBoxView[b + 1] << 24 >> 24,
+      a: hudBoxView[b + 2] !== 0 ? hudBoxView[b + 2] : null,
+      n: hudBoxView[b + 3] || undefined,
+    });
   }
-  const arm = stats[26] || 0;
-  if (codexHas(15 + arm)) {
-    list.push({ g: 0x5D, kind: -2, a: ARM_ATTR[arm] }); // ']' na cor do grupo
-  }
-  const kinds = hudKinds();
-  for (let t = 0; t < 4; t++) if (kinds[t] > 0) list.push({ g: 0xA2, kind: t, n: kinds[t] });
   return list;
 }
+// O CÓDICE (fase 6): bits 1..23 dos textos lidos, com a verdade no RT. Esta
+// cópia é o que o localStorage guarda por último (o baseline do espelho no
+// loop); os quadros do HUD não a leem mais — a peça conhecida já vem
+// derivada no HUD_BOXES
+let codexMask = 0;
 function hudW() {
   return hudBoxes().length ? HUD_W_ITEM : HUD_W_BASE;
 }
@@ -1109,7 +1096,8 @@ function loadCodice() {
   codexMask = m & CODEX_MASK;
   w.pfb_codex_set(codexMask);
   // o RT devolve a máscara da SESSÃO: ele liga os bits do próprio ladrão
-  // (estilete + roupas) que nascem conhecidos; o HUD lê esta cópia
+  // (estilete + roupas) que nascem conhecidos; esta cópia fica como
+  // baseline do espelho no loop (o HUD não a lê — os quadros vêm do RT)
   codexMask = (w.pfb_codex_get() >>> 0) & CODEX_MASK;
 }
 function saveCodice() {
@@ -2053,8 +2041,8 @@ function drawHUD() {
   // botão de osso) com o contador dele no canto; § coroa e ¤ fragmento
   // com os seus quadros (a mesma matéria, brilho vivo do attr 5). Só o
   // que existe: sem item coletado, caixa nenhuma (nada de envelope
-  // fantasma). O HUD não mente — STATS[8]/[20]/[30..45] são o espelho
-  // honesto da cerca do heart_tick e da sacola.
+  // fantasma). O HUD não mente — a lista de quadros nasce no RT
+  // (HUD_BOXES: a cerca do heart_tick e a sacola, derivadas no ui.rs).
   const boxes = hudBoxes();
   if (boxes.length) {
     const n = boxes.length;
