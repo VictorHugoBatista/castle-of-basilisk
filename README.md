@@ -1,8 +1,9 @@
 # CASTLE OF BASILISK
 
-*Proof of concept* de um roguelike **survival horror** com estética ASCII anos 80,
-compilado para **WebAssembly**. Sem itens, sem vida, sem curas: **um toque mata e
-um olhar mata**. A única defesa é **se esconder**.
+Roguelike de extração e **survival horror** com estética ASCII anos 80,
+compilado para **WebAssembly**. Contra a coisa da bacia, **um toque mata e um
+olhar mata**; a única defesa é **se esconder**. Contra os grupos que moram no
+castelo há arma, armadura e uma vida curta para uma troca.
 
 Você é um ladrão. O rei morreu há cem anos e o castelo apodrece, mas o guardião
 continua rondando: um **basilisco** cego, gigante, paciente. Oito andares

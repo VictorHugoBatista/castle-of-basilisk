@@ -832,7 +832,7 @@ escombro. Os pilares (constantes tunáveis no topo de `src/consts.rs`):
   SOM (3 casas grossas em placa escura com moldura, stats[10] — calar
   discreto/andar ambar/correr laranja PISCANDO no nivel maximo), barra de
   folego (stats[11]), barra de medo (stats[18], treme em nivel alto),
-  régua da VIDA (stats[24], 0..3 — a do combate ENTRE HUMANOS; cheia é o
+  régua da VIDA (stats[24], 0..4 — a do combate ENTRE HUMANOS; cheia é o
   vermelho do sangue e a 1 pulsa; ela nunca a lê: o toque e o olhar dela
   não negociam) e a
   COLUNA DE CONTADORES (a mudança do dono: CADA MOEDA com o próprio
